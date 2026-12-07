@@ -1,0 +1,139 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { createRoom, deleteRoom, listRooms, updateRoom } from '../api/rooms'
+import type { RoomResponse } from '../api/types'
+import { formatVnd } from '../lib/format'
+
+function RoomsPage() {
+  const [rooms, setRooms] = useState<RoomResponse[] | null>(null)
+  const [error, setError] = useState('')
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [code, setCode] = useState('')
+  const [monthlyRent, setMonthlyRent] = useState('')
+  const [note, setNote] = useState('')
+
+  async function reload() {
+    setRooms(await listRooms())
+  }
+
+  useEffect(() => {
+    listRooms()
+      .then(setRooms)
+      .catch((e: Error) => setError(e.message))
+  }, [])
+
+  function resetForm() {
+    setEditingId(null)
+    setCode('')
+    setMonthlyRent('')
+    setNote('')
+  }
+
+  function startEdit(room: RoomResponse) {
+    setEditingId(room.id)
+    setCode(room.code)
+    setMonthlyRent(String(room.monthlyRent))
+    setNote(room.note ?? '')
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    const request = {
+      code: code.trim(),
+      monthlyRent: Number(monthlyRent),
+      note: note.trim() === '' ? null : note.trim(),
+    }
+    try {
+      if (editingId === null) {
+        await createRoom(request)
+      } else {
+        await updateRoom(editingId, request)
+      }
+      await reload()
+      resetForm()
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  async function handleDelete(room: RoomResponse) {
+    if (!window.confirm(`Xoá phòng ${room.code}?`)) return
+    try {
+      await deleteRoom(room.id)
+      await reload()
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  return (
+    <section>
+      <h1>Phòng</h1>
+      {error && <p role="alert">{error}</p>}
+
+      <form onSubmit={handleSubmit}>
+        <label>
+          Mã phòng
+          <input value={code} onChange={(e) => setCode(e.target.value)} required />
+        </label>
+        <label>
+          Tiền phòng
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={monthlyRent}
+            onChange={(e) => setMonthlyRent(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Ghi chú
+          <input value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+        <button type="submit">{editingId === null ? 'Thêm' : 'Lưu'}</button>
+        {editingId !== null && (
+          <button type="button" onClick={resetForm}>
+            Huỷ
+          </button>
+        )}
+      </form>
+
+      {rooms === null ? (
+        !error && <p>Đang tải...</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>Mã phòng</th>
+              <th>Tiền phòng</th>
+              <th>Ghi chú</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rooms.map((room) => (
+              <tr key={room.id}>
+                <td>{room.code}</td>
+                <td>{formatVnd(room.monthlyRent)}</td>
+                <td>{room.note}</td>
+                <td>
+                  <button type="button" onClick={() => startEdit(room)}>
+                    Sửa
+                  </button>
+                  <button type="button" onClick={() => handleDelete(room)}>
+                    Xoá
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  )
+}
+
+export default RoomsPage

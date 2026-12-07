@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import ContractsPage from './pages/ContractsPage'
+import RoomsPage from './pages/RoomsPage'
+import TenantsPage from './pages/TenantsPage'
 
 // Các trang chưa làm: Task 11-13 sẽ thay Placeholder bằng trang thật
 function Placeholder({ title }: { title: string }) {
@@ -38,7 +41,12 @@ function App() {
         ))}
       </nav>
       <main>
-        <Placeholder title={current.label} />
+        {page === 'rooms' && <RoomsPage />}
+        {page === 'tenants' && <TenantsPage />}
+        {page === 'contracts' && <ContractsPage />}
+        {!['rooms', 'tenants', 'contracts'].includes(page) && (
+          <Placeholder title={current.label} />
+        )}
       </main>
     </>
   )

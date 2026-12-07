@@ -1,0 +1,41 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formatVnd } from '../lib/format'
+import RoomsPage from './RoomsPage'
+import { jsonResponse, mockApi } from './testUtils'
+
+describe('RoomsPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('shows rooms with the rent formatted in VND', async () => {
+    mockApi({
+      'GET /api/rooms': () =>
+        jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]),
+    })
+
+    render(<RoomsPage />)
+
+    expect(await screen.findByText('P101')).toBeInTheDocument()
+    // formatVnd dùng NBSP trước ₫; getByText chuẩn hoá khoảng trắng nên so textContent trực tiếp
+    const cellTexts = screen.getAllByRole('cell').map((cell) => cell.textContent)
+    expect(cellTexts).toContain(formatVnd(2500000))
+  })
+
+  it('shows the API message when creating a duplicate room', async () => {
+    mockApi({
+      'GET /api/rooms': () => jsonResponse([]),
+      'POST /api/rooms': () => jsonResponse({ message: 'Mã phòng P101 đã tồn tại' }, 409),
+    })
+    render(<RoomsPage />)
+    await screen.findByRole('button', { name: 'Thêm' })
+
+    await userEvent.type(screen.getByLabelText('Mã phòng'), 'P101')
+    await userEvent.type(screen.getByLabelText('Tiền phòng'), '2500000')
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Mã phòng P101 đã tồn tại')
+  })
+})

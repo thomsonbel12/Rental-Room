@@ -29,3 +29,36 @@ nav button.active {
 main {
   padding: 16px;
 }
+
+table {
+  border-collapse: collapse;
+  margin-top: 16px;
+}
+
+th,
+td {
+  padding: 6px 12px;
+  border: 1px solid #ddd;
+  text-align: left;
+}
+
+main form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+
+main label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+[role='alert'] {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #991b1b;
+}

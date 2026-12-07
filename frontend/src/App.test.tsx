@@ -1,17 +1,31 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 const navLabels = ['Phòng', 'Người thuê', 'Hợp đồng', 'Chỉ số điện nước', 'Hoá đơn', 'Cài đặt']
 
 describe('App', () => {
-  it('renders all six navigation buttons', () => {
+  beforeEach(() => {
+    // Trang Phòng (mặc định) gọi API khi mount
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () => new Response('[]', { status: 200 })),
+    )
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('renders all six navigation buttons', async () => {
     render(<App />)
 
     for (const label of navLabels) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
     }
+    // chờ trang Phòng tải xong để không còn cập nhật state sau khi test kết thúc
+    expect(await screen.findByRole('table')).toBeInTheDocument()
   })
 
   it('shows the page heading after clicking a nav button', async () => {

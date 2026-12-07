@@ -1,0 +1,72 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import ContractsPage from './ContractsPage'
+import { jsonResponse, mockApi, sentBody } from './testUtils'
+
+const rooms = [{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]
+const tenants = [{ id: 7, fullName: 'An', phone: '0900000000', idNumber: null }]
+const activeContract = {
+  id: 5,
+  roomId: 1,
+  roomCode: 'P101',
+  tenantId: 7,
+  tenantName: 'An',
+  startDate: '2026-01-01',
+  endDate: null,
+  monthlyRent: 2500000,
+  deposit: 5000000,
+  startElectricity: 100,
+  startWater: 20,
+  status: 'ACTIVE',
+}
+
+describe('ContractsPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('has start electricity/water inputs and prefills rent from the chosen room', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+    })
+    render(<ContractsPage />)
+    await screen.findByRole('option', { name: 'P101' })
+
+    expect(screen.getByLabelText('Chỉ số điện lúc nhận phòng')).toBeInTheDocument()
+    expect(screen.getByLabelText('Chỉ số nước lúc nhận phòng')).toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
+
+    expect(screen.getByLabelText('Tiền phòng')).toHaveValue(2500000)
+  })
+
+  it('calls the end endpoint with the chosen date', async () => {
+    const endedContract = { ...activeContract, endDate: '2026-12-31', status: 'ENDED' }
+    let ended = false
+    const fetchMock = mockApi({
+      'GET /api/contracts': () => jsonResponse([ended ? endedContract : activeContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'POST /api/contracts/5/end': () => {
+        ended = true
+        return jsonResponse(endedContract)
+      },
+    })
+    render(<ContractsPage />)
+    const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
+
+    await userEvent.clear(dateInput)
+    await userEvent.type(dateInput, '2026-12-31')
+    await userEvent.click(screen.getByRole('button', { name: 'Kết thúc' }))
+
+    await waitFor(() =>
+      expect(sentBody(fetchMock, 'POST', '/api/contracts/5/end')).toEqual({
+        endDate: '2026-12-31',
+      }),
+    )
+    expect(await screen.findByText('Đã kết thúc', { selector: 'td' })).toBeInTheDocument()
+  })
+})

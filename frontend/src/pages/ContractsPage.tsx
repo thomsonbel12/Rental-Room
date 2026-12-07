@@ -1,0 +1,255 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { createContract, endContract, listContracts } from '../api/contracts'
+import { listRooms } from '../api/rooms'
+import { listTenants } from '../api/tenants'
+import type {
+  ContractResponse,
+  ContractStatus,
+  RoomResponse,
+  TenantResponse,
+} from '../api/types'
+import { formatVnd } from '../lib/format'
+
+const statusLabels: Record<ContractStatus, string> = {
+  ACTIVE: 'Đang hiệu lực',
+  ENDED: 'Đã kết thúc',
+}
+
+// Ngày hôm nay theo giờ máy, dạng 'YYYY-MM-DD'
+function today(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+function ContractsPage() {
+  const [contracts, setContracts] = useState<ContractResponse[] | null>(null)
+  const [rooms, setRooms] = useState<RoomResponse[]>([])
+  const [tenants, setTenants] = useState<TenantResponse[]>([])
+  const [error, setError] = useState('')
+  const [statusFilter, setStatusFilter] = useState<ContractStatus | ''>('')
+  const [endDates, setEndDates] = useState<Record<number, string>>({})
+
+  const [roomId, setRoomId] = useState('')
+  const [tenantId, setTenantId] = useState('')
+  const [startDate, setStartDate] = useState(today())
+  const [monthlyRent, setMonthlyRent] = useState('')
+  const [deposit, setDeposit] = useState('')
+  const [startElectricity, setStartElectricity] = useState('')
+  const [startWater, setStartWater] = useState('')
+
+  async function reload() {
+    setContracts(await listContracts(statusFilter || undefined))
+  }
+
+  useEffect(() => {
+    listContracts(statusFilter || undefined)
+      .then(setContracts)
+      .catch((e: Error) => setError(e.message))
+  }, [statusFilter])
+
+  useEffect(() => {
+    Promise.all([listRooms(), listTenants()])
+      .then(([loadedRooms, loadedTenants]) => {
+        setRooms(loadedRooms)
+        setTenants(loadedTenants)
+      })
+      .catch((e: Error) => setError(e.message))
+  }, [])
+
+  function handleRoomChange(value: string) {
+    setRoomId(value)
+    const room = rooms.find((r) => r.id === Number(value))
+    if (room) setMonthlyRent(String(room.monthlyRent))
+  }
+
+  async function handleCreate(event: FormEvent) {
+    event.preventDefault()
+    try {
+      await createContract({
+        roomId: Number(roomId),
+        tenantId: Number(tenantId),
+        startDate,
+        monthlyRent: Number(monthlyRent),
+        deposit: Number(deposit),
+        startElectricity: Number(startElectricity),
+        startWater: Number(startWater),
+      })
+      await reload()
+      setRoomId('')
+      setTenantId('')
+      setMonthlyRent('')
+      setDeposit('')
+      setStartElectricity('')
+      setStartWater('')
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  async function handleEnd(contract: ContractResponse) {
+    try {
+      await endContract(contract.id, endDates[contract.id] ?? today())
+      await reload()
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  return (
+    <section>
+      <h1>Hợp đồng</h1>
+      {error && <p role="alert">{error}</p>}
+
+      <form onSubmit={handleCreate}>
+        <label>
+          Phòng
+          <select value={roomId} onChange={(e) => handleRoomChange(e.target.value)} required>
+            <option value="">-- Chọn phòng --</option>
+            {rooms.map((room) => (
+              <option key={room.id} value={room.id}>
+                {room.code}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Người thuê
+          <select value={tenantId} onChange={(e) => setTenantId(e.target.value)} required>
+            <option value="">-- Chọn người thuê --</option>
+            {tenants.map((tenant) => (
+              <option key={tenant.id} value={tenant.id}>
+                {tenant.fullName}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Ngày bắt đầu
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Tiền phòng
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={monthlyRent}
+            onChange={(e) => setMonthlyRent(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Tiền cọc
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={deposit}
+            onChange={(e) => setDeposit(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Chỉ số điện lúc nhận phòng
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={startElectricity}
+            onChange={(e) => setStartElectricity(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Chỉ số nước lúc nhận phòng
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={startWater}
+            onChange={(e) => setStartWater(e.target.value)}
+            required
+          />
+        </label>
+        <button type="submit">Tạo hợp đồng</button>
+      </form>
+
+      <label>
+        Trạng thái
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as ContractStatus | '')}
+        >
+          <option value="">Tất cả</option>
+          <option value="ACTIVE">Đang hiệu lực</option>
+          <option value="ENDED">Đã kết thúc</option>
+        </select>
+      </label>
+
+      {contracts === null ? (
+        !error && <p>Đang tải...</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>Phòng</th>
+              <th>Người thuê</th>
+              <th>Ngày bắt đầu</th>
+              <th>Ngày kết thúc</th>
+              <th>Tiền phòng</th>
+              <th>Tiền cọc</th>
+              <th>Điện ban đầu</th>
+              <th>Nước ban đầu</th>
+              <th>Trạng thái</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {contracts.map((contract) => (
+              <tr key={contract.id}>
+                <td>{contract.roomCode}</td>
+                <td>{contract.tenantName}</td>
+                <td>{contract.startDate}</td>
+                <td>{contract.endDate}</td>
+                <td>{formatVnd(contract.monthlyRent)}</td>
+                <td>{formatVnd(contract.deposit)}</td>
+                <td>{contract.startElectricity}</td>
+                <td>{contract.startWater}</td>
+                <td>{statusLabels[contract.status]}</td>
+                <td>
+                  {contract.status === 'ACTIVE' && (
+                    <>
+                      <input
+                        type="date"
+                        aria-label={`Ngày kết thúc hợp đồng ${contract.roomCode}`}
+                        value={endDates[contract.id] ?? today()}
+                        onChange={(e) =>
+                          setEndDates({ ...endDates, [contract.id]: e.target.value })
+                        }
+                      />
+                      <button type="button" onClick={() => handleEnd(contract)}>
+                        Kết thúc
+                      </button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  )
+}
+
+export default ContractsPage
