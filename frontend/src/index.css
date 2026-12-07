@@ -160,8 +160,11 @@ select {
   font-weight: 600;
 }
 
+/* Nhãn nhỏ hơn (14px) nhưng ô nhập phải giữ 16px để iOS không tự phóng to */
 .field input,
-.field select {
+.field select,
+.field textarea {
+  font-size: 1rem;
   font-weight: 400;
 }
 
