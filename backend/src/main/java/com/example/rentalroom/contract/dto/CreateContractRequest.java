@@ -1,0 +1,22 @@
+package com.example.rentalroom.contract.dto;
+
+import com.example.rentalroom.common.Limits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import java.time.LocalDate;
+
+/** monthlyRent may be null: the contract then takes the room's current rent. */
+public record CreateContractRequest(
+        @NotNull(message = "Chưa chọn phòng") Long roomId,
+        @NotNull(message = "Chưa chọn người thuê") Long tenantId,
+        @NotNull(message = "Chưa nhập ngày bắt đầu") LocalDate startDate,
+        @PositiveOrZero(message = "Tiền phòng không được âm")
+        @Max(value = Limits.MAX_MONEY, message = "Tiền phòng vượt quá giới hạn") Long monthlyRent,
+        @PositiveOrZero(message = "Tiền cọc không được âm")
+        @Max(value = Limits.MAX_MONEY, message = "Tiền cọc vượt quá giới hạn") long deposit,
+        @PositiveOrZero(message = "Chỉ số điện không được âm")
+        @Max(value = Limits.MAX_READING, message = "Chỉ số điện vượt quá giới hạn") long startElectricity,
+        @PositiveOrZero(message = "Chỉ số nước không được âm")
+        @Max(value = Limits.MAX_READING, message = "Chỉ số nước vượt quá giới hạn") long startWater) {
+}
