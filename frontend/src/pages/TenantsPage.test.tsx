@@ -2,11 +2,22 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import TenantsPage from './TenantsPage'
-import { jsonResponse, mockApi, sentBody } from './testUtils'
+import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
 
 describe('TenantsPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('gives every cell a data-label equal to its column header', async () => {
+    mockApi({
+      'GET /api/tenants': () =>
+        jsonResponse([{ id: 1, fullName: 'An', phone: '0900000000', idNumber: null }]),
+    })
+    render(<TenantsPage />)
+
+    const { labels, headers } = cellLabelsMatchHeaders(await screen.findByRole('table'))
+    expect(labels).toEqual(headers)
   })
 
   it('sends idNumber null when the CCCD is left empty', async () => {

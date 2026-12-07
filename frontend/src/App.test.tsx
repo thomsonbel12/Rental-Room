@@ -28,6 +28,18 @@ describe('App', () => {
     expect(await screen.findByRole('table')).toBeInTheDocument()
   })
 
+  it('marks only the open page button with aria-current="page"', async () => {
+    render(<App />)
+    expect(screen.getByRole('button', { name: 'Phòng' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Hợp đồng' })).not.toHaveAttribute('aria-current')
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Hoá đơn' }))
+
+    expect(screen.getByRole('button', { name: 'Hoá đơn' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Phòng' })).not.toHaveAttribute('aria-current')
+  })
+
   it('shows the page heading after clicking a nav button', async () => {
     render(<App />)
 

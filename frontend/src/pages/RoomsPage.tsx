@@ -70,15 +70,21 @@ function RoomsPage() {
 
   return (
     <section>
-      <h1>Phòng</h1>
-      {error && <p role="alert">{error}</p>}
+      <div className="page-header">
+        <h1>Phòng</h1>
+      </div>
+      {error && (
+        <p role="alert" className="alert-error">
+          {error}
+        </p>
+      )}
 
-      <form onSubmit={handleSubmit}>
-        <label>
+      <form className="card form-grid" onSubmit={handleSubmit}>
+        <label className="field">
           Mã phòng
           <input value={code} onChange={(e) => setCode(e.target.value)} required />
         </label>
-        <label>
+        <label className="field">
           Tiền phòng
           <input
             type="number"
@@ -89,22 +95,26 @@ function RoomsPage() {
             required
           />
         </label>
-        <label>
+        <label className="field">
           Ghi chú
           <input value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
-        <button type="submit">{editingId === null ? 'Thêm' : 'Lưu'}</button>
-        {editingId !== null && (
-          <button type="button" onClick={resetForm}>
-            Huỷ
+        <div className="form-actions">
+          <button type="submit" className="btn btn-primary">
+            {editingId === null ? 'Thêm' : 'Lưu'}
           </button>
-        )}
+          {editingId !== null && (
+            <button type="button" className="btn btn-secondary" onClick={resetForm}>
+              Huỷ
+            </button>
+          )}
+        </div>
       </form>
 
       {rooms === null ? (
         !error && <p>Đang tải...</p>
       ) : (
-        <table>
+        <table className="table-responsive">
           <thead>
             <tr>
               <th>Mã phòng</th>
@@ -116,14 +126,16 @@ function RoomsPage() {
           <tbody>
             {rooms.map((room) => (
               <tr key={room.id}>
-                <td>{room.code}</td>
-                <td>{formatVnd(room.monthlyRent)}</td>
-                <td>{room.note}</td>
-                <td>
-                  <button type="button" onClick={() => startEdit(room)}>
+                <td data-label="Mã phòng">{room.code}</td>
+                <td data-label="Tiền phòng" className="num">
+                  {formatVnd(room.monthlyRent)}
+                </td>
+                <td data-label="Ghi chú">{room.note}</td>
+                <td data-label="" className="actions">
+                  <button type="button" className="btn btn-secondary" onClick={() => startEdit(room)}>
                     Sửa
                   </button>
-                  <button type="button" onClick={() => handleDelete(room)}>
+                  <button type="button" className="btn btn-danger" onClick={() => handleDelete(room)}>
                     Xoá
                   </button>
                 </td>

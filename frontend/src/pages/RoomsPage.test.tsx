@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatVnd } from '../lib/format'
 import RoomsPage from './RoomsPage'
-import { jsonResponse, mockApi } from './testUtils'
+import { cellLabelsMatchHeaders, jsonResponse, mockApi } from './testUtils'
 
 describe('RoomsPage', () => {
   afterEach(() => {
@@ -22,6 +22,17 @@ describe('RoomsPage', () => {
     // formatVnd dùng NBSP trước ₫; getByText chuẩn hoá khoảng trắng nên so textContent trực tiếp
     const cellTexts = screen.getAllByRole('cell').map((cell) => cell.textContent)
     expect(cellTexts).toContain(formatVnd(2500000))
+  })
+
+  it('gives every cell a data-label equal to its column header', async () => {
+    mockApi({
+      'GET /api/rooms': () =>
+        jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]),
+    })
+    render(<RoomsPage />)
+
+    const { labels, headers } = cellLabelsMatchHeaders(await screen.findByRole('table'))
+    expect(labels).toEqual(headers)
   })
 
   it('shows the API message when creating a duplicate room', async () => {

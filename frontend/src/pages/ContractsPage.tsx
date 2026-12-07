@@ -102,11 +102,17 @@ function ContractsPage() {
 
   return (
     <section>
-      <h1>Hợp đồng</h1>
-      {error && <p role="alert">{error}</p>}
+      <div className="page-header">
+        <h1>Hợp đồng</h1>
+      </div>
+      {error && (
+        <p role="alert" className="alert-error">
+          {error}
+        </p>
+      )}
 
-      <form onSubmit={handleCreate}>
-        <label>
+      <form className="card form-grid" onSubmit={handleCreate}>
+        <label className="field">
           Phòng
           <select value={roomId} onChange={(e) => handleRoomChange(e.target.value)} required>
             <option value="">-- Chọn phòng --</option>
@@ -117,7 +123,7 @@ function ContractsPage() {
             ))}
           </select>
         </label>
-        <label>
+        <label className="field">
           Người thuê
           <select value={tenantId} onChange={(e) => setTenantId(e.target.value)} required>
             <option value="">-- Chọn người thuê --</option>
@@ -128,7 +134,7 @@ function ContractsPage() {
             ))}
           </select>
         </label>
-        <label>
+        <label className="field">
           Ngày bắt đầu
           <input
             type="date"
@@ -137,7 +143,7 @@ function ContractsPage() {
             required
           />
         </label>
-        <label>
+        <label className="field">
           Tiền phòng
           <input
             type="number"
@@ -148,7 +154,7 @@ function ContractsPage() {
             required
           />
         </label>
-        <label>
+        <label className="field">
           Tiền cọc
           <input
             type="number"
@@ -159,7 +165,7 @@ function ContractsPage() {
             required
           />
         </label>
-        <label>
+        <label className="field">
           Chỉ số điện lúc nhận phòng
           <input
             type="number"
@@ -170,7 +176,7 @@ function ContractsPage() {
             required
           />
         </label>
-        <label>
+        <label className="field">
           Chỉ số nước lúc nhận phòng
           <input
             type="number"
@@ -181,10 +187,14 @@ function ContractsPage() {
             required
           />
         </label>
-        <button type="submit">Tạo hợp đồng</button>
+        <div className="form-actions">
+          <button type="submit" className="btn btn-primary">
+            Tạo hợp đồng
+          </button>
+        </div>
       </form>
 
-      <label>
+      <label className="field filter">
         Trạng thái
         <select
           value={statusFilter}
@@ -199,7 +209,7 @@ function ContractsPage() {
       {contracts === null ? (
         !error && <p>Đang tải...</p>
       ) : (
-        <table>
+        <table className="table-responsive">
           <thead>
             <tr>
               <th>Phòng</th>
@@ -217,16 +227,30 @@ function ContractsPage() {
           <tbody>
             {contracts.map((contract) => (
               <tr key={contract.id}>
-                <td>{contract.roomCode}</td>
-                <td>{contract.tenantName}</td>
-                <td>{contract.startDate}</td>
-                <td>{contract.endDate}</td>
-                <td>{formatVnd(contract.monthlyRent)}</td>
-                <td>{formatVnd(contract.deposit)}</td>
-                <td>{contract.startElectricity}</td>
-                <td>{contract.startWater}</td>
-                <td>{statusLabels[contract.status]}</td>
-                <td>
+                <td data-label="Phòng">{contract.roomCode}</td>
+                <td data-label="Người thuê">{contract.tenantName}</td>
+                <td data-label="Ngày bắt đầu">{contract.startDate}</td>
+                <td data-label="Ngày kết thúc">{contract.endDate}</td>
+                <td data-label="Tiền phòng" className="num">
+                  {formatVnd(contract.monthlyRent)}
+                </td>
+                <td data-label="Tiền cọc" className="num">
+                  {formatVnd(contract.deposit)}
+                </td>
+                <td data-label="Điện ban đầu" className="num">
+                  {contract.startElectricity}
+                </td>
+                <td data-label="Nước ban đầu" className="num">
+                  {contract.startWater}
+                </td>
+                <td data-label="Trạng thái">
+                  <span
+                    className={`badge ${contract.status === 'ACTIVE' ? 'badge-success' : 'badge-muted'}`}
+                  >
+                    {statusLabels[contract.status]}
+                  </span>
+                </td>
+                <td data-label="" className="actions">
                   {contract.status === 'ACTIVE' && (
                     <>
                       <input
@@ -237,7 +261,11 @@ function ContractsPage() {
                           setEndDates({ ...endDates, [contract.id]: e.target.value })
                         }
                       />
-                      <button type="button" onClick={() => handleEnd(contract)}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => handleEnd(contract)}
+                      >
                         Kết thúc
                       </button>
                     </>

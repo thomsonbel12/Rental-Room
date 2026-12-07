@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ContractsPage from './ContractsPage'
-import { jsonResponse, mockApi, sentBody } from './testUtils'
+import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
 
 const rooms = [{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]
 const tenants = [{ id: 7, fullName: 'An', phone: '0900000000', idNumber: null }]
@@ -43,6 +43,32 @@ describe('ContractsPage', () => {
     expect(screen.getByLabelText('Tiền phòng')).toHaveValue(2500000)
   })
 
+  it('gives every cell a data-label equal to its column header', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([activeContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+    })
+    render(<ContractsPage />)
+
+    const { labels, headers } = cellLabelsMatchHeaders(await screen.findByRole('table'))
+    expect(labels).toEqual(headers)
+  })
+
+  it('shows a success badge for active contracts', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([activeContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+    })
+    render(<ContractsPage />)
+
+    expect(await screen.findByText('Đang hiệu lực', { selector: 'span' })).toHaveClass(
+      'badge',
+      'badge-success',
+    )
+  })
+
   it('calls the end endpoint with the chosen date', async () => {
     const endedContract = { ...activeContract, endDate: '2026-12-31', status: 'ENDED' }
     let ended = false
@@ -67,6 +93,6 @@ describe('ContractsPage', () => {
         endDate: '2026-12-31',
       }),
     )
-    expect(await screen.findByText('Đã kết thúc', { selector: 'td' })).toBeInTheDocument()
+    expect(await screen.findByText('Đã kết thúc', { selector: '.badge-muted' })).toBeInTheDocument()
   })
 })

@@ -7,7 +7,9 @@ import TenantsPage from './pages/TenantsPage'
 function Placeholder({ title }: { title: string }) {
   return (
     <section>
-      <h1>{title}</h1>
+      <div className="page-header">
+        <h1>{title}</h1>
+      </div>
       <p>Đang xây dựng</p>
     </section>
   )
@@ -28,19 +30,22 @@ function App() {
 
   return (
     <>
-      <nav>
-        {pages.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            className={p.key === page ? 'active' : ''}
-            onClick={() => setPage(p.key)}
-          >
-            {p.label}
-          </button>
-        ))}
-      </nav>
-      <main>
+      <header className="app-header">
+        <span className="app-title">Quản lý phòng trọ</span>
+        <nav aria-label="Điều hướng chính">
+          {pages.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              aria-current={p.key === page ? 'page' : undefined}
+              onClick={() => setPage(p.key)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </nav>
+      </header>
+      <main className="app-main">
         {page === 'rooms' && <RoomsPage />}
         {page === 'tenants' && <TenantsPage />}
         {page === 'contracts' && <ContractsPage />}
