@@ -106,9 +106,32 @@ public class InvoiceService {
 
     @Transactional(readOnly = true)
     public InvoiceDetail get(Long id) {
-        Invoice invoice = invoiceRepository.findById(id)
-                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy hoá đơn"));
+        return toDetail(getEntity(id));
+    }
+
+    @Transactional
+    public InvoiceDetail markPaid(Long id) {
+        Invoice invoice = getEntity(id);
+        if (invoice.getStatus() == InvoiceStatus.PAID) {
+            throw BusinessException.conflict("Hoá đơn đã được thanh toán");
+        }
+        invoice.markPaid();
         return toDetail(invoice);
+    }
+
+    /** Only an unpaid invoice can be deleted; its lines are removed with it (cascade). */
+    @Transactional
+    public void delete(Long id) {
+        Invoice invoice = getEntity(id);
+        if (invoice.getStatus() == InvoiceStatus.PAID) {
+            throw BusinessException.conflict("Hoá đơn đã thanh toán, không thể xoá");
+        }
+        invoiceRepository.delete(invoice);
+    }
+
+    private Invoice getEntity(Long id) {
+        return invoiceRepository.findById(id)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy hoá đơn"));
     }
 
     private Invoice buildInvoice(Room room, Contract contract, YearMonth period, MeterReading reading,

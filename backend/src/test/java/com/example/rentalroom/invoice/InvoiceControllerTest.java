@@ -1,6 +1,9 @@
 package com.example.rentalroom.invoice;
 
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -9,8 +12,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.common.GlobalExceptionHandler;
 import com.example.rentalroom.invoice.dto.GenerateInvoicesResponse;
+import com.example.rentalroom.invoice.dto.InvoiceDetail;
 import com.example.rentalroom.invoice.dto.InvoiceSummary;
 import com.example.rentalroom.invoice.dto.SkippedRoom;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -68,6 +73,45 @@ class InvoiceControllerTest {
                         .content("{\"period\":\"2026-13\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Dữ liệu gửi lên không hợp lệ"));
+    }
+
+    @Test
+    void payReturnsPaidInvoice() throws Exception {
+        when(invoiceService.markPaid(1L)).thenReturn(new InvoiceDetail(1L, "P101", "Nguyễn Văn A",
+                YearMonth.of(2026, 12), 1200, 1325, 340, 352, List.of(), 3_307_500, InvoiceStatus.PAID,
+                LocalDateTime.of(2026, 12, 31, 9, 0)));
+
+        mockMvc.perform(post("/api/invoices/1/pay"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAID"))
+                .andExpect(jsonPath("$.paidAt").exists());
+    }
+
+    @Test
+    void payTwiceReturns409() throws Exception {
+        when(invoiceService.markPaid(1L)).thenThrow(BusinessException.conflict("Hoá đơn đã được thanh toán"));
+
+        mockMvc.perform(post("/api/invoices/1/pay"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Hoá đơn đã được thanh toán"));
+    }
+
+    @Test
+    void deleteReturns204() throws Exception {
+        mockMvc.perform(delete("/api/invoices/1"))
+                .andExpect(status().isNoContent());
+
+        verify(invoiceService).delete(1L);
+    }
+
+    @Test
+    void deletePaidInvoiceReturns409() throws Exception {
+        doThrow(BusinessException.conflict("Hoá đơn đã thanh toán, không thể xoá"))
+                .when(invoiceService).delete(1L);
+
+        mockMvc.perform(delete("/api/invoices/1"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Hoá đơn đã thanh toán, không thể xoá"));
     }
 
     @Test

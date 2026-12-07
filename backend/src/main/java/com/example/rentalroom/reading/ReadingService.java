@@ -3,6 +3,7 @@ package com.example.rentalroom.reading;
 import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.contract.Contract;
 import com.example.rentalroom.contract.ContractService;
+import com.example.rentalroom.invoice.InvoiceRepository;
 import com.example.rentalroom.reading.dto.ReadingRow;
 import com.example.rentalroom.reading.dto.SaveReadingRequest;
 import com.example.rentalroom.reading.dto.SaveReadingResponse;
@@ -30,9 +31,11 @@ public class ReadingService {
     private final RoomRepository roomRepository;
     private final RoomService roomService;
     private final ContractService contractService;
+    private final InvoiceRepository invoiceRepository;
 
     public ReadingService(MeterReadingRepository meterReadingRepository, RoomRepository roomRepository,
-            RoomService roomService, ContractService contractService) {
+            RoomService roomService, ContractService contractService, InvoiceRepository invoiceRepository) {
+        this.invoiceRepository = invoiceRepository;
         this.meterReadingRepository = meterReadingRepository;
         this.roomRepository = roomRepository;
         this.roomService = roomService;
@@ -55,6 +58,7 @@ public class ReadingService {
     @Transactional
     public SaveReadingResponse save(Long roomId, YearMonth period, SaveReadingRequest request) {
         Room room = roomService.getEntity(roomId);
+        rejectIfLocked(room, period);
         Contract contract = getSingleContract(room, period);
 
         PreviousReading previous = findPrevious(contract, period);
@@ -93,6 +97,18 @@ public class ReadingService {
                 .findLatestBefore(contract.getRoom().getId(), contractStart, period, Limit.of(1))
                 .stream()
                 .findFirst();
+    }
+
+    /**
+     * A reading is locked once the room has an invoice for the same month or a later one:
+     * a later invoice uses this reading as its "old" value.
+     */
+    private void rejectIfLocked(Room room, YearMonth period) {
+        invoiceRepository.findPeriodsFrom(room.getId(), period, Limit.of(1)).stream().findFirst()
+                .ifPresent(invoicePeriod -> {
+                    throw BusinessException.conflict("Đã lập hoá đơn tháng " + invoicePeriod.format(MONTH_YEAR)
+                            + " cho phòng " + room.getCode() + ". Xoá hoá đơn trước khi sửa chỉ số.");
+                });
     }
 
     private Contract getSingleContract(Room room, YearMonth period) {
@@ -146,6 +162,6 @@ public class ReadingService {
                 previous.electricity(), previous.water(),
                 current.map(MeterReading::getElectricity).orElse(null),
                 current.map(MeterReading::getWater).orElse(null),
-                false);
+                invoiceRepository.existsByRoomIdAndPeriodGreaterThanEqual(room.getId(), period));
     }
 }

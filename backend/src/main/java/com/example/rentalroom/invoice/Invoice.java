@@ -97,6 +97,11 @@ public class Invoice {
         }
     }
 
+    public void markPaid() {
+        this.status = InvoiceStatus.PAID;
+        this.paidAt = LocalDateTime.now();
+    }
+
     public Long getId() {
         return id;
     }

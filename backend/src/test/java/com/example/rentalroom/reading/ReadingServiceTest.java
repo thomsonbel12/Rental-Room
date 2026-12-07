@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.contract.Contract;
 import com.example.rentalroom.contract.ContractRepository;
+import com.example.rentalroom.invoice.InvoiceService;
 import com.example.rentalroom.reading.dto.ReadingRow;
 import com.example.rentalroom.reading.dto.SaveReadingRequest;
 import com.example.rentalroom.reading.dto.SaveReadingResponse;
@@ -37,6 +38,9 @@ class ReadingServiceTest {
 
     @Autowired
     ReadingService readingService;
+
+    @Autowired
+    InvoiceService invoiceService;
 
     @Autowired
     MeterReadingRepository meterReadingRepository;
@@ -230,6 +234,67 @@ class ReadingServiceTest {
         ReadingRow row = save(DEC, 1325, 352).row();
 
         assertThat(row).isEqualTo(new ReadingRow(room.getId(), "P101", "Nguyễn Văn A", 1200, 340, 1325L, 352L, false));
+    }
+
+    /** Saves a December reading and generates the invoice of the given period through the real service. */
+    private void invoiceFor(YearMonth period) {
+        if (period.equals(JAN)) {
+            save(DEC, 1325, 352);
+        }
+        save(period, 1400, 360);
+        invoiceService.generate(period);
+    }
+
+    @Test
+    void readingLockedAfterInvoice() {
+        save(DEC, 1325, 352);
+        invoiceService.generate(DEC);
+
+        assertThatThrownBy(() -> save(DEC, 1330, 353))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(e.getMessage()).isEqualTo(
+                            "Đã lập hoá đơn tháng 12/2026 cho phòng P101. Xoá hoá đơn trước khi sửa chỉ số.");
+                });
+        assertThat(meterReadingRepository.findByRoomIdAndPeriod(room.getId(), DEC).orElseThrow().getElectricity())
+                .isEqualTo(1325);
+    }
+
+    @Test
+    void earlierReadingLockedByLaterInvoice() {
+        invoiceFor(JAN); // December reading stays editable only until January is invoiced; 2026-12 < 2027-01
+
+        assertThatThrownBy(() -> save(DEC, 1330, 353))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(e.getMessage()).isEqualTo(
+                            "Đã lập hoá đơn tháng 01/2027 cho phòng P101. Xoá hoá đơn trước khi sửa chỉ số.");
+                });
+    }
+
+    @Test
+    void laterReadingIsNotLockedByEarlierInvoice() {
+        save(DEC, 1325, 352);
+        invoiceService.generate(DEC);
+
+        SaveReadingResponse response = save(JAN, 1400, 360);
+
+        assertThat(response.row().locked()).isFalse();
+    }
+
+    @Test
+    void listMarksLockedRows() {
+        save(DEC, 1325, 352);
+        invoiceService.generate(DEC);
+
+        assertThat(readingService.listForPeriod(DEC)).extracting(ReadingRow::locked).containsExactly(true);
+    }
+
+    @Test
+    void listDoesNotLockRowsWithoutInvoice() {
+        save(DEC, 1325, 352);
+
+        assertThat(readingService.listForPeriod(DEC)).extracting(ReadingRow::locked).containsExactly(false);
     }
 
     @Test
