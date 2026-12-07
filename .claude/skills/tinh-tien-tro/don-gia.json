@@ -1,0 +1,8 @@
+{
+  "dien_moi_kwh": 3500,
+  "nuoc_moi_m3": 20000,
+  "phi_co_dinh": [
+    { "ten": "Internet", "so_tien": 100000 },
+    { "ten": "Rác, vệ sinh", "so_tien": 30000 }
+  ]
+}
