@@ -1,7 +1,5 @@
 package com.example.rentalroom.room;
 
-import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.emptyOrNullString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -47,7 +45,7 @@ class RoomControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"P101\",\"monthlyRent\":-1}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(not(emptyOrNullString())));
+                .andExpect(jsonPath("$.message").value("Tiền phòng không được âm"));
     }
 
     @Test
