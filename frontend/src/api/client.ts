@@ -1,0 +1,46 @@
+const DEFAULT_ERROR_MESSAGE = 'Không kết nối được máy chủ'
+
+export class ApiError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+// Gọi API backend. Lỗi luôn là ApiError với message tiếng Việt để hiển thị thẳng cho người dùng.
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers)
+  if (init.body !== undefined && init.body !== null) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  let response: Response
+  try {
+    response = await fetch(path, { ...init, headers })
+  } catch {
+    throw new ApiError(DEFAULT_ERROR_MESSAGE, 0)
+  }
+
+  if (!response.ok) {
+    throw new ApiError(await readErrorMessage(response), response.status)
+  }
+  if (response.status === 204) {
+    return undefined as T
+  }
+  return (await response.json()) as T
+}
+
+async function readErrorMessage(response: Response): Promise<string> {
+  try {
+    const body = await response.json()
+    if (typeof body?.message === 'string' && body.message !== '') {
+      return body.message
+    }
+  } catch {
+    // body không phải JSON: dùng thông báo mặc định
+  }
+  return DEFAULT_ERROR_MESSAGE
+}

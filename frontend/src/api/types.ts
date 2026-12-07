@@ -1,0 +1,157 @@
+// Mirrors the backend DTOs: update these types in the same change as the Java records.
+
+export type Period = string // 'YYYY-MM'
+
+export type ContractStatus = 'ACTIVE' | 'ENDED'
+export type InvoiceStatus = 'UNPAID' | 'PAID'
+export type LineType = 'RENT' | 'ELECTRICITY' | 'WATER' | 'FIXED_FEE'
+
+// Room
+export interface RoomResponse {
+  id: number
+  code: string
+  monthlyRent: number
+  note: string | null
+}
+
+export interface RoomRequest {
+  code: string
+  monthlyRent: number
+  note: string | null
+}
+
+// Tenant
+export interface TenantResponse {
+  id: number
+  fullName: string
+  phone: string
+  idNumber: string | null
+}
+
+export interface TenantRequest {
+  fullName: string
+  phone: string
+  idNumber: string | null
+}
+
+// Contract
+export interface ContractResponse {
+  id: number
+  roomId: number
+  roomCode: string
+  tenantId: number
+  tenantName: string
+  startDate: string // 'YYYY-MM-DD'
+  endDate: string | null
+  monthlyRent: number
+  deposit: number
+  startElectricity: number
+  startWater: number
+  status: ContractStatus
+}
+
+export interface CreateContractRequest {
+  roomId: number
+  tenantId: number
+  startDate: string
+  monthlyRent: number | null // null: take the room's current rent
+  deposit: number
+  startElectricity: number
+  startWater: number
+}
+
+export interface EndContractRequest {
+  endDate: string
+}
+
+// Billing settings
+export interface FeeItem {
+  name: string
+  amount: number
+}
+
+export interface BillingSettingsResponse {
+  electricityPrice: number
+  waterPrice: number
+  fixedFees: FeeItem[]
+}
+
+export interface FixedFeeRequest {
+  name: string
+  amount: number
+}
+
+export interface BillingSettingsRequest {
+  electricityPrice: number
+  waterPrice: number
+  fixedFees: FixedFeeRequest[]
+}
+
+// Meter readings
+export interface ReadingRow {
+  roomId: number
+  roomCode: string
+  tenantName: string
+  previousElectricity: number
+  previousWater: number
+  electricity: number | null
+  water: number | null
+  locked: boolean
+}
+
+export interface SaveReadingRequest {
+  electricity: number
+  water: number
+}
+
+export interface SaveReadingResponse {
+  row: ReadingRow
+  warnings: string[]
+}
+
+// Invoices
+export interface InvoiceSummary {
+  id: number
+  roomCode: string
+  tenantName: string
+  period: Period
+  total: number
+  status: InvoiceStatus
+}
+
+export interface InvoiceLineResponse {
+  type: LineType
+  description: string
+  quantity: number
+  unitPrice: number
+  amount: number
+}
+
+export interface InvoiceDetail {
+  id: number
+  roomCode: string
+  tenantName: string
+  period: Period
+  electricityOld: number
+  electricityNew: number
+  waterOld: number
+  waterNew: number
+  lines: InvoiceLineResponse[]
+  total: number
+  status: InvoiceStatus
+  paidAt: string | null // LocalDateTime
+}
+
+export interface GenerateInvoicesRequest {
+  period: Period
+}
+
+export interface SkippedRoom {
+  roomCode: string
+  reason: string
+}
+
+export interface GenerateInvoicesResponse {
+  created: InvoiceSummary[]
+  skipped: SkippedRoom[]
+}
