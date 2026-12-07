@@ -3,6 +3,7 @@ package com.example.rentalroom.invoice;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.rentalroom.billing.LineType;
 import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.contract.ContractService;
 import com.example.rentalroom.contract.dto.ContractResponse;
@@ -10,6 +11,7 @@ import com.example.rentalroom.contract.dto.CreateContractRequest;
 import com.example.rentalroom.contract.dto.EndContractRequest;
 import com.example.rentalroom.invoice.dto.GenerateInvoicesResponse;
 import com.example.rentalroom.invoice.dto.InvoiceDetail;
+import com.example.rentalroom.invoice.dto.InvoiceLineResponse;
 import com.example.rentalroom.invoice.dto.InvoiceSummary;
 import com.example.rentalroom.invoice.dto.SkippedRoom;
 import com.example.rentalroom.reading.MeterReading;
@@ -22,12 +24,14 @@ import com.example.rentalroom.room.dto.RoomRequest;
 import com.example.rentalroom.room.dto.RoomResponse;
 import com.example.rentalroom.settings.SettingsService;
 import com.example.rentalroom.settings.dto.BillingSettingsRequest;
-import com.example.rentalroom.settings.dto.BillingSettingsResponse;
+import com.example.rentalroom.settings.dto.FixedFeeRequest;
 import com.example.rentalroom.tenant.TenantService;
 import com.example.rentalroom.tenant.dto.TenantRequest;
 import com.example.rentalroom.tenant.dto.TenantResponse;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -67,6 +71,9 @@ class InvoiceServiceTest {
     @Autowired
     SettingsService settingsService;
 
+    @Autowired
+    EntityManager entityManager;
+
     private RoomResponse createRoom(String code) {
         return roomService.create(new RoomRequest(code, 2_500_000, null));
     }
@@ -93,18 +100,31 @@ class InvoiceServiceTest {
         return room;
     }
 
+    /** Writes pending changes and empties the persistence context so the next read really hits the database. */
+    private void flushAndClear() {
+        entityManager.flush();
+        entityManager.clear();
+    }
+
     @Test
     void generatesInvoiceWithSnapshot() {
         roomWithDecemberReading();
 
         GenerateInvoicesResponse response = invoiceService.generate(DEC);
+        flushAndClear();
 
         assertThat(response.created()).hasSize(1);
         InvoiceSummary summary = response.created().get(0);
         assertThat(summary.roomCode()).isEqualTo("P101");
         assertThat(summary.total()).isEqualTo(3_307_500);
         InvoiceDetail detail = invoiceService.get(summary.id());
-        assertThat(detail.lines()).hasSize(5);
+        assertThat(detail.lines()).extracting(InvoiceLineResponse::type)
+                .containsExactly(LineType.RENT, LineType.ELECTRICITY, LineType.WATER, LineType.FIXED_FEE,
+                        LineType.FIXED_FEE);
+        assertThat(detail.lines()).extracting(InvoiceLineResponse::unitPrice)
+                .containsExactly(2_500_000L, 3_500L, 20_000L, 100_000L, 30_000L);
+        assertThat(detail.lines()).extracting(InvoiceLineResponse::amount)
+                .containsExactly(2_500_000L, 437_500L, 240_000L, 100_000L, 30_000L);
         assertThat(detail.electricityOld()).isEqualTo(1200);
         assertThat(detail.electricityNew()).isEqualTo(1325);
         assertThat(detail.waterOld()).isEqualTo(340);
@@ -158,13 +178,38 @@ class InvoiceServiceTest {
     void priceChangeDoesNotAffectExistingInvoice() {
         roomWithDecemberReading();
         Long id = invoiceService.generate(DEC).created().get(0).id();
+        flushAndClear();
 
-        BillingSettingsResponse settings = settingsService.get();
-        settingsService.update(new BillingSettingsRequest(4_000, settings.waterPrice(), java.util.List.of()));
+        settingsService.update(new BillingSettingsRequest(4_000, 25_000,
+                List.of(new FixedFeeRequest("Gửi xe", 50_000))));
+        flushAndClear();
 
         InvoiceDetail detail = invoiceService.get(id);
         assertThat(detail.total()).isEqualTo(3_307_500);
-        assertThat(detail.lines()).hasSize(5);
+        assertThat(detail.lines()).extracting(InvoiceLineResponse::type)
+                .containsExactly(LineType.RENT, LineType.ELECTRICITY, LineType.WATER, LineType.FIXED_FEE,
+                        LineType.FIXED_FEE);
+        assertThat(detail.lines()).extracting(InvoiceLineResponse::unitPrice)
+                .containsExactly(2_500_000L, 3_500L, 20_000L, 100_000L, 30_000L);
+        assertThat(detail.lines()).extracting(InvoiceLineResponse::amount)
+                .containsExactly(2_500_000L, 437_500L, 240_000L, 100_000L, 30_000L);
+    }
+
+    @Test
+    void rentComesFromContractNotFromRoom() {
+        RoomResponse room = createRoom("P101");
+        contractService.create(new CreateContractRequest(room.id(), createTenant("Nguyễn Văn A").id(),
+                LocalDate.of(2026, 12, 1), 2_000_000L, 0, 1200, 340));
+        roomService.update(room.id(), new RoomRequest("P101", 3_000_000, null));
+        saveReading(room, DEC, 1325, 352);
+
+        Long id = invoiceService.generate(DEC).created().get(0).id();
+        flushAndClear();
+
+        InvoiceDetail detail = invoiceService.get(id);
+        assertThat(detail.lines().get(0).type()).isEqualTo(LineType.RENT);
+        assertThat(detail.lines().get(0).amount()).isEqualTo(2_000_000);
+        assertThat(detail.total()).isEqualTo(2_807_500);
     }
 
     @Test
