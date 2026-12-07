@@ -1,0 +1,209 @@
+package com.example.rentalroom.invoice;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.example.rentalroom.common.BusinessException;
+import com.example.rentalroom.contract.ContractService;
+import com.example.rentalroom.contract.dto.ContractResponse;
+import com.example.rentalroom.contract.dto.CreateContractRequest;
+import com.example.rentalroom.contract.dto.EndContractRequest;
+import com.example.rentalroom.invoice.dto.GenerateInvoicesResponse;
+import com.example.rentalroom.invoice.dto.InvoiceDetail;
+import com.example.rentalroom.invoice.dto.InvoiceSummary;
+import com.example.rentalroom.invoice.dto.SkippedRoom;
+import com.example.rentalroom.reading.MeterReading;
+import com.example.rentalroom.reading.MeterReadingRepository;
+import com.example.rentalroom.reading.ReadingService;
+import com.example.rentalroom.reading.dto.SaveReadingRequest;
+import com.example.rentalroom.room.RoomRepository;
+import com.example.rentalroom.room.RoomService;
+import com.example.rentalroom.room.dto.RoomRequest;
+import com.example.rentalroom.room.dto.RoomResponse;
+import com.example.rentalroom.settings.SettingsService;
+import com.example.rentalroom.settings.dto.BillingSettingsRequest;
+import com.example.rentalroom.settings.dto.BillingSettingsResponse;
+import com.example.rentalroom.tenant.TenantService;
+import com.example.rentalroom.tenant.dto.TenantRequest;
+import com.example.rentalroom.tenant.dto.TenantResponse;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Real services and database (rolled back after each test): invoices glue together every earlier feature. */
+@SpringBootTest
+@Transactional
+class InvoiceServiceTest {
+
+    private static final YearMonth DEC = YearMonth.of(2026, 12);
+
+    @Autowired
+    InvoiceService invoiceService;
+
+    @Autowired
+    InvoiceRepository invoiceRepository;
+
+    @Autowired
+    RoomService roomService;
+
+    @Autowired
+    RoomRepository roomRepository;
+
+    @Autowired
+    TenantService tenantService;
+
+    @Autowired
+    ContractService contractService;
+
+    @Autowired
+    ReadingService readingService;
+
+    @Autowired
+    MeterReadingRepository meterReadingRepository;
+
+    @Autowired
+    SettingsService settingsService;
+
+    private RoomResponse createRoom(String code) {
+        return roomService.create(new RoomRequest(code, 2_500_000, null));
+    }
+
+    private TenantResponse createTenant(String name) {
+        return tenantService.create(new TenantRequest(name, "0901234567", null));
+    }
+
+    private ContractResponse startContract(RoomResponse room, TenantResponse tenant, LocalDate start,
+            long electricity, long water) {
+        return contractService.create(
+                new CreateContractRequest(room.id(), tenant.id(), start, 2_500_000L, 0, electricity, water));
+    }
+
+    private void saveReading(RoomResponse room, YearMonth period, long electricity, long water) {
+        readingService.save(room.id(), period, new SaveReadingRequest(electricity, water));
+    }
+
+    /** P101 rented from 2026-12-01 (electricity 1200, water 340) with the December reading (1325, 352). */
+    private RoomResponse roomWithDecemberReading() {
+        RoomResponse room = createRoom("P101");
+        startContract(room, createTenant("Nguyễn Văn A"), LocalDate.of(2026, 12, 1), 1200, 340);
+        saveReading(room, DEC, 1325, 352);
+        return room;
+    }
+
+    @Test
+    void generatesInvoiceWithSnapshot() {
+        roomWithDecemberReading();
+
+        GenerateInvoicesResponse response = invoiceService.generate(DEC);
+
+        assertThat(response.created()).hasSize(1);
+        InvoiceSummary summary = response.created().get(0);
+        assertThat(summary.roomCode()).isEqualTo("P101");
+        assertThat(summary.total()).isEqualTo(3_307_500);
+        InvoiceDetail detail = invoiceService.get(summary.id());
+        assertThat(detail.lines()).hasSize(5);
+        assertThat(detail.electricityOld()).isEqualTo(1200);
+        assertThat(detail.electricityNew()).isEqualTo(1325);
+        assertThat(detail.waterOld()).isEqualTo(340);
+        assertThat(detail.waterNew()).isEqualTo(352);
+        assertThat(detail.tenantName()).isEqualTo("Nguyễn Văn A");
+        assertThat(detail.lines().stream().mapToLong(line -> line.amount()).sum()).isEqualTo(detail.total());
+    }
+
+    @Test
+    void skipsRoomsWithReasons() {
+        roomWithDecemberReading();
+        createRoom("P102");
+        RoomResponse p103 = createRoom("P103");
+        startContract(p103, createTenant("Trần Thị B"), LocalDate.of(2026, 12, 1), 10, 5);
+
+        GenerateInvoicesResponse response = invoiceService.generate(DEC);
+
+        assertThat(response.created()).extracting(InvoiceSummary::roomCode).containsExactly("P101");
+        assertThat(response.skipped()).containsExactly(
+                new SkippedRoom("P102", "Không có hợp đồng trong tháng"),
+                new SkippedRoom("P103", "Chưa nhập chỉ số tháng 12/2026"));
+    }
+
+    @Test
+    void skipsRoomWithSeveralContractsInTheMonth() {
+        RoomResponse room = createRoom("P101");
+        ContractResponse first = startContract(room, createTenant("Nguyễn Văn A"), LocalDate.of(2026, 12, 1), 0, 0);
+        contractService.end(first.id(), new EndContractRequest(LocalDate.of(2026, 12, 10)));
+        startContract(room, createTenant("Trần Thị B"), LocalDate.of(2026, 12, 15), 50, 5);
+
+        GenerateInvoicesResponse response = invoiceService.generate(DEC);
+
+        assertThat(response.created()).isEmpty();
+        assertThat(response.skipped()).containsExactly(new SkippedRoom("P101",
+                "Có nhiều hợp đồng trong tháng (đổi người thuê giữa tháng) — chưa hỗ trợ"));
+    }
+
+    @Test
+    void secondGenerateSkipsExisting() {
+        roomWithDecemberReading();
+        invoiceService.generate(DEC);
+
+        GenerateInvoicesResponse second = invoiceService.generate(DEC);
+
+        assertThat(second.created()).isEmpty();
+        assertThat(second.skipped()).containsExactly(new SkippedRoom("P101", "Đã có hoá đơn"));
+        assertThat(invoiceRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void priceChangeDoesNotAffectExistingInvoice() {
+        roomWithDecemberReading();
+        Long id = invoiceService.generate(DEC).created().get(0).id();
+
+        BillingSettingsResponse settings = settingsService.get();
+        settingsService.update(new BillingSettingsRequest(4_000, settings.waterPrice(), java.util.List.of()));
+
+        InvoiceDetail detail = invoiceService.get(id);
+        assertThat(detail.total()).isEqualTo(3_307_500);
+        assertThat(detail.lines()).hasSize(5);
+    }
+
+    @Test
+    void newTenantAfterVacancyUsesContractStartReading() {
+        RoomResponse room = createRoom("P101");
+        ContractResponse first = startContract(room, createTenant("Nguyễn Văn A"), LocalDate.of(2026, 10, 1), 1400, 300);
+        saveReading(room, YearMonth.of(2026, 10), 1500, 310);
+        contractService.end(first.id(), new EndContractRequest(LocalDate.of(2026, 10, 31)));
+        startContract(room, createTenant("Trần Thị B"), LocalDate.of(2027, 1, 1), 1550, 320);
+        saveReading(room, YearMonth.of(2027, 1), 1600, 325);
+
+        InvoiceSummary summary = invoiceService.generate(YearMonth.of(2027, 1)).created().get(0);
+
+        InvoiceDetail detail = invoiceService.get(summary.id());
+        assertThat(detail.electricityOld()).isEqualTo(1550);
+        assertThat(detail.tenantName()).isEqualTo("Trần Thị B");
+        assertThat(detail.lines().get(1).quantity()).isEqualTo(50);
+    }
+
+    @Test
+    void calculatorFailureSkipsOnlyThatRoom() {
+        RoomResponse bad = createRoom("P100");
+        startContract(bad, createTenant("Lê Văn C"), LocalDate.of(2026, 12, 1), 1000, 100);
+        // Saved directly: ReadingService would reject a reading below the contract start.
+        meterReadingRepository.save(new MeterReading(roomRepository.getReferenceById(bad.id()), DEC, 900, 110));
+        roomWithDecemberReading();
+
+        GenerateInvoicesResponse response = invoiceService.generate(DEC);
+
+        assertThat(response.skipped()).containsExactly(
+                new SkippedRoom("P100", "Chỉ số điện mới (900) nhỏ hơn chỉ số cũ (1000)"));
+        assertThat(response.created()).extracting(InvoiceSummary::roomCode).containsExactly("P101");
+        assertThat(invoiceService.list(DEC)).extracting(InvoiceSummary::roomCode).containsExactly("P101");
+    }
+
+    @Test
+    void getMissingThrowsNotFound() {
+        assertThatThrownBy(() -> invoiceService.get(999L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Không tìm thấy hoá đơn");
+    }
+}

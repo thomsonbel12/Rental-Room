@@ -1,0 +1,142 @@
+package com.example.rentalroom.invoice;
+
+import com.example.rentalroom.billing.BillingCalculator;
+import com.example.rentalroom.billing.BillingInput;
+import com.example.rentalroom.billing.BillingResult;
+import com.example.rentalroom.common.BusinessException;
+import com.example.rentalroom.contract.Contract;
+import com.example.rentalroom.contract.ContractService;
+import com.example.rentalroom.invoice.dto.GenerateInvoicesResponse;
+import com.example.rentalroom.invoice.dto.InvoiceDetail;
+import com.example.rentalroom.invoice.dto.InvoiceLineResponse;
+import com.example.rentalroom.invoice.dto.InvoiceSummary;
+import com.example.rentalroom.invoice.dto.SkippedRoom;
+import com.example.rentalroom.reading.MeterReading;
+import com.example.rentalroom.reading.MeterReadingRepository;
+import com.example.rentalroom.reading.PreviousReading;
+import com.example.rentalroom.reading.ReadingService;
+import com.example.rentalroom.room.Room;
+import com.example.rentalroom.room.RoomRepository;
+import com.example.rentalroom.settings.SettingsService;
+import com.example.rentalroom.settings.dto.BillingSettingsResponse;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class InvoiceService {
+
+    private static final DateTimeFormatter MONTH_YEAR = DateTimeFormatter.ofPattern("MM/yyyy");
+
+    private final InvoiceRepository invoiceRepository;
+    private final RoomRepository roomRepository;
+    private final ContractService contractService;
+    private final ReadingService readingService;
+    private final MeterReadingRepository meterReadingRepository;
+    private final SettingsService settingsService;
+    private final BillingCalculator billingCalculator;
+
+    public InvoiceService(InvoiceRepository invoiceRepository, RoomRepository roomRepository,
+            ContractService contractService, ReadingService readingService,
+            MeterReadingRepository meterReadingRepository, SettingsService settingsService,
+            BillingCalculator billingCalculator) {
+        this.invoiceRepository = invoiceRepository;
+        this.roomRepository = roomRepository;
+        this.contractService = contractService;
+        this.readingService = readingService;
+        this.meterReadingRepository = meterReadingRepository;
+        this.settingsService = settingsService;
+        this.billingCalculator = billingCalculator;
+    }
+
+    /**
+     * Creates an invoice for every room that can be billed in the period; the other rooms are returned
+     * with the reason. One bad room never cancels the batch.
+     *
+     * Eligibility is decided with plain checks BEFORE anything that could throw from another @Transactional
+     * bean: such an exception would mark this shared transaction rollback-only even if caught here.
+     * Only the calculator (not transactional) may throw inside the try/catch.
+     */
+    @Transactional
+    public GenerateInvoicesResponse generate(YearMonth period) {
+        BillingSettingsResponse settings = settingsService.get();
+        List<InvoiceSummary> created = new ArrayList<>();
+        List<SkippedRoom> skipped = new ArrayList<>();
+
+        for (Room room : roomRepository.findAllByOrderByCodeAsc()) {
+            if (invoiceRepository.existsByRoomIdAndPeriod(room.getId(), period)) {
+                skipped.add(new SkippedRoom(room.getCode(), "Đã có hoá đơn"));
+                continue;
+            }
+            List<Contract> contracts = contractService.findOverlapping(room.getId(), period);
+            if (contracts.isEmpty()) {
+                skipped.add(new SkippedRoom(room.getCode(), "Không có hợp đồng trong tháng"));
+                continue;
+            }
+            if (contracts.size() > 1) {
+                skipped.add(new SkippedRoom(room.getCode(),
+                        "Có nhiều hợp đồng trong tháng (đổi người thuê giữa tháng) — chưa hỗ trợ"));
+                continue;
+            }
+            Optional<MeterReading> reading = meterReadingRepository.findByRoomIdAndPeriod(room.getId(), period);
+            if (reading.isEmpty()) {
+                skipped.add(new SkippedRoom(room.getCode(), "Chưa nhập chỉ số tháng " + period.format(MONTH_YEAR)));
+                continue;
+            }
+
+            try {
+                Invoice invoice = invoiceRepository
+                        .save(buildInvoice(room, contracts.get(0), period, reading.get(), settings));
+                created.add(toSummary(invoice));
+            } catch (BusinessException e) {
+                skipped.add(new SkippedRoom(room.getCode(), e.getMessage()));
+            }
+        }
+        return new GenerateInvoicesResponse(created, skipped);
+    }
+
+    @Transactional(readOnly = true)
+    public List<InvoiceSummary> list(YearMonth period) {
+        return invoiceRepository.findAllByPeriodOrderByRoomCodeAsc(period).stream().map(this::toSummary).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public InvoiceDetail get(Long id) {
+        Invoice invoice = invoiceRepository.findById(id)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy hoá đơn"));
+        return toDetail(invoice);
+    }
+
+    private Invoice buildInvoice(Room room, Contract contract, YearMonth period, MeterReading reading,
+            BillingSettingsResponse settings) {
+        PreviousReading previous = readingService.findPrevious(contract, period);
+        BillingResult result = billingCalculator.calculate(new BillingInput(
+                contract.getMonthlyRent(),
+                previous.electricity(), reading.getElectricity(),
+                previous.water(), reading.getWater(),
+                settings.electricityPrice(), settings.waterPrice(), settings.fixedFees()));
+        return new Invoice(room, contract, period, contract.getTenant().getFullName(),
+                previous.electricity(), reading.getElectricity(), previous.water(), reading.getWater(),
+                result.lines(), result.total());
+    }
+
+    private InvoiceSummary toSummary(Invoice invoice) {
+        return new InvoiceSummary(invoice.getId(), invoice.getRoom().getCode(), invoice.getTenantName(),
+                invoice.getPeriod(), invoice.getTotal(), invoice.getStatus());
+    }
+
+    private InvoiceDetail toDetail(Invoice invoice) {
+        List<InvoiceLineResponse> lines = invoice.getLines().stream()
+                .map(line -> new InvoiceLineResponse(line.getType(), line.getDescription(), line.getQuantity(),
+                        line.getUnitPrice(), line.getAmount()))
+                .toList();
+        return new InvoiceDetail(invoice.getId(), invoice.getRoom().getCode(), invoice.getTenantName(),
+                invoice.getPeriod(), invoice.getElectricityOld(), invoice.getElectricityNew(),
+                invoice.getWaterOld(), invoice.getWaterNew(), lines, invoice.getTotal(), invoice.getStatus(),
+                invoice.getPaidAt());
+    }
+}
