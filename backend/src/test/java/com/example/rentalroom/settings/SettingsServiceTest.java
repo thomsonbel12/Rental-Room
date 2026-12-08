@@ -8,8 +8,10 @@ import com.example.rentalroom.settings.dto.BillingSettingsResponse;
 import com.example.rentalroom.settings.dto.FixedFeeRequest;
 import com.example.rentalroom.settings.dto.PaymentSettingsRequest;
 import com.example.rentalroom.settings.dto.PaymentSettingsResponse;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,38 @@ class SettingsServiceTest {
 
     @Autowired
     SettingsService settingsService;
+
+    @Autowired
+    BillingSettingsRepository settingsRepository;
+
+    @Autowired
+    EntityManager entityManager;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
+    @Test
+    void savingPricesDoesNotOverwriteBankColumnsChangedMeanwhile() {
+        entityManager.clear();
+        BillingSettings loaded = settingsRepository.findById(BillingSettings.SINGLE_ROW_ID).orElseThrow();
+        // một lần lưu thông tin chuyển khoản khác chen vào giữa lúc đọc và lúc ghi giá
+        jdbcTemplate.update("UPDATE billing_settings SET bank_name = 'NH Giả', bank_account_number = '0000',"
+                + " bank_account_holder = 'TEN GIA' WHERE id = 1");
+
+        loaded.update(4000, 25000);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(settingsService.getPayment()).isEqualTo(new PaymentSettingsResponse("NH Giả", "0000", "TEN GIA"));
+        assertThat(settingsService.get().electricityPrice()).isEqualTo(4000);
+    }
+
+    @Test
+    void updatePaymentStripsUnicodeSpacesAndStoresThemAsNullWhenEmpty() {
+        settingsService.updatePayment(new PaymentSettingsRequest(" Ngân hàng Thử　", "　", "   "));
+
+        assertThat(settingsService.getPayment()).isEqualTo(new PaymentSettingsResponse("Ngân hàng Thử", null, null));
+    }
 
     @Test
     void getReturnsSeededDefaults() {

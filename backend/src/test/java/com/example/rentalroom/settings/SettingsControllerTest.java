@@ -153,6 +153,20 @@ class SettingsControllerTest {
     }
 
     @Test
+    void rejectsControlCharactersInBankName() throws Exception {
+        putPayment("{\"bankName\":\"NH\\nGiả\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Tên ngân hàng không được chứa ký tự điều khiển"));
+    }
+
+    @Test
+    void rejectsControlCharactersInAccountHolder() throws Exception {
+        putPayment("{\"bankAccountHolder\":\"TEN\\u0007GIA\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Tên chủ tài khoản không được chứa ký tự điều khiển"));
+    }
+
+    @Test
     void rejectsTooLongAccountHolder() throws Exception {
         putPayment("{\"bankAccountHolder\":\"" + "a".repeat(101) + "\"}")
                 .andExpect(status().isBadRequest())

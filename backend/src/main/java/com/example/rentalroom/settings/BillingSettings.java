@@ -4,10 +4,16 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
-/** The single settings row (id is always 1). */
+/**
+ * The single settings row (id is always 1).
+ * {@code @DynamicUpdate}: UPDATE only writes changed columns, so saving prices and saving bank info
+ * at the same time cannot overwrite each other's columns with stale values.
+ */
 @Entity
 @Table(name = "billing_settings")
+@DynamicUpdate
 public class BillingSettings {
 
     public static final long SINGLE_ROW_ID = 1L;

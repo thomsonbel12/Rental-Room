@@ -7,6 +7,7 @@ import com.example.rentalroom.settings.dto.FixedFeeRequest;
 import com.example.rentalroom.settings.dto.PaymentSettingsRequest;
 import com.example.rentalroom.settings.dto.PaymentSettingsResponse;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,8 +60,15 @@ public class SettingsService {
         return toPaymentResponse(settings);
     }
 
+    /** Leading / trailing whitespace incl. Unicode spaces (NBSP U+00A0, ideographic U+3000) that strip() misses. */
+    private static final Pattern EDGE_SPACES = Pattern.compile("^[\\s\\p{Z}]+|[\\s\\p{Z}]+$");
+
     private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+        if (value == null) {
+            return null;
+        }
+        String stripped = EDGE_SPACES.matcher(value.strip()).replaceAll("");
+        return stripped.isEmpty() ? null : stripped;
     }
 
     private static PaymentSettingsResponse toPaymentResponse(BillingSettings settings) {
