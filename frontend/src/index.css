@@ -1,355 +1,285 @@
 /* ==========================================================================
-   Rental Room - design system (CSS thuần, mobile-first)
-   Mục lục: 1. Biến  2. Base  3. Khung trang  4. Khối & form  5. Nút
-            6. Thông báo & badge  7. Bảng  8. Tiện ích  9. Màn hình rộng
-   Mặc định là style cho điện thoại; từ 640px trở lên xem mục 9.
+   Rental Room — design system (Tailwind 4, kính mờ xanh ngọc, mobile-first)
+   Mục lục: 1. Tailwind + biến thể  2. Token màu (sáng / tối)  3. Theme Tailwind
+            4. Base  5. Khung & form  6. Nút  7. Thông báo & badge  8. Bảng
+            9. Kính mờ dự phòng  10. In ấn
+   Mặc định là style cho điện thoại; `sm:` = từ 640px, `lg:` = từ 1024px.
+   Màu luôn lấy từ biến ở mục 2 — đổi theme chỉ là đổi giá trị biến.
    ========================================================================== */
 
-/* 1. Biến ------------------------------------------------------------- */
+/* 1. Tailwind + biến thể ---------------------------------------------- */
+@import 'tailwindcss';
+
+/* `dark:` bật khi <html data-theme="dark"> (nút bật/tắt ở sidebar) */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* 2. Token màu -------------------------------------------------------- */
 :root {
-  /* Màu (chữ/nền đều đạt tương phản WCAG AA) */
-  --color-primary: #1d4ed8;
-  --color-primary-dark: #1e40af;
-  --color-danger: #b91c1c;
-  --color-warning: #92400e;
-  --color-success: #166534;
-  --color-text: #1f2937;
-  --color-muted: #4b5563;
-  --color-border: #d1d5db;
-  --color-border-strong: #6b7280; /* viền ô nhập: cần rõ hơn viền thường */
-  --color-bg: #f3f4f6;
-  --color-surface: #ffffff;
-  /* Nền nhạt cho thông báo / badge */
-  --color-danger-bg: #fee2e2;
-  --color-warning-bg: #fef3c7;
-  --color-success-bg: #dcfce7;
+  --bg: #e8f3ee;
+  --blob-1: #b5decd;
+  --blob-2: #cde7ee;
+  --glass: rgb(255 255 255 / 0.62); /* sidebar, thanh trên */
+  --glass-strong: rgb(255 255 255 / 0.82); /* card: gần đặc để bảng số dễ đọc */
+  --glass-border: rgb(255 255 255 / 0.75);
+  --shadow: 0 8px 32px rgb(22 48 42 / 0.1);
+  --ink: #16302a;
+  --ink-muted: #4d6660;
+  --line: rgb(22 48 42 / 0.12);
+  --primary: #1f7a5c;
+  --primary-hover: #17614a;
+  --on-primary: #ffffff;
+  --ring: #1f7a5c;
+  --input-bg: rgb(255 255 255 / 0.9);
+  --input-border: #6b8a80;
+  --danger: #b42318;
+  --danger-bg: #fde7e4;
+  --warning: #8a4b00;
+  --warning-bg: #fef1d6;
+  --success: #17614a;
+  --success-bg: #ddf2e8;
 
-  /* Khoảng cách */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-
-  --radius: 8px;
-  --touch-size: 44px; /* chiều cao tối thiểu của ô bấm / ô nhập */
+  color-scheme: light;
 }
 
-/* 2. Base ------------------------------------------------------------- */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+[data-theme='dark'] {
+  /* Task 3: giá trị cho giao diện tối */
 }
 
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--color-text);
-  background: var(--color-bg);
+/* 3. Theme Tailwind: biến ở trên thành utility (bg-glass, text-ink, …) -- */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-border: var(--glass-border);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-ring: var(--ring);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --shadow-glass: var(--shadow);
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
 }
 
-h1 {
-  margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.3;
+/* 4. Base ------------------------------------------------------------- */
+@layer base {
+  body {
+    @apply bg-bg font-sans text-base/normal text-ink;
+    min-height: 100dvh;
+  }
+
+  /* Nền: hai vệt màu mờ phía sau lớp kính. Lớp cố định riêng vì iOS không hỗ trợ
+     background-attachment: fixed */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(40rem 30rem at 10% 0%, var(--blob-1), transparent 70%),
+      radial-gradient(36rem 28rem at 95% 85%, var(--blob-2), transparent 70%),
+      var(--bg);
+  }
+
+  h1 {
+    @apply text-2xl/tight font-semibold tracking-[-0.01em] sm:text-[1.75rem];
+  }
+
+  h2 {
+    @apply mb-3 text-lg/snug font-semibold;
+  }
+
+  p {
+    @apply mb-3;
+  }
+
+  /* Ô nhập: 16px để iOS không tự phóng to, cao ≥ 44px cho dễ bấm */
+  input,
+  select,
+  textarea {
+    @apply min-h-11 w-full rounded-xl border px-3 py-2 text-base text-ink;
+    background: var(--input-bg);
+    border-color: var(--input-border);
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-ring;
+  }
 }
 
-input,
-select,
-button {
-  font: inherit; /* input 16px trên điện thoại để iOS không tự phóng to */
+/* 5–8. Class dùng chung trong các trang ------------------------------- */
+@layer components {
+  /* 5. Khung & form */
+  .page-header {
+    @apply mb-4 flex flex-wrap items-center justify-between gap-3;
+  }
+
+  .card {
+    @apply mb-4 rounded-2xl border border-glass-border bg-glass-strong p-4 shadow-glass backdrop-blur-md sm:p-5;
+  }
+
+  /* 1 cột trên điện thoại, nhiều cột từ 640px */
+  .form-grid {
+    @apply grid grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:items-end;
+  }
+
+  .field {
+    @apply flex flex-col gap-1 text-sm font-semibold;
+  }
+
+  /* Nhãn nhỏ (14px) nhưng ô nhập vẫn 16px */
+  .field input,
+  .field select,
+  .field textarea {
+    @apply text-base font-normal;
+  }
+
+  .form-actions {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .filter {
+    @apply mb-4 max-w-[280px];
+  }
+
+  /* 6. Nút */
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-transparent px-4 font-semibold transition-colors;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-on-primary hover:bg-primary-hover;
+  }
+
+  .btn-secondary {
+    @apply bg-glass-strong text-ink hover:bg-glass;
+    border-color: var(--input-border);
+  }
+
+  .btn-danger {
+    @apply border-danger bg-glass-strong text-danger hover:bg-danger-bg;
+  }
+
+  /* Nút bị khoá: mờ đi, con trỏ cấm, không đổi màu khi rê chuột */
+  .btn:disabled,
+  button:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+
+  .btn-primary:disabled {
+    @apply bg-primary;
+  }
+
+  .btn-secondary:disabled,
+  .btn-danger:disabled {
+    @apply bg-glass-strong;
+  }
+
+  /* 7. Thông báo & badge */
+  .alert-error,
+  .alert-warning,
+  .alert-success {
+    @apply mb-4 rounded-xl px-4 py-3;
+  }
+
+  .alert-error {
+    @apply bg-danger-bg text-danger;
+  }
+
+  .alert-warning {
+    @apply bg-warning-bg text-warning;
+  }
+
+  .alert-success {
+    @apply bg-success-bg text-success;
+  }
+
+  .badge {
+    @apply inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold;
+  }
+
+  .badge-success {
+    @apply bg-success-bg text-success;
+  }
+
+  .badge-muted {
+    @apply bg-line text-ink-muted;
+  }
+
+  /* 8. Bảng
+     Điện thoại: mỗi dòng là một thẻ, mỗi ô hiện nhãn cột lấy từ data-label.
+     Từ 640px: bảng thật, cuộn ngang trong chính bảng nếu quá rộng. */
+  .table-responsive {
+    @apply w-full border-collapse;
+  }
+
+  /* Ẩn tiêu đề cột kiểu visually-hidden: trình đọc màn hình vẫn đọc được */
+  .table-responsive thead {
+    @apply sr-only;
+  }
+
+  .table-responsive tbody,
+  .table-responsive tr {
+    @apply block;
+  }
+
+  .table-responsive tr {
+    @apply mb-3 rounded-xl border border-line px-4 py-2;
+    background: var(--glass-strong);
+  }
+
+  .table-responsive td {
+    @apply flex items-center justify-between gap-3 border-b border-line py-2 text-right;
+  }
+
+  .table-responsive td:last-child {
+    @apply border-b-0;
+  }
+
+  .table-responsive td::before {
+    content: attr(data-label);
+    @apply flex-none text-left font-semibold text-ink-muted;
+  }
+
+  /* Ô thao tác (không có tiêu đề) thì không hiện nhãn */
+  .table-responsive td[data-label='']::before {
+    @apply hidden;
+  }
+
+  .table-responsive td.actions {
+    @apply flex-wrap justify-start gap-2;
+  }
+
+  .table-responsive td input {
+    @apply w-auto;
+  }
+
+  .table-responsive td.totals {
+    @apply flex flex-wrap justify-between font-bold;
+  }
+
+  .table-responsive td.totals::before {
+    @apply hidden;
+  }
+
+  .num {
+    @apply tabular-nums;
+  }
+
+  .invoice-detail .table-responsive {
+    @apply mb-4;
+  }
 }
 
-input,
-select {
-  min-height: var(--touch-size);
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-:focus-visible {
-  outline: 3px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-/* 3. Khung trang ------------------------------------------------------ */
-.app-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.app-title {
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-/* Điều hướng: cuộn ngang trong chính nó, không làm tràn trang */
-.app-header nav {
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  padding: var(--space-1); /* chừa chỗ cho viền focus */
-  margin: calc(var(--space-1) * -1);
-}
-
-.app-header nav button {
-  flex: none;
-  min-height: var(--touch-size);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.app-header nav button[aria-current='page'] {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
-}
-
-.app-main {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: var(--space-4);
-}
-
-.page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-/* 4. Khối & form ------------------------------------------------------ */
-.card {
-  margin-bottom: var(--space-4);
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-/* 1 cột trên điện thoại; nhiều cột ở mục 9 */
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-3);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-/* Nhãn nhỏ hơn (14px) nhưng ô nhập phải giữ 16px để iOS không tự phóng to */
-.field input,
-.field select,
-.field textarea {
-  font-size: 1rem;
-  font-weight: 400;
-}
-
-.form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.filter {
-  max-width: 280px;
-  margin-bottom: var(--space-4);
-}
-
-/* 5. Nút -------------------------------------------------------------- */
-.btn {
-  min-height: var(--touch-size);
-  padding: 0 var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-primary {
-  background: var(--color-primary);
-  color: #fff;
-}
-
-.btn-primary:hover {
-  background: var(--color-primary-dark);
-}
-
-.btn-secondary {
-  background: var(--color-surface);
-  border-color: var(--color-border-strong);
-  color: var(--color-text);
-}
-
-.btn-secondary:hover {
-  background: var(--color-bg);
-}
-
-.btn-danger {
-  background: var(--color-surface);
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.btn-danger:hover {
-  background: var(--color-danger-bg);
-}
-
-/* Nút bị vô hiệu: mờ đi, con trỏ cấm, không đổi màu khi rê chuột */
-.btn:disabled,
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-primary:disabled:hover {
-  background: var(--color-primary);
-}
-
-.btn-secondary:disabled:hover {
-  background: var(--color-surface);
-}
-
-.btn-danger:disabled:hover {
-  background: var(--color-surface);
-}
-
-/* 6. Thông báo & badge ------------------------------------------------ */
-.alert-error,
-.alert-warning,
-.alert-success {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-}
-
-.alert-error {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.alert-warning {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-
-.alert-success {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.badge {
-  display: inline-block;
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.badge-success {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.badge-muted {
-  background: var(--color-bg);
-  color: var(--color-muted);
-}
-
-/* 7. Bảng ------------------------------------------------------------- */
-/* Điện thoại: mỗi dòng là một thẻ, mỗi ô hiện nhãn cột (data-label) */
-.table-responsive {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-/* Ẩn tiêu đề cột bằng kỹ thuật visually-hidden: trình đọc màn hình vẫn đọc được */
-.table-responsive thead {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.table-responsive tbody,
-.table-responsive tr {
-  display: block;
-}
-
-.table-responsive tr {
-  margin-bottom: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.table-responsive td {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-bg);
-  text-align: right;
-}
-
-.table-responsive td:last-child {
-  border-bottom: 0;
-}
-
-.table-responsive td::before {
-  content: attr(data-label);
-  flex: none;
-  font-weight: 600;
-  color: var(--color-muted);
-  text-align: left;
-}
-
-/* Ô thao tác (không có tiêu đề) thì không hiện nhãn */
-.table-responsive td[data-label='']::before {
-  display: none;
-}
-
-.table-responsive td.actions {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: var(--space-2);
-}
-
-.table-responsive td input {
-  width: auto;
-}
-
-/* Dòng tổng cuối bảng hoá đơn: chỉ dạng thẻ trên điện thoại.
-   Không đặt ở ngoài media query: selector `.table-responsive tfoot tr` (độ ưu tiên 0,1,2)
-   sẽ thắng `.table-responsive tr { display: table-row }` (0,1,1) của khối in, làm dòng
-   "Tổng cộng" mất colSpan khi in. Trên màn hình rộng thì quy tắc ở mục 9 ghi đè nhờ đứng sau. */
+/* Dòng tổng cuối bảng hoá đơn: dạng thẻ chỉ trên màn hình hẹp. Đặt trong media
+   `screen` để không đè lên quy tắc in ở mục 10 (in phải giữ colSpan của "Tổng cộng"). */
 @media screen and (max-width: 639px) {
   .table-responsive tfoot,
   .table-responsive tfoot tr {
@@ -357,59 +287,26 @@ button:disabled {
   }
 }
 
-.table-responsive td.totals {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  font-weight: 700;
-}
-
-.table-responsive td.totals::before {
-  display: none;
-}
-
-/* 8. Tiện ích --------------------------------------------------------- */
-.num {
-  font-variant-numeric: tabular-nums;
-}
-
-.invoice-detail .table-responsive {
-  margin-bottom: var(--space-4);
-}
-
-/* 9. Màn hình rộng (>= 640px) ------------------------------------------ */
+/* Bảng thật từ 640px (viết CSS thường cho dễ đọc vì có nhiều thuộc tính display) */
 @media (min-width: 640px) {
-  .app-header {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-5);
-    padding: var(--space-3) var(--space-5);
-  }
-
-  .app-main {
-    padding: var(--space-5);
-  }
-
-  .form-grid {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    align-items: end;
-  }
-
-  /* Bảng thật: trả lại hành vi bảng, cuộn ngang trong chính bảng nếu quá rộng */
   .table-responsive {
     display: block;
     overflow-x: auto;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--glass-strong);
   }
 
   .table-responsive thead {
     position: static;
     width: auto;
     height: auto;
+    margin: 0;
     overflow: visible;
+    clip: auto;
     clip-path: none;
+    padding: 0;
+    white-space: normal;
     display: table-header-group;
   }
 
@@ -423,20 +320,26 @@ button:disabled {
     padding: 0;
     border: 0;
     border-radius: 0;
+    background: transparent;
   }
 
   .table-responsive th,
   .table-responsive td {
     display: table-cell;
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--color-border);
+    padding: 0.625rem 0.875rem;
+    border-bottom: 1px solid var(--line);
     text-align: left;
     vertical-align: middle;
   }
 
+  .table-responsive tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
   .table-responsive th {
-    background: var(--color-bg);
     font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink-muted);
     white-space: nowrap;
   }
 
@@ -455,7 +358,7 @@ button:disabled {
   }
 
   .table-responsive td.actions > * + * {
-    margin-left: var(--space-2);
+    margin-left: 0.5rem;
   }
 
   .table-responsive tfoot {
@@ -466,16 +369,39 @@ button:disabled {
     display: table-row;
   }
 
+  .table-responsive tfoot td {
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+  }
+
   .table-responsive td.totals {
     display: table-cell;
   }
 
   .table-responsive td.totals span + span {
-    margin-left: var(--space-5);
+    margin-left: 1.5rem;
   }
 }
 
-/* 10. In ấn: hoá đơn gọn trên một tờ A5 ------------------------------- */
+/* 9. Kính mờ dự phòng: trình duyệt không có backdrop-filter, hoặc người dùng
+   muốn giảm trong suốt → dùng nền gần đặc, bỏ blur ------------------------ */
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --glass: var(--glass-strong);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--glass-strong);
+  }
+
+  * {
+    backdrop-filter: none !important;
+  }
+}
+
+/* 10. In ấn: hoá đơn gọn trên một tờ A5, luôn nền trắng chữ đen --------- */
 @page {
   size: A5;
   margin: 12mm;
@@ -483,7 +409,6 @@ button:disabled {
 
 @media print {
   .no-print,
-  .app-header,
   nav,
   button {
     display: none !important;
@@ -495,13 +420,13 @@ button:disabled {
     font-size: 12pt;
   }
 
-  .app-main {
-    max-width: none;
-    padding: 0;
+  body::before {
+    display: none;
   }
 
   * {
     box-shadow: none !important;
+    backdrop-filter: none !important;
   }
 
   .card,
@@ -521,14 +446,19 @@ button:disabled {
     display: table;
     width: 100%;
     border: 0;
+    background: #fff;
   }
 
   .table-responsive thead {
     position: static;
     width: auto;
     height: auto;
+    margin: 0;
     overflow: visible;
+    clip: auto;
     clip-path: none;
+    padding: 0;
+    white-space: normal;
     display: table-header-group;
   }
 
@@ -553,6 +483,7 @@ button:disabled {
     padding: 4px 6px;
     border-bottom: 1px solid #000;
     text-align: left;
+    color: #000;
     background: #fff;
   }
 

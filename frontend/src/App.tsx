@@ -20,22 +20,24 @@ function App() {
 
   return (
     <>
-      <header className="app-header no-print">
-        <span className="app-title">Quản lý phòng trọ</span>
-        <nav aria-label="Điều hướng chính">
+      {/* Khung tạm (Task 1); Task 2 thay bằng sidebar */}
+      <header className="no-print flex flex-wrap items-center gap-3 border-b border-line bg-glass px-4 py-3 backdrop-blur-xl">
+        <span className="text-lg font-bold">Quản lý phòng trọ</span>
+        <nav aria-label="Điều hướng chính" className="flex gap-2 overflow-x-auto p-1">
           {pages.map((p) => (
             <button
               key={p.key}
               type="button"
               aria-current={p.key === page ? 'page' : undefined}
               onClick={() => setPage(p.key)}
+              className="btn btn-secondary flex-none aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
             >
               {p.label}
             </button>
           ))}
         </nav>
       </header>
-      <main className="app-main">
+      <main className="mx-auto max-w-280 p-4 sm:p-6">
         {page === 'rooms' && <RoomsPage />}
         {page === 'tenants' && <TenantsPage />}
         {page === 'contracts' && <ContractsPage />}
