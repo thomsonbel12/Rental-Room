@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ContractsPage from './pages/ContractsPage'
+import ReadingsPage from './pages/ReadingsPage'
 import RoomsPage from './pages/RoomsPage'
 import TenantsPage from './pages/TenantsPage'
 
@@ -49,7 +50,8 @@ function App() {
         {page === 'rooms' && <RoomsPage />}
         {page === 'tenants' && <TenantsPage />}
         {page === 'contracts' && <ContractsPage />}
-        {!['rooms', 'tenants', 'contracts'].includes(page) && (
+        {page === 'readings' && <ReadingsPage />}
+        {!['rooms', 'tenants', 'contracts', 'readings'].includes(page) && (
           <Placeholder title={current.label} />
         )}
       </main>
