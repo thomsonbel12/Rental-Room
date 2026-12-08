@@ -32,8 +32,22 @@ Kế hoạch: `docs/superpowers/plans/2026-12-08-contract-members-vehicles.md`
 - DB dev đã chạy V14. Bản sao trước khi áp V14: `backend/data/rental-room.before-V14.mv.db`
   (muốn quay lại dữ liệu cũ thì dừng app, chép đè lên `rental-room.mv.db`).
 
+## Đợt 3 — Xe và phí xe: XONG (Task 11–13)
+
+| Task | Commit |
+|---|---|
+| Task 11 | `f118fb1` feat: vehicles per tenant with a monthly fee, replacing the single licence plate (migration V15) + `19c3cf7` fix(frontend): members card test uses vehicleCount |
+| Task 12 | `752ce0e` feat(backend): vehicle fees on the invoice of the room the owner lived in first that month + `67519df` docs: spec làm rõ chuyển phòng đúng ngày 1 |
+| Task 13 | `62db45c` feat(frontend): manage vehicles per tenant and include vehicle fees in the estimate (cột "Xe" + hộp thoại "Xe của …" ở trang Người thuê, phí xe trong tạm tính, cập nhật `backend/CLAUDE.md`, `frontend/CLAUDE.md`) |
+
+- Bảng `vehicle` (V15) thay cột `tenant.license_plate`: mỗi người nhiều xe, mỗi xe một phí gửi riêng; biển số cũ thành xe máy phí 0.
+- Phí xe thu một lần mỗi tháng, ở phòng chủ xe vào ở sớm nhất trong tháng; thứ tự trên hoá đơn: phí chung → phí riêng phòng → phí xe.
+  Tạm tính lấy đúng danh sách đó từ backend (`GET /api/rooms/{id}/vehicle-fees?period=`), không tính lại ở frontend.
+- Backend: 277 test pass (`./mvnw test`).
+- Frontend: 25 file test, 225 test pass; `npm run build` và `npm run lint` sạch.
+- DB dev: V15 tự chạy khi backend khởi động lại (nên sao lưu `backend/data/rental-room.mv.db` trước, như lúc áp V14).
+
 ## Bước tiếp theo
 
-- Đợt 3 (Task 11–13): xe và phí xe. Task 11 đang được làm song song trong worktree `rental-room-task11`
-  (nhánh `task11-vehicles`).
-- Sau đợt 3: review tổng thể cả nhánh rồi quyết định merge.
+- Review tổng thể cả nhánh `fe-innovation` (cả 3 đợt), kèm kiểm tra giao diện bằng `ui-reviewer`.
+- Quyết định merge vào `main`.
