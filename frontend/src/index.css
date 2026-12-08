@@ -482,6 +482,11 @@
     @apply tabular-nums;
   }
 
+  /* Tiêu đề cột bấm được để sắp xếp (DataTable) */
+  .sort-button {
+    @apply -mx-1 inline-flex cursor-pointer items-center gap-1 rounded-md px-1 font-semibold text-ink-muted hover:text-ink;
+  }
+
   /* Nút trông như link (mã phòng mở trang Chi tiết phòng, "Sửa phí ở Cài đặt").
      Dùng --link chứ không phải --primary: --primary làm chữ trên nền tối không đủ tương phản. */
   .link-button {

@@ -278,4 +278,5 @@ Mỗi dòng: quyết định — lý do — giá phải trả nếu sai.
 - Thứ tự: Task 2 → 3 → 4 → 5, rồi B5 → B1 → B2 → B4 → B3 → B6 → B7. Mỗi mục B được viết task chi tiết (test trước) ngay trước khi làm.
 
 ### Tiến độ Phần B
+- **B1: xong** — `DataTable` (TanStack Table 9) cho Phòng + Người thuê: bấm tiêu đề để sắp xếp (lần đầu tăng dần, tên theo `localeCompare('vi')`), Sửa → ô nhập trên dòng, Lưu/Huỷ, Enter/Escape; form trên chỉ còn Thêm. 6 test mới, FE 125/125. Ruling: trạng thái sửa qua context vì ô bị TanStack ghi nhớ (closure cũ làm mất chữ gõ).
 - **B5: xong** — `MoneyInput` (5 test, có kiểm tra đột biến cho vị trí con trỏ) dùng cho Tiền phòng (Phòng, Hợp đồng), Tiền cọc, Đơn giá điện/nước, Số tiền phí. Ruling: test cũ "số thập phân/âm" viết lại thành "chỉ nhận chữ số, ô trống thì khoá Lưu" vì không còn gõ được số âm/thập phân.

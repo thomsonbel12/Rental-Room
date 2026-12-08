@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatVnd } from '../lib/format'
@@ -48,6 +48,73 @@ describe('RoomsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Mã phòng P101 đã tồn tại')
+  })
+
+  it('edits a room inline and saves it with PUT', async () => {
+    const fetchMock = mockApi({
+      'GET /api/rooms': () => jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]),
+      'PUT /api/rooms/1': () => jsonResponse({ id: 1, code: 'P101A', monthlyRent: 2800000, note: 'Có ban công' }),
+    })
+    render(<RoomsPage />)
+    const row = (await screen.findByText('P101')).closest('tr') as HTMLElement
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
+    const code = within(row).getByRole('textbox', { name: 'Mã phòng' })
+    await userEvent.clear(code)
+    await userEvent.type(code, 'p101a')
+    const rent = within(row).getByRole('textbox', { name: 'Tiền phòng' })
+    await userEvent.clear(rent)
+    await userEvent.type(rent, '2800000')
+    await userEvent.type(within(row).getByRole('textbox', { name: 'Ghi chú' }), 'Có ban công')
+    await userEvent.click(within(row).getByRole('button', { name: 'Lưu' }))
+
+    await waitFor(() =>
+      expect(sentBody(fetchMock, 'PUT', '/api/rooms/1')).toEqual({
+        code: 'P101A',
+        monthlyRent: 2800000,
+        note: 'Có ban công',
+      }),
+    )
+  })
+
+  it('cancels inline editing with Huỷ or Escape without saving', async () => {
+    const fetchMock = mockApi({
+      'GET /api/rooms': () => jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]),
+    })
+    render(<RoomsPage />)
+    const row = (await screen.findByText('P101')).closest('tr') as HTMLElement
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
+    await userEvent.type(within(row).getByRole('textbox', { name: 'Mã phòng' }), 'X')
+    await userEvent.click(within(row).getByRole('button', { name: 'Huỷ' }))
+    expect(within(row).queryByRole('textbox')).toBeNull()
+    expect(within(row).getByText('P101')).toBeInTheDocument()
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
+    await userEvent.type(within(row).getByRole('textbox', { name: 'Ghi chú' }), 'abc{Escape}')
+    expect(within(row).queryByRole('textbox')).toBeNull()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('sorts rooms by rent when the column header is clicked', async () => {
+    mockApi({
+      'GET /api/rooms': () =>
+        jsonResponse([
+          { id: 1, code: 'P101', monthlyRent: 3000000, note: null },
+          { id: 2, code: 'P102', monthlyRent: 2000000, note: null },
+          { id: 3, code: 'P103', monthlyRent: 2500000, note: null },
+        ]),
+    })
+    render(<RoomsPage />)
+    await screen.findByText('P101')
+    const codes = () => screen.getAllByRole('row').slice(1).map((r) => r.querySelector('td')?.textContent)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tiền phòng' }))
+    expect(codes()).toEqual(['P102', 'P103', 'P101'])
+    expect(screen.getByRole('columnheader', { name: 'Tiền phòng' })).toHaveAttribute('aria-sort', 'ascending')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tiền phòng' }))
+    expect(codes()).toEqual(['P101', 'P103', 'P102'])
   })
 
   it('shows an empty state when there are no rooms', async () => {

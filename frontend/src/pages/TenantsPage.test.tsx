@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import TenantsPage from './TenantsPage'
@@ -68,5 +68,63 @@ describe('TenantsPage', () => {
 
     await screen.findByRole('button', { name: 'Thêm' })
     expect(sentBody(fetchMock, 'POST', '/api/tenants')).toMatchObject({ fullName: 'NGUYỄN VĂN A' })
+  })
+
+  const an = { id: 1, fullName: 'AN', phone: '0900000000', idNumber: null }
+
+  it('edits a tenant inline and saves the name in capitals with PUT', async () => {
+    const fetchMock = mockApi({
+      'GET /api/tenants': () => jsonResponse([an]),
+      'PUT /api/tenants/1': () => jsonResponse({ ...an, fullName: 'TRẦN AN', phone: '0911111111' }),
+    })
+    render(<TenantsPage />)
+    const row = (await screen.findByText('AN')).closest('tr') as HTMLElement
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
+    const name = within(row).getByRole('textbox', { name: 'Họ tên' })
+    await userEvent.clear(name)
+    await userEvent.type(name, 'trần an')
+    const phone = within(row).getByRole('textbox', { name: 'Số điện thoại' })
+    await userEvent.clear(phone)
+    await userEvent.type(phone, '0911111111{Enter}')
+
+    await waitFor(() =>
+      expect(sentBody(fetchMock, 'PUT', '/api/tenants/1')).toEqual({
+        fullName: 'TRẦN AN',
+        phone: '0911111111',
+        idNumber: null,
+      }),
+    )
+  })
+
+  it('cancels inline editing with Huỷ without saving', async () => {
+    const fetchMock = mockApi({ 'GET /api/tenants': () => jsonResponse([an]) })
+    render(<TenantsPage />)
+    const row = (await screen.findByText('AN')).closest('tr') as HTMLElement
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
+    await userEvent.type(within(row).getByRole('textbox', { name: 'CCCD' }), '123')
+    await userEvent.click(within(row).getByRole('button', { name: 'Huỷ' }))
+
+    expect(within(row).queryByRole('textbox')).toBeNull()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('sorts tenants by name when the column header is clicked', async () => {
+    mockApi({
+      'GET /api/tenants': () =>
+        jsonResponse([
+          { ...an, id: 1, fullName: 'CHI' },
+          { ...an, id: 2, fullName: 'AN' },
+          { ...an, id: 3, fullName: 'BÌNH' },
+        ]),
+    })
+    render(<TenantsPage />)
+    await screen.findByText('CHI')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Họ tên' }))
+
+    const names = screen.getAllByRole('row').slice(1).map((r) => r.querySelector('td')?.textContent)
+    expect(names).toEqual(['AN', 'BÌNH', 'CHI'])
   })
 })

@@ -1,15 +1,126 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import { createTenant, deleteTenant, listTenants, updateTenant } from '../api/tenants'
-import type { TenantResponse } from '../api/types'
+import type { TenantRequest, TenantResponse } from '../api/types'
+import DataTable from '../components/DataTable'
+import { columnsFor } from '../lib/dataTable'
+
+// Ô đang sửa trên một dòng của bảng
+interface TenantDraft {
+  id: number
+  fullName: string
+  phone: string
+  idNumber: string
+}
+
+type DraftField = 'fullName' | 'phone' | 'idNumber'
+
+function toRequest(fullName: string, phone: string, idNumber: string): TenantRequest {
+  return {
+    fullName: fullName.trim().toLocaleUpperCase('vi'),
+    phone: phone.trim(),
+    // Backend yêu cầu đúng 12 chữ số hoặc null, nên chuỗi rỗng phải gửi là null
+    idNumber: idNumber.trim() === '' ? null : idNumber.trim(),
+  }
+}
+
+// Trạng thái sửa trên dòng đi qua context (xem giải thích ở RoomsPage)
+interface TenantRowActions {
+  draft: TenantDraft | null
+  setDraft: (draft: TenantDraft | null) => void
+  save: () => void
+  remove: (tenant: TenantResponse) => void
+}
+
+const TenantRowContext = createContext<TenantRowActions | null>(null)
+
+function useTenantRow(): TenantRowActions {
+  const actions = useContext(TenantRowContext)
+  if (!actions) throw new Error('TenantRowContext chưa được cung cấp')
+  return actions
+}
+
+// Một ô chữ: đang sửa dòng này thì là ô nhập, không thì hiện giá trị
+function TextCell({ tenant, field, label }: { tenant: TenantResponse; field: DraftField; label: string }) {
+  const { draft, setDraft } = useTenantRow()
+  if (draft?.id === tenant.id) {
+    return (
+      <input
+        aria-label={label}
+        className={field === 'fullName' ? 'uppercase' : undefined}
+        value={draft[field]}
+        onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
+      />
+    )
+  }
+  return <>{tenant[field]}</>
+}
+
+function ActionsCell({ tenant }: { tenant: TenantResponse }) {
+  const { draft, setDraft, save, remove } = useTenantRow()
+  if (draft?.id === tenant.id) {
+    return (
+      <>
+        <button type="button" className="btn btn-primary" onClick={save}>
+          Lưu
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={() => setDraft(null)}>
+          Huỷ
+        </button>
+      </>
+    )
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() =>
+          setDraft({ id: tenant.id, fullName: tenant.fullName, phone: tenant.phone, idNumber: tenant.idNumber ?? '' })
+        }
+      >
+        Sửa
+      </button>
+      <button type="button" className="btn btn-danger" onClick={() => remove(tenant)}>
+        Xoá
+      </button>
+    </>
+  )
+}
+
+const column = columnsFor<TenantResponse>()
+const columns = [
+  column.accessor('fullName', {
+    header: 'Họ tên',
+    // So theo tiếng Việt (Đ sau D, dấu đúng thứ tự)
+    sortFn: (a, b, id) => String(a.getValue(id)).localeCompare(String(b.getValue(id)), 'vi'),
+    cell: ({ row }) => <TextCell tenant={row.original} field="fullName" label="Họ tên" />,
+  }),
+  column.accessor('phone', {
+    header: 'Số điện thoại',
+    enableSorting: false,
+    cell: ({ row }) => <TextCell tenant={row.original} field="phone" label="Số điện thoại" />,
+  }),
+  column.accessor('idNumber', {
+    header: 'CCCD',
+    enableSorting: false,
+    cell: ({ row }) => <TextCell tenant={row.original} field="idNumber" label="CCCD" />,
+  }),
+  column.display({
+    id: 'actions',
+    header: '',
+    meta: { className: 'actions' },
+    cell: ({ row }) => <ActionsCell tenant={row.original} />,
+  }),
+]
 
 function TenantsPage() {
   const [tenants, setTenants] = useState<TenantResponse[] | null>(null)
   const [error, setError] = useState('')
-  const [editingId, setEditingId] = useState<number | null>(null)
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [idNumber, setIdNumber] = useState('')
+  const [draft, setDraft] = useState<TenantDraft | null>(null)
 
   async function reload() {
     setTenants(await listTenants())
@@ -21,36 +132,26 @@ function TenantsPage() {
       .catch((e: Error) => setError(e.message))
   }, [])
 
-  function resetForm() {
-    setEditingId(null)
-    setFullName('')
-    setPhone('')
-    setIdNumber('')
-  }
-
-  function startEdit(tenant: TenantResponse) {
-    setEditingId(tenant.id)
-    setFullName(tenant.fullName)
-    setPhone(tenant.phone)
-    setIdNumber(tenant.idNumber ?? '')
-  }
-
-  async function handleSubmit(event: FormEvent) {
+  async function handleCreate(event: FormEvent) {
     event.preventDefault()
-    const request = {
-      fullName: fullName.trim().toLocaleUpperCase('vi'),
-      phone: phone.trim(),
-      // Backend yêu cầu đúng 12 chữ số hoặc null, nên chuỗi rỗng phải gửi là null
-      idNumber: idNumber.trim() === '' ? null : idNumber.trim(),
-    }
     try {
-      if (editingId === null) {
-        await createTenant(request)
-      } else {
-        await updateTenant(editingId, request)
-      }
+      await createTenant(toRequest(fullName, phone, idNumber))
       await reload()
-      resetForm()
+      setFullName('')
+      setPhone('')
+      setIdNumber('')
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  async function saveDraft() {
+    if (!draft) return
+    try {
+      await updateTenant(draft.id, toRequest(draft.fullName, draft.phone, draft.idNumber))
+      await reload()
+      setDraft(null)
       setError('')
     } catch (e) {
       setError((e as Error).message)
@@ -68,6 +169,24 @@ function TenantsPage() {
     }
   }
 
+  // Đang sửa một dòng: Enter lưu, Escape huỷ
+  function handleRowKeyDown(tenant: TenantResponse, event: KeyboardEvent<HTMLTableRowElement>) {
+    if (draft?.id !== tenant.id) return
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      void saveDraft()
+    } else if (event.key === 'Escape') {
+      setDraft(null)
+    }
+  }
+
+  const rowActions: TenantRowActions = {
+    draft,
+    setDraft,
+    save: () => void saveDraft(),
+    remove: (tenant) => void handleDelete(tenant),
+  }
+
   return (
     <section>
       <div className="page-header">
@@ -79,7 +198,7 @@ function TenantsPage() {
         </p>
       )}
 
-      <form className="card form-grid" onSubmit={handleSubmit}>
+      <form className="card form-grid" aria-label="Thêm người thuê" onSubmit={handleCreate}>
         <label className="field">
           Họ tên
           <input className="uppercase" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
@@ -94,13 +213,8 @@ function TenantsPage() {
         </label>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary">
-            {editingId === null ? 'Thêm' : 'Lưu'}
+            Thêm
           </button>
-          {editingId !== null && (
-            <button type="button" className="btn btn-secondary" onClick={resetForm}>
-              Huỷ
-            </button>
-          )}
         </div>
       </form>
 
@@ -109,43 +223,14 @@ function TenantsPage() {
       ) : tenants.length === 0 ? (
         <p className="empty-state">Chưa có người thuê nào. Thêm người thuê ở khung phía trên.</p>
       ) : (
-        <div className="table-wrap">
-          <table className="table-responsive">
-            <thead>
-              <tr>
-                <th>Họ tên</th>
-                <th>Số điện thoại</th>
-                <th>CCCD</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {tenants.map((tenant) => (
-                <tr key={tenant.id}>
-                  <td data-label="Họ tên">{tenant.fullName}</td>
-                  <td data-label="Số điện thoại">{tenant.phone}</td>
-                  <td data-label="CCCD">{tenant.idNumber}</td>
-                  <td data-label="" className="actions">
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => startEdit(tenant)}
-                    >
-                      Sửa
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      onClick={() => handleDelete(tenant)}
-                    >
-                      Xoá
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TenantRowContext.Provider value={rowActions}>
+          <DataTable
+            data={tenants}
+            columns={columns}
+            getRowId={(tenant) => String(tenant.id)}
+            onRowKeyDown={handleRowKeyDown}
+          />
+        </TenantRowContext.Provider>
       )}
     </section>
   )

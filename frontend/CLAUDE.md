@@ -14,6 +14,7 @@ Chạy `npm test`, `npm run build` và `npm run lint` pass trước khi báo "xo
 - Node 26 LTS (Vite 8 cần Node ≥ 20.19), React 19, TypeScript 7, Vite 8
 - Tailwind CSS 4 (plugin `@tailwindcss/vite`, không có file `tailwind.config`), icon `lucide-react`,
   font Be Vietnam Pro (`@fontsource/be-vietnam-pro`, chạy offline).
+- Bảng: `@tanstack/react-table` **bản 9** (API khác bản 8: `useTable({ features, columns, data })`, tính năng phải khai báo trong `tableFeatures`).
 - Chưa dùng thư viện UI, router hay state management — hỏi trước khi thêm dependency mới.
 
 ## Quy ước code
@@ -47,7 +48,8 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Khung: `.card`, `.page-header`, `.form-grid` + `.field` (label bọc input).
 - Nút: `.btn` + `.btn-primary` / `.btn-secondary` / `.btn-danger` (nút `disabled` tự mờ đi).
 - Thông báo: `.alert-error`, `.alert-warning`, `.alert-success`; nhãn trạng thái: `.badge` + biến thể (`.badge-success`, `.badge-muted`).
-- Bảng: `<div className="table-wrap">` bọc `<table className="table-responsive">` (khung viền + cuộn ngang ở div, bảng luôn rộng 100%), **mỗi `<td>` có `data-label`** trùng chữ tiêu đề cột (điện thoại hiện bảng dạng thẻ nhờ nó); số tiền/chỉ số thêm `.num`.
+- Bảng danh sách có sắp xếp / sửa trên dòng: `<DataTable>` (`src/components/DataTable.tsx`, cột khai báo bằng `columnsFor<T>()` trong `src/lib/dataTable.ts`; `meta.className` cho `num`/`actions`). Sửa trên dòng: trạng thái đang sửa đi qua **React context** tới component ô (TanStack ghi nhớ ô, closure trong khai báo cột sẽ bị cũ) — xem `RoomsPage`.
+- Bảng thường: `<div className="table-wrap">` bọc `<table className="table-responsive">` (khung viền + cuộn ngang ở div, bảng luôn rộng 100%), **mỗi `<td>` có `data-label`** trùng chữ tiêu đề cột (điện thoại hiện bảng dạng thẻ nhờ nó); số tiền/chỉ số thêm `.num`.
 - Link dạng nút: `.link-button` (mã phòng, "Sửa phí ở Cài đặt"); các bước có thứ tự: `<ol className="steps">`.
 - Danh sách rỗng: `<p className="empty-state">` với câu hướng dẫn, thay cho bảng trống. Hàng lặp lại trong form (vd phí cố định): bọc trong `.fee-list`.
 - Thứ không được in (nút, điều hướng): `.no-print`.

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.1",
+    "@tanstack/react-table": "^9.3.1",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
