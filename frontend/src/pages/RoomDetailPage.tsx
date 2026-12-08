@@ -21,6 +21,7 @@ import type {
 import ContractMembersCard from '../components/ContractMembersCard'
 import RoomAmenitiesCard from '../components/RoomAmenitiesCard'
 import RoomFeesCard from '../components/RoomFeesCard'
+import RoomMaintenanceCard from '../components/RoomMaintenanceCard'
 import { estimateBill } from '../lib/estimate'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
 import InvoiceDetail from './InvoiceDetail'
@@ -34,6 +35,8 @@ interface RoomDetailPageProps {
   initialPeriod?: Period
   onBack: () => void
   onOpenSettings: () => void
+  // Mở trang Sửa chữa (link trong thẻ Sửa chữa)
+  onOpenMaintenance?: () => void
 }
 
 type Message = { kind: 'error' | 'success' | 'warning'; lines: string[] }
@@ -326,7 +329,7 @@ function MonthSteps(props: MonthStepsProps) {
   )
 }
 
-function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomDetailPageProps) {
+function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings, onOpenMaintenance }: RoomDetailPageProps) {
   const [period, setPeriod] = useState<Period>(initialPeriod ?? previousPeriod())
   // Tháng đang mở; dùng để bỏ kết quả lưu của tháng đã đóng
   const periodRef = useRef(period)
@@ -532,6 +535,8 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
       {room && catalog && roomAmenities && (
         <RoomAmenitiesCard roomId={roomId} catalog={catalog} items={roomAmenities} onOpenSettings={onOpenSettings} />
       )}
+
+      {room && <RoomMaintenanceCard roomId={roomId} roomCode={room.code} onOpenMaintenance={onOpenMaintenance} />}
 
       <div className="card">
         <div className="page-header">

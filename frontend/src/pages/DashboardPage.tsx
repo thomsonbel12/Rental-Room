@@ -16,6 +16,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { listContracts } from '../api/contracts'
 import { listExpenses } from '../api/expenses'
 import { listInvoices } from '../api/invoices'
+import { listMaintenance } from '../api/maintenance'
 import { listReadings } from '../api/readings'
 import { listResidents } from '../api/residents'
 import { listRooms } from '../api/rooms'
@@ -25,6 +26,7 @@ import type {
   CurrentVehicleResponse,
   ExpenseResponse,
   InvoiceSummary,
+  MaintenanceResponse,
   Period,
   ReadingRow,
   ResidentResponse,
@@ -46,6 +48,7 @@ import {
   type RoomState,
 } from '../lib/dashboard'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
+import { isUnfinished, placeLabel } from '../lib/maintenance'
 import { summarizeResidents } from '../lib/residents'
 import { summarizeVehicles } from '../lib/vehicles'
 import type { OpenRoom, PageKey } from '../navigation'
@@ -53,6 +56,8 @@ import MonthInput from '../components/MonthInput'
 
 const MONTHS_OF_REVENUE = 6
 const EXPIRING_WITHIN_DAYS = 30
+// Số việc sửa chữa chưa xong hiện tên ở Việc cần làm (còn lại ghi "và N việc khác")
+const MAINTENANCE_SHOWN = 5
 
 interface DashboardData {
   rooms: RoomResponse[]
@@ -68,6 +73,12 @@ type CurrentData =
   | { state: 'loading' }
   | { state: 'error'; message: string }
   | { state: 'ready'; residents: ResidentResponse[]; vehicles: CurrentVehicleResponse[] }
+
+// Việc sửa chữa chưa xong (không theo tháng) — tải riêng một lần, lỗi chỉ hiện trong nhóm của nó ở Việc cần làm
+type MaintenanceData =
+  | { state: 'loading' }
+  | { state: 'error'; message: string }
+  | { state: 'ready'; unfinished: MaintenanceResponse[] }
 
 const ROOM_STATES: Record<RoomState, { label: string; icon: typeof CircleCheck }> = {
   vacant: { label: 'Trống', icon: CircleDashed },
@@ -104,6 +115,21 @@ function DashboardPage({
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState('')
   const [current, setCurrent] = useState<CurrentData>({ state: 'loading' })
+  const [maintenance, setMaintenance] = useState<MaintenanceData>({ state: 'loading' })
+
+  useEffect(() => {
+    let cancelled = false
+    listMaintenance()
+      .then((list) => {
+        if (!cancelled) setMaintenance({ state: 'ready', unfinished: list.filter(isUnfinished) })
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setMaintenance({ state: 'error', message: e.message })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -169,7 +195,14 @@ function DashboardPage({
       {data === null ? (
         !error && <p>Đang tải...</p>
       ) : (
-        <DashboardBody data={data} current={current} period={period} openRoom={openRoom} onNavigate={onNavigate} />
+        <DashboardBody
+          data={data}
+          current={current}
+          maintenance={maintenance}
+          period={period}
+          openRoom={openRoom}
+          onNavigate={onNavigate}
+        />
       )}
     </div>
   )
@@ -178,12 +211,14 @@ function DashboardPage({
 function DashboardBody({
   data,
   current,
+  maintenance,
   period,
   openRoom,
   onNavigate,
 }: {
   data: DashboardData
   current: CurrentData
+  maintenance: MaintenanceData
   period: Period
   openRoom?: (roomId: number) => void
   onNavigate?: (key: PageKey) => void
@@ -307,6 +342,7 @@ function DashboardBody({
               </li>
             ))}
           </TodoGroup>
+          <MaintenanceTodo maintenance={maintenance} onOpen={goTo('maintenance')} />
         </section>
 
         <section className="card" aria-labelledby="dash-board">
@@ -492,6 +528,44 @@ function NoBreakParts({ parts }: { parts: string[] }) {
       <span className="whitespace-nowrap">{part}</span>
     </Fragment>
   ))
+}
+
+// Nhóm "Sửa chữa chưa xong": vài việc đầu (bấm mở trang Sửa chữa); đang tải / lỗi chỉ hiện trong nhóm này
+function MaintenanceTodo({ maintenance, onOpen }: { maintenance: MaintenanceData; onOpen?: () => void }) {
+  const title = 'Sửa chữa chưa xong'
+  if (maintenance.state !== 'ready') {
+    return (
+      <div className="todo-group">
+        <h3>{title}</h3>
+        {maintenance.state === 'error' ? (
+          <p className="mb-0 text-danger">{maintenance.message}</p>
+        ) : (
+          <p className="mb-0 text-ink-muted">Đang tải...</p>
+        )}
+      </div>
+    )
+  }
+  const { unfinished } = maintenance
+  const more = unfinished.length - MAINTENANCE_SHOWN
+  return (
+    <TodoGroup title={title} count={unfinished.length}>
+      {unfinished.slice(0, MAINTENANCE_SHOWN).map((m) => {
+        const text = `${placeLabel(m)}: ${m.title}`
+        return (
+          <li key={m.id}>
+            {onOpen ? (
+              <button type="button" className="link-button" onClick={onOpen}>
+                {text}
+              </button>
+            ) : (
+              text
+            )}
+          </li>
+        )
+      })}
+      {more > 0 && <li className="text-ink-muted">và {more} việc khác</li>}
+    </TodoGroup>
+  )
 }
 
 function TodoGroup({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {

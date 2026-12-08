@@ -72,6 +72,7 @@ function mockRoomApi(routes: Record<string, (url: string, init: RequestInit) => 
     'GET /api/tenants': () => jsonResponse([]),
     'GET /api/contracts/living': () => jsonResponse([]),
     [`GET /api/rooms/1/vehicle-fees?period=${NOV}`]: () => jsonResponse([]),
+    'GET /api/maintenance?roomId=1': () => jsonResponse([]),
     ...routes,
   })
 }

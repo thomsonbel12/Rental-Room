@@ -317,3 +317,41 @@ export interface ExpenseRequest {
   description: string
   amount: number
 }
+
+// Maintenance (sửa chữa): repair requests for a room or the common area (roomId null)
+export type MaintenanceStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE'
+
+export interface MaintenanceResponse {
+  id: number
+  roomId: number | null // null = khu chung
+  roomCode: string | null
+  title: string
+  description: string | null
+  status: MaintenanceStatus
+  reportedDate: string // 'YYYY-MM-DD'
+  resolvedDate: string | null
+  cost: number | null // VND, chỉ khi đã xong và có chi phí
+  expenseId: number | null // khoản chi REPAIR tạo lúc hoàn thành
+}
+
+export interface CreateMaintenanceRequest {
+  roomId: number | null
+  title: string
+  description: string | null
+  reportedDate: string
+  status: MaintenanceStatus | null // null = OPEN; DONE bị từ chối
+}
+
+// Phiếu chưa xong: status OPEN / IN_PROGRESS (bắt buộc). Phiếu DONE: backend bỏ qua status.
+export interface UpdateMaintenanceRequest {
+  roomId: number | null
+  title: string
+  description: string | null
+  reportedDate: string
+  status: MaintenanceStatus | null
+}
+
+export interface CompleteMaintenanceRequest {
+  resolvedDate: string
+  cost: number | null
+}

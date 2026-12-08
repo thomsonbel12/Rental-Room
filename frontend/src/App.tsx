@@ -10,6 +10,7 @@ import ContractsPage from './pages/ContractsPage'
 import DashboardPage from './pages/DashboardPage'
 import ExpensesPage from './pages/ExpensesPage'
 import InvoicesPage from './pages/InvoicesPage'
+import MaintenancePage from './pages/MaintenancePage'
 import ReadingsPage from './pages/ReadingsPage'
 import ResidentsPage from './pages/ResidentsPage'
 import RoomDetailPage from './pages/RoomDetailPage'
@@ -47,6 +48,12 @@ function App() {
     setRoomDetail(null)
     setCallerPeriod(undefined)
     setDrawerOpen(false)
+  }
+
+  // "Xem khoản chi" ở trang Sửa chữa: mở Thu chi đúng tháng của khoản chi
+  function openExpenses(period: Period) {
+    navigate('expenses')
+    setCallerPeriod(period)
   }
 
   function openRoom(roomId: number, period?: Period) {
@@ -158,6 +165,7 @@ function App() {
               initialPeriod={roomDetail.period}
               onBack={() => setRoomDetail(null)}
               onOpenSettings={() => navigate('settings')}
+              onOpenMaintenance={() => navigate('maintenance')}
             />
           ) : (
             <>
@@ -172,6 +180,7 @@ function App() {
               {page === 'readings' && <ReadingsPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
               {page === 'invoices' && <InvoicesPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
               {page === 'expenses' && <ExpensesPage initialPeriod={callerPeriod} />}
+              {page === 'maintenance' && <MaintenancePage onOpenRoom={openRoom} onOpenExpenses={openExpenses} />}
               {page === 'settings' && <SettingsPage />}
             </>
           )}

@@ -6,6 +6,7 @@ import type {
   CurrentVehicleResponse,
   ExpenseResponse,
   InvoiceSummary,
+  MaintenanceResponse,
   ReadingRow,
   ResidentResponse,
   RoomResponse,
@@ -72,6 +73,7 @@ interface Data {
   expenses?: Record<string, ExpenseResponse[]>
   residents?: ResidentResponse[]
   vehicles?: CurrentVehicleResponse[]
+  maintenance?: MaintenanceResponse[]
 }
 
 function mockDashboard({
@@ -82,12 +84,14 @@ function mockDashboard({
   expenses = {},
   residents = [],
   vehicles = [],
+  maintenance = [],
 }: Data) {
   const routes: Parameters<typeof mockApi>[0] = {
     'GET /api/rooms': () => jsonResponse(r),
     'GET /api/contracts': () => jsonResponse(contracts),
     'GET /api/residents': () => jsonResponse(residents),
     'GET /api/vehicles/current': () => jsonResponse(vehicles),
+    'GET /api/maintenance': () => jsonResponse(maintenance),
   }
   for (const p of ['2026-05', ...PERIODS]) {
     routes[`GET /api/readings?period=${p}`] = () => jsonResponse(readings[p] ?? [])
@@ -301,5 +305,50 @@ describe('DashboardPage month input', () => {
 
     expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
     expect(screen.getByLabelText('Tháng')).toHaveTextContent('Tháng 11/2026')
+  })
+
+  it('lists unfinished repairs in the to-do card and opens the maintenance page', async () => {
+    const repair = (id: number, title: string, status: MaintenanceResponse['status'], roomCode: string | null) => ({
+      id,
+      roomId: roomCode ? id : null,
+      roomCode,
+      title,
+      description: null,
+      status,
+      reportedDate: '2026-11-20',
+      resolvedDate: status === 'DONE' ? '2026-11-25' : null,
+      cost: null,
+      expenseId: null,
+    })
+    mockDashboard({
+      ...sample,
+      maintenance: [
+        repair(1, 'Vòi nước rỉ', 'OPEN', 'P101'),
+        repair(2, 'Đèn cầu thang', 'IN_PROGRESS', null),
+        repair(3, 'Máy lạnh', 'DONE', 'P102'),
+      ],
+    })
+    const onNavigate = vi.fn()
+    render(<DashboardPage initialPeriod="2026-11" onNavigate={onNavigate} />)
+
+    const group = (await screen.findByRole('heading', { name: 'Sửa chữa chưa xong (2)' })).closest('.todo-group') as HTMLElement
+    expect(within(group).getByRole('button', { name: 'P101: Vòi nước rỉ' })).toBeInTheDocument()
+    expect(within(group).queryByText(/Máy lạnh/)).not.toBeInTheDocument()
+    await userEvent.click(within(group).getByRole('button', { name: 'Khu chung: Đèn cầu thang' }))
+    expect(onNavigate).toHaveBeenCalledWith('maintenance')
+  })
+
+  it('shows a maintenance load failure only inside its to-do group', async () => {
+    const fetchMock = mockDashboard(sample)
+    const routes = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      url === '/api/maintenance' ? jsonResponse({ message: 'Không tải được phiếu sửa chữa' }, 500) : routes(url, init),
+    )
+    render(<DashboardPage initialPeriod="2026-11" />)
+
+    const heading = await screen.findByRole('heading', { name: 'Sửa chữa chưa xong' })
+    const group = heading.closest('.todo-group') as HTMLElement
+    expect(await within(group).findByText('Không tải được phiếu sửa chữa')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

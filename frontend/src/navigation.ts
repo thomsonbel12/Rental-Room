@@ -9,6 +9,7 @@ import {
   UserRoundCheck,
   Users,
   Wallet,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react'
 import { createContext, useContext } from 'react'
@@ -24,6 +25,7 @@ export type PageKey =
   | 'readings'
   | 'invoices'
   | 'expenses'
+  | 'maintenance'
   | 'settings'
 
 export interface NavItem {
@@ -52,6 +54,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { key: 'readings', label: 'Chỉ số điện nước', icon: Gauge },
       { key: 'invoices', label: 'Hoá đơn', icon: ReceiptText },
       { key: 'expenses', label: 'Thu chi', icon: Wallet },
+      { key: 'maintenance', label: 'Sửa chữa', icon: Wrench },
     ],
   },
 ]

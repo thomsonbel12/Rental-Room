@@ -14,6 +14,7 @@ const navLabels = [
   'Chỉ số điện nước',
   'Hoá đơn',
   'Thu chi',
+  'Sửa chữa',
   'Cài đặt',
 ]
 // Trang Tổng quan (mặc định) khi API trả danh sách rỗng — dấu hiệu trang đã tải xong
