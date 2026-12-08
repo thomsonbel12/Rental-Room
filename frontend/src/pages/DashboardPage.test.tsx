@@ -1,0 +1,169 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ContractResponse, InvoiceSummary, ReadingRow, RoomResponse } from '../api/types'
+import { formatVnd } from '../lib/format'
+import DashboardPage from './DashboardPage'
+import { jsonResponse, mockApi } from './testUtils'
+
+const PERIODS = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']
+
+const rooms: RoomResponse[] = [
+  { id: 1, code: 'P101', monthlyRent: 2_000_000, note: null },
+  { id: 2, code: 'P102', monthlyRent: 2_500_000, note: null },
+  { id: 3, code: 'P103', monthlyRent: 3_000_000, note: null },
+]
+
+function contract(id: number, roomId: number, overrides: Partial<ContractResponse> = {}): ContractResponse {
+  return {
+    id,
+    roomId,
+    roomCode: `P10${roomId}`,
+    tenantId: id,
+    tenantName: `NGƯỜI ${id}`,
+    startDate: '2026-01-01',
+    endDate: null,
+    monthlyRent: 2_000_000,
+    deposit: 0,
+    startElectricity: 0,
+    startWater: 0,
+    status: 'ACTIVE',
+    expectedEndDate: null,
+    ...overrides,
+  }
+}
+
+function reading(roomId: number, electricity: number | null): ReadingRow {
+  return {
+    roomId,
+    roomCode: `P10${roomId}`,
+    tenantName: 'AN',
+    previousElectricity: 0,
+    previousWater: 0,
+    electricity,
+    water: electricity,
+    locked: false,
+  }
+}
+
+function invoice(id: number, roomId: number, total: number, status: 'PAID' | 'UNPAID', period = '2026-11'): InvoiceSummary {
+  return { id, roomId, roomCode: `P10${roomId}`, tenantName: 'AN', period, total, status }
+}
+
+interface Data {
+  rooms?: RoomResponse[]
+  contracts?: ContractResponse[]
+  readings?: Record<string, ReadingRow[]>
+  invoices?: Record<string, InvoiceSummary[]>
+}
+
+function mockDashboard({ rooms: r = [], contracts = [], readings = {}, invoices = {} }: Data) {
+  const routes: Parameters<typeof mockApi>[0] = {
+    'GET /api/rooms': () => jsonResponse(r),
+    'GET /api/contracts': () => jsonResponse(contracts),
+  }
+  for (const p of ['2026-05', ...PERIODS]) {
+    routes[`GET /api/readings?period=${p}`] = () => jsonResponse(readings[p] ?? [])
+    routes[`GET /api/invoices?period=${p}`] = () => jsonResponse(invoices[p] ?? [])
+  }
+  return mockApi(routes)
+}
+
+// P101: đã thu; P102: chưa thu; P103: trống (không có dòng chỉ số)
+const sample: Data = {
+  rooms,
+  contracts: [contract(1, 1), contract(2, 2)],
+  readings: { '2026-11': [reading(1, 100), reading(2, 100)] },
+  invoices: { '2026-11': [invoice(1, 1, 3_000_000, 'PAID'), invoice(2, 2, 1_500_000, 'UNPAID')] },
+}
+
+describe('DashboardPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('shows room and money figures for the month', async () => {
+    mockDashboard(sample)
+    render(<DashboardPage initialPeriod="2026-11" />)
+
+    const stats = await screen.findByRole('region', { name: 'Số liệu tháng' })
+    // formatVnd dùng NBSP trước ₫ mà getByText không khớp được, nên so textContent của các số lớn
+    const values = Array.from(stats.querySelectorAll('.stat-value')).map((el) => el.textContent)
+    expect(values).toEqual(['2/3', formatVnd(4_500_000), formatVnd(3_000_000), formatVnd(1_500_000)])
+    expect(within(stats).getByText('67% số tiền đã lập')).toBeInTheDocument()
+  })
+
+  it('lists rooms to do and opens a room with the month', async () => {
+    mockDashboard({
+      ...sample,
+      readings: { '2026-11': [reading(1, 100), reading(2, 100), reading(3, null)] },
+    })
+    const onOpenRoom = vi.fn()
+    render(<DashboardPage initialPeriod="2026-11" onOpenRoom={onOpenRoom} />)
+
+    const todo = await screen.findByRole('region', { name: 'Việc cần làm' })
+    await userEvent.click(await within(todo).findByRole('button', { name: 'P103' }))
+
+    expect(onOpenRoom).toHaveBeenCalledWith(3, '2026-11')
+  })
+
+  it('shows the room board states as text', async () => {
+    mockDashboard(sample)
+    render(<DashboardPage initialPeriod="2026-11" />)
+
+    const board = await screen.findByRole('region', { name: 'Sơ đồ phòng' })
+    expect(await within(board).findByText('Đã thu')).toBeInTheDocument()
+    expect(within(board).getByText('Chưa thu')).toBeInTheDocument()
+    expect(within(board).getByText('Trống')).toBeInTheDocument()
+  })
+
+  it('shows the revenue table for six months', async () => {
+    mockDashboard(sample)
+    render(<DashboardPage initialPeriod="2026-11" />)
+
+    const chart = await screen.findByRole('region', { name: 'Doanh thu 6 tháng' })
+    await userEvent.click(within(chart).getByText('Xem bảng số liệu'))
+    const rows = within(within(chart).getByRole('table')).getAllByRole('row')
+    expect(rows.slice(1).map((row) => row.querySelector('td')?.textContent)).toEqual([
+      '06/2026',
+      '07/2026',
+      '08/2026',
+      '09/2026',
+      '10/2026',
+      '11/2026',
+    ])
+  })
+
+  it('lists contracts ending within 30 days', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 8), toFake: ['Date'] })
+    mockDashboard({ ...sample, contracts: [contract(1, 1, { expectedEndDate: '2026-12-20' }), contract(2, 2)] })
+    render(<DashboardPage initialPeriod="2026-11" />)
+
+    const expiring = await screen.findByRole('region', { name: 'Hợp đồng sắp hết hạn' })
+    expect(await within(expiring).findByText('Còn 12 ngày')).toBeInTheDocument()
+    expect(within(expiring).getByText('P101')).toBeInTheDocument()
+  })
+
+  it('shows zeros and no NaN when there is no data', async () => {
+    mockDashboard({})
+    render(<DashboardPage initialPeriod="2026-11" />)
+
+    const stats = await screen.findByRole('region', { name: 'Số liệu tháng' })
+    expect(await within(stats).findByText('0/0')).toBeInTheDocument()
+    expect(within(stats).getByText('0% số tiền đã lập')).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('NaN')
+  })
+
+  it('reloads when the month changes', async () => {
+    const fetchMock = mockDashboard(sample)
+    render(<DashboardPage initialPeriod="2026-11" />)
+    await screen.findByRole('region', { name: 'Số liệu tháng' })
+
+    fireEvent.change(screen.getByLabelText('Tháng'), { target: { value: '2026-10' } })
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => url === '/api/readings?period=2026-10')).toBe(true),
+    )
+  })
+})

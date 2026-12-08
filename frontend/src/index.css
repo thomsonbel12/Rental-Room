@@ -38,6 +38,9 @@
   --warning-bg: #fef1d6;
   --success: #17614a;
   --success-bg: #ddf2e8;
+  /* Biểu đồ doanh thu (đã kiểm bằng validator dataviz: tách màu cho người mù màu, có bảng số liệu đi kèm) */
+  --chart-paid: #0f8a62;
+  --chart-outstanding: #e8a33d;
 
   color-scheme: light;
 }
@@ -69,6 +72,8 @@
     --warning-bg: rgb(138 75 0 / 0.25);
     --success: #8fd1b5;
     --success-bg: rgb(31 122 92 / 0.25);
+    --chart-paid: #1f9068;
+    --chart-outstanding: #c98a2a;
 
     color-scheme: dark;
   }
@@ -94,6 +99,8 @@
   --color-warning-bg: var(--warning-bg);
   --color-success: var(--success);
   --color-success-bg: var(--success-bg);
+  --color-chart-paid: var(--chart-paid);
+  --color-chart-outstanding: var(--chart-outstanding);
   --shadow-glass: var(--shadow);
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
 }
@@ -264,6 +271,150 @@
 
   .badge-muted {
     @apply bg-line text-ink-muted;
+  }
+
+  .badge-warning {
+    @apply bg-warning-bg text-warning;
+  }
+
+  /* 7b. Trang Tổng quan */
+  .stat-grid {
+    @apply mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4;
+  }
+
+  .stat {
+    @apply rounded-2xl border border-glass-border bg-glass-strong p-4 shadow-glass backdrop-blur-md sm:p-5;
+  }
+
+  .stat-label {
+    @apply mb-1 text-sm font-semibold text-ink-muted;
+  }
+
+  .stat-value {
+    @apply mb-1 text-2xl font-semibold;
+  }
+
+  .stat-note {
+    @apply mb-0 text-sm text-ink-muted;
+  }
+
+  /* Thanh tỷ lệ: nền là màu chính nhạt, phần đầy là màu chính */
+  .meter {
+    @apply my-2 h-2 overflow-hidden rounded-full bg-success-bg;
+  }
+
+  .meter > span {
+    @apply block h-full rounded-full bg-primary;
+  }
+
+  /* Hai cột từ 1280px, mỗi ô là một .card */
+  .dashboard-grid {
+    @apply mb-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-2;
+  }
+
+  .dashboard-grid > .card {
+    @apply mb-0;
+  }
+
+  .todo-group + .todo-group {
+    @apply mt-4;
+  }
+
+  .todo-group h3 {
+    @apply mb-2 text-base font-semibold;
+  }
+
+  .todo-group ul {
+    @apply flex flex-wrap gap-x-4 gap-y-1;
+  }
+
+  /* Sơ đồ phòng: mỗi phòng một ô, trạng thái có chữ + icon (không chỉ dựa vào màu) */
+  .room-board {
+    @apply grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2;
+  }
+
+  .room-tile {
+    @apply flex min-h-16 cursor-pointer flex-col items-start justify-between gap-1 rounded-xl border px-3 py-2 text-left;
+  }
+
+  .room-tile-code {
+    @apply font-semibold text-ink;
+  }
+
+  .room-tile-state {
+    @apply inline-flex items-center gap-1 text-sm font-semibold;
+  }
+
+  .room-tile-vacant {
+    @apply border-dashed border-line text-ink-muted;
+  }
+
+  .room-tile-notInvoiced {
+    @apply bg-glass-strong text-ink;
+    border-color: var(--input-border);
+  }
+
+  .room-tile-unpaid {
+    @apply border-transparent bg-warning-bg text-warning;
+  }
+
+  .room-tile-paid {
+    @apply border-transparent bg-success-bg text-success;
+  }
+
+  /* Biểu đồ cột chồng: cột ≤ 24px, khe 2px giữa hai đoạn, đầu cột bo 4px, gốc vuông */
+  .chart-plot {
+    @apply relative flex h-48 items-end gap-2 border-b border-line;
+  }
+
+  .chart-gridline {
+    @apply pointer-events-none absolute inset-x-0 border-t border-line;
+  }
+
+  .chart-tick {
+    @apply absolute -top-5 left-0 text-xs text-ink-muted tabular-nums;
+  }
+
+  .chart-column {
+    @apply relative flex h-full flex-1 cursor-default flex-col items-center justify-end gap-0.5 rounded-md outline-offset-4;
+  }
+
+  .chart-bar {
+    @apply w-full max-w-6;
+  }
+
+  .chart-total {
+    @apply mb-1 text-xs font-semibold text-ink tabular-nums;
+  }
+
+  /* Ô chú thích hiện khi rê chuột hoặc focus bằng bàn phím */
+  .chart-tip {
+    @apply pointer-events-none invisible absolute bottom-full z-10 mb-2 w-max rounded-lg border border-line bg-bg px-3 py-2 text-left text-sm text-ink shadow-glass;
+  }
+
+  .chart-column:hover .chart-tip,
+  .chart-column:focus-visible .chart-tip {
+    @apply visible;
+  }
+
+  .chart-labels {
+    @apply mt-1 flex gap-2;
+  }
+
+  .chart-labels > span {
+    @apply flex-1 text-center text-xs text-ink-muted;
+  }
+
+  .chart-legend {
+    @apply mt-3 mb-3 flex flex-wrap gap-4 text-sm;
+  }
+
+  .chart-legend span {
+    @apply inline-flex items-center gap-2;
+  }
+
+  .chart-legend i {
+    @apply inline-block size-3 rounded-sm;
   }
 
   /* 8. Bảng
