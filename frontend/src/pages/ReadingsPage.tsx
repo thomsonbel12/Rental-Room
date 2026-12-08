@@ -198,12 +198,12 @@ function ReadingsPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
               <tr>
                 <th>Phòng</th>
                 <th>Người thuê</th>
-                <th>Điện cũ</th>
-                <th>Điện mới</th>
-                <th>Điện dùng (kWh)</th>
-                <th>Nước cũ</th>
-                <th>Nước mới</th>
-                <th>Nước dùng (m³)</th>
+                <th className="num">Điện cũ</th>
+                <th className="num">Điện mới</th>
+                <th className="num">Điện dùng (kWh)</th>
+                <th className="num">Nước cũ</th>
+                <th className="num">Nước mới</th>
+                <th className="num">Nước dùng (m³)</th>
                 <th></th>
               </tr>
             </thead>

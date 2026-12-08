@@ -227,7 +227,7 @@ function MonthSteps(props: MonthStepsProps) {
               <thead>
                 <tr>
                   <th>Khoản</th>
-                  <th>Số tiền</th>
+                  <th className="num">Số tiền</th>
                 </tr>
               </thead>
               <tbody>
@@ -526,7 +526,7 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
               <thead>
                 <tr>
                   <th>Tháng</th>
-                  <th>Tổng tiền</th>
+                  <th className="num">Tổng tiền</th>
                   <th>Trạng thái</th>
                   <th></th>
                 </tr>

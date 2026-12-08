@@ -263,10 +263,10 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                 <th>Ngày bắt đầu</th>
                 <th>Hết hạn dự kiến</th>
                 <th>Ngày kết thúc</th>
-                <th>Tiền phòng</th>
-                <th>Tiền cọc</th>
-                <th>Điện ban đầu</th>
-                <th>Nước ban đầu</th>
+                <th className="num">Tiền phòng</th>
+                <th className="num">Tiền cọc</th>
+                <th className="num">Điện ban đầu</th>
+                <th className="num">Nước ban đầu</th>
                 <th>Trạng thái</th>
                 <th></th>
               </tr>
@@ -279,11 +279,11 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                   </td>
                   <td data-label="Người thuê">{contract.tenantName}</td>
                   <td data-label="Người ở cùng">{contract.occupants.map((o) => o.fullName).join(', ')}</td>
-                  <td data-label="Ngày bắt đầu">{formatDate(contract.startDate)}</td>
-                  <td data-label="Hết hạn dự kiến">
+                  <td data-label="Ngày bắt đầu" className="nowrap">{formatDate(contract.startDate)}</td>
+                  <td data-label="Hết hạn dự kiến" className="nowrap">
                     {contract.expectedEndDate ? formatDate(contract.expectedEndDate) : ''}
                   </td>
-                  <td data-label="Ngày kết thúc">{contract.endDate ? formatDate(contract.endDate) : ''}</td>
+                  <td data-label="Ngày kết thúc" className="nowrap">{contract.endDate ? formatDate(contract.endDate) : ''}</td>
                   <td data-label="Tiền phòng" className="num">
                     {formatVnd(contract.monthlyRent)}
                   </td>
@@ -305,7 +305,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                   </td>
                   <td data-label="" className="actions">
                     {contract.status === 'ACTIVE' && (
-                      <>
+                      <div className="flex flex-nowrap items-center gap-2">
                         <input
                           type="date"
                           aria-label={`Ngày kết thúc hợp đồng ${contract.roomCode}`}
@@ -322,7 +322,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                         >
                           Kết thúc
                         </button>
-                      </>
+                      </div>
                     )}
                   </td>
                 </tr>

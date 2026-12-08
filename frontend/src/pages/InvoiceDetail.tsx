@@ -115,8 +115,8 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
           <thead>
             <tr>
               <th>Loại</th>
-              <th>Chỉ số cũ</th>
-              <th>Chỉ số mới</th>
+              <th className="num">Chỉ số cũ</th>
+              <th className="num">Chỉ số mới</th>
             </tr>
           </thead>
           <tbody>
@@ -147,9 +147,9 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
           <thead>
             <tr>
               <th>Khoản</th>
-              <th>Số lượng</th>
-              <th>Đơn giá</th>
-              <th>Thành tiền</th>
+              <th className="num">Số lượng</th>
+              <th className="num">Đơn giá</th>
+              <th className="num">Thành tiền</th>
             </tr>
           </thead>
           <tbody>

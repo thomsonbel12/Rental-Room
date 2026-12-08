@@ -34,7 +34,11 @@ function DataTable<T extends RowData>({ data, columns, getRowId, onRowKeyDown }:
                 const sorted = header.column.getIsSorted()
                 const SortIcon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown
                 return (
-                  <th key={header.id} aria-sort={sorted ? ARIA_SORT[sorted] : undefined}>
+                  <th
+                    key={header.id}
+                    aria-sort={sorted ? ARIA_SORT[sorted] : undefined}
+                    className={header.column.columnDef.meta?.className}
+                  >
                     {header.column.getCanSort() ? (
                       <button type="button" className="sort-button" onClick={header.column.getToggleSortingHandler()}>
                         <table.FlexRender header={header} />

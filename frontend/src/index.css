@@ -178,6 +178,11 @@
     @apply text-base font-normal;
   }
 
+  /* Đủ rộng để chữ "-- Chọn người thuê --" không bị cắt */
+  .field select {
+    min-width: 14rem;
+  }
+
   .form-actions {
     @apply flex flex-wrap gap-3;
   }
@@ -297,7 +302,7 @@
   }
 
   .badge {
-    @apply inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold;
+    @apply inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold;
   }
 
   .badge-success {
@@ -514,7 +519,11 @@
   }
 
   .num {
-    @apply tabular-nums;
+    @apply tabular-nums whitespace-nowrap;
+  }
+
+  .nowrap {
+    @apply whitespace-nowrap;
   }
 
   /* Tiêu đề cột bấm được để sắp xếp (DataTable) */
@@ -632,6 +641,14 @@
   }
 
   /* Số tiền / chỉ số căn phải (gắn .num cho ô dữ liệu) */
+  .table-responsive th.num {
+    text-align: right;
+  }
+
+  .table-responsive th.num .sort-button {
+    justify-content: flex-end;
+  }
+
   .table-responsive td.num {
     text-align: right;
     white-space: nowrap;

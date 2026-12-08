@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, test, vi } from 'vitest'
 import { formatVnd } from '../lib/format'
 import RoomsPage from './RoomsPage'
 import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
@@ -33,6 +33,16 @@ describe('RoomsPage', () => {
 
     const { labels, headers } = cellLabelsMatchHeaders(await screen.findByRole('table'))
     expect(labels).toEqual(headers)
+  })
+
+  test('DataTable puts the column className on the header too', async () => {
+    mockApi({
+      'GET /api/rooms': () =>
+        jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]),
+    })
+    render(<RoomsPage />)
+    await screen.findByText('P101')
+    expect(screen.getByRole('columnheader', { name: /Tiền phòng/ })).toHaveClass('num')
   })
 
   it('shows the API message when creating a duplicate room', async () => {

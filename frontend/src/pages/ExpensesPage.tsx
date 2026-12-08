@@ -140,14 +140,14 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
                 <th>Ngày</th>
                 <th>Loại</th>
                 <th>Nội dung</th>
-                <th>Số tiền</th>
+                <th className="num">Số tiền</th>
                 <th></th>
               </tr>
             </thead>
             <tbody>
               {expenses.map((expense) => (
                 <tr key={expense.id}>
-                  <td data-label="Ngày">{formatDate(expense.date)}</td>
+                  <td data-label="Ngày" className="nowrap">{formatDate(expense.date)}</td>
                   <td data-label="Loại">{EXPENSE_CATEGORY_LABELS[expense.category]}</td>
                   <td data-label="Nội dung">{expense.description}</td>
                   <td data-label="Số tiền" className="num">

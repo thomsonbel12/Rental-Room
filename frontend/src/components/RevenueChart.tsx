@@ -100,8 +100,8 @@ function RevenueChart({ months, current }: { months: RevenueMonth[]; current: Pe
             <thead>
               <tr>
                 <th>Tháng</th>
-                <th>Đã thu</th>
-                <th>Còn nợ</th>
+                <th className="num">Đã thu</th>
+                <th className="num">Còn nợ</th>
               </tr>
             </thead>
             <tbody>

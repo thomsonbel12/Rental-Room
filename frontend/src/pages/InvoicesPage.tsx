@@ -148,7 +148,7 @@ function InvoicesPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
               <tr>
                 <th>Phòng</th>
                 <th>Người thuê</th>
-                <th>Tổng tiền</th>
+                <th className="num">Tổng tiền</th>
                 <th>Trạng thái</th>
                 <th></th>
               </tr>

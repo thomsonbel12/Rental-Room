@@ -36,6 +36,19 @@ describe('ContractsPage', () => {
     vi.restoreAllMocks()
   })
 
+  it('numeric column headers are right-aligned like their cells', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([activeContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+    })
+    render(<ContractsPage />)
+    await screen.findByRole('table')
+    for (const name of ['Tiền phòng', 'Tiền cọc']) {
+      expect(screen.getByRole('columnheader', { name })).toHaveClass('num')
+    }
+  })
+
   it('sends the chosen co-occupants, offering only people not living elsewhere', async () => {
     const people = [
       ...tenants,

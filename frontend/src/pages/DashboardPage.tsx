@@ -268,7 +268,7 @@ function DashboardBody({
                         <RoomLink code={contract.roomCode} onOpen={open(contract.roomId)} />
                       </td>
                       <td data-label="Người thuê">{contract.tenantName}</td>
-                      <td data-label="Hết hạn dự kiến">{formatDate(contract.expectedEndDate as string)}</td>
+                      <td data-label="Hết hạn dự kiến" className="nowrap">{formatDate(contract.expectedEndDate as string)}</td>
                       <td data-label="Còn lại">
                         <span className={`badge ${daysLeft < 0 ? 'badge-warning' : 'badge-muted'}`}>
                           {daysLeftText(daysLeft)}
@@ -313,7 +313,7 @@ function DashboardBody({
                   <th>Phòng</th>
                   <th>Tháng</th>
                   <th>Người thuê</th>
-                  <th>Số tiền</th>
+                  <th className="num">Số tiền</th>
                 </tr>
               </thead>
               <tbody>
