@@ -237,6 +237,32 @@ describe('TenantsPage', () => {
     expect(within(row).queryByLabelText('Quê quán')).toBeNull()
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
   })
+
+  it('opens the vehicles dialog from the Xe column', async () => {
+    const bike = { id: 10, tenantId: 1, type: 'MOTORBIKE', plate: '59X1-111.11', monthlyFee: 100_000, note: null }
+    mockApi({
+      'GET /api/tenants': () => jsonResponse([{ ...an, vehicleCount: 1 }]),
+      'GET /api/tenants/1/vehicles': () => jsonResponse([bike]),
+      'DELETE /api/vehicles/10': () => new Response(null, { status: 204 }),
+    })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<TenantsPage />)
+
+    expect(await screen.findByRole('columnheader', { name: 'Xe' })).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'Xe của AN' })
+    expect(button).toHaveTextContent('Xe (1)')
+    await userEvent.click(button)
+
+    const dialog = screen.getByRole('dialog', { name: 'Xe của AN' })
+    expect(await within(dialog).findByText('59X1-111.11')).toBeInTheDocument()
+
+    // xoá xe trong hộp thoại thì số xe ở bảng cập nhật luôn
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Xoá' }))
+    await within(dialog).findByText('Chưa có xe nào')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Xe của AN' })).toHaveTextContent('Xe (0)')
+  })
 })
 
 describe('TenantsPage date inputs', () => {
@@ -254,4 +280,5 @@ describe('TenantsPage date inputs', () => {
     await typeDate(userEvent, input, '2027-06-30')
     expect(input).toHaveValue('30/06/2027')
   })
+
 })

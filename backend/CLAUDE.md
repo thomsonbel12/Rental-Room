@@ -32,7 +32,7 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 
 - Dev dùng H2 **file** ở `backend/data/` (git-ignored; xoá thư mục này để reset dữ liệu).
   Test dùng H2 in-memory.
-- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V14`, hiện tại).
+- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V15`, hiện tại).
   **Không sửa migration đã áp dụng** — thêm file `V<n+1>__mo_ta.sql` mới.
 - `spring.jackson.deserialization.accept-float-as-int=false`: JSON `3500.5` cho field số nguyên
   bị từ chối (tiền phải là số nguyên đồng), không âm thầm cắt phần lẻ.
@@ -66,6 +66,25 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
   - `POST /api/contracts/{id}/transfer` — `{ memberId, date }` (`memberId` là dòng thành viên của người nhận).
   - `POST /api/contracts/{id}/undo`.
   - `POST /api/contracts/{id}/deposit-refund` — `{ tenantId, date }`; `DELETE /api/contracts/{id}/deposit-refund`.
+
+## Xe và phí gửi xe
+
+- `V15` thêm bảng `vehicle(tenant_id, type MOTORBIKE|BICYCLE|CAR|OTHER, plate NULL, monthly_fee ≥ 0, note NULL)`
+  (package `vehicle`). Mỗi người thuê có nhiều xe, mỗi xe một phí gửi riêng (không có bảng giá theo loại).
+  V15 chuyển `tenant.license_plate` cũ thành một xe MOTORBIKE phí 0 rồi bỏ cột đó; `TenantResponse` giờ có `vehicleCount`.
+  Biển số được trim và viết hoa; ô trống thành `null`. Xoá người thuê thì xe bị xoá theo (FK `ON DELETE CASCADE`).
+- Quy tắc tính phí (`VehicleFeeService.feesFor(roomId, period)`) — mỗi xe chỉ thu **một lần mỗi tháng**:
+  - Xét các lần ở (`contract_member`) của chủ xe chồng lên tháng đó (ngày dọn đi là ngày cuối còn tính, như tiền phòng).
+  - Lần ở thắng: ngày vào sớm nhất; trùng thì lần chưa dọn đi / dọn đi muộn hơn; trùng nữa thì id nhỏ hơn.
+    Phòng của lần ở đó thu phí xe, phòng khác không thu. Vd chuyển từ P101 sang P102 đúng ngày 1: tháng đó vẫn thu ở P101.
+  - Xe phí 0 không tạo dòng. Dòng `FIXED_FEE` mô tả vd "Gửi xe máy 59X1-123.45" (không biển: "Gửi xe đạp"),
+    xếp theo tên chủ xe, id chủ xe rồi id xe.
+  - Hoá đơn: phí chung → phí riêng phòng → phí xe, rồi mới gọi `BillingCalculator`. Xoá xe / đổi phí không đổi hoá đơn đã lập.
+- Endpoint:
+  - `GET /api/tenants/{tenantId}/vehicles`; `POST /api/tenants/{tenantId}/vehicles` — `{ type, plate, monthlyFee, note }` (201).
+  - `PUT /api/vehicles/{id}`; `DELETE /api/vehicles/{id}` (204).
+  - `GET /api/rooms/{roomId}/vehicle-fees?period=YYYY-MM` — `[{ name, amount }]`, đúng danh sách hoá đơn sẽ cộng
+    (frontend dùng cho tạm tính). Phòng không có: 404.
 
 ## Test
 

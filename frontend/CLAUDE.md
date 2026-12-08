@@ -69,6 +69,13 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Tạm tính (`src/lib/estimate.ts`) chỉ để xem trước, phải cùng công thức với `BillingCalculator` ở backend.
 - Phí riêng của phòng (`RoomFeesCard`, API `GET|PUT /api/rooms/{id}/fees`) được cộng **sau** phí chung — cả ở hoá đơn
   (backend ghép danh sách trước khi gọi `BillingCalculator`) lẫn tạm tính (`estimateBill({ ..., roomFees })`).
+- Phí xe cộng **sau** phí riêng phòng. Tạm tính lấy danh sách từ backend theo tháng đang xem
+  (`getVehicleFees(roomId, period)` → `GET /api/rooms/{id}/vehicle-fees?period=`, tải cùng lúc với chỉ số) rồi truyền
+  `estimateBill({ ..., vehicleFees })` — **không** tự tính lại ở frontend (quy tắc "phòng nào thu" nằm ở backend).
+  Hai xe có thể trùng tên dòng ("Gửi xe đạp"), nên key của dòng phí kèm vị trí.
+- Xe của người thuê: cột "Xe" ở trang Người thuê có nút `Xe (n)` (`TenantResponse.vehicleCount`) mở `<VehiclesDialog>`
+  (`src/components/VehiclesDialog.tsx`, API `src/api/vehicles.ts`): bảng xe + form thêm / sửa (loại, biển số,
+  phí gửi bằng `MoneyInput`, ghi chú), xoá có xác nhận. Thêm / xoá xe gọi `onCountChange` để bảng cập nhật số xe.
 - Nội thất: danh mục chung ở Cài đặt (`AmenityCatalogCard`, `/api/amenities`), mỗi phòng chọn từ danh mục
   (`RoomAmenitiesCard`, `GET|PUT /api/rooms/{id}/amenities`, thay cả danh sách). Nội thất **không** kèm tiền — thu thêm thì dùng phí riêng.
   Nhãn tình trạng trong `src/lib/amenities.ts`.

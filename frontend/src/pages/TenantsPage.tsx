@@ -6,6 +6,7 @@ import DataTable from '../components/DataTable'
 import { columnsFor } from '../lib/dataTable'
 import { formatDate, todayIso } from '../lib/format'
 import DateInput from '../components/DateInput'
+import VehiclesDialog from '../components/VehiclesDialog'
 
 // Giá trị các ô nhập (form Thêm và dòng đang sửa); ô trống là chuỗi rỗng
 interface TenantFields {
@@ -63,6 +64,7 @@ interface TenantRowActions {
   setDraft: (draft: TenantDraft | null) => void
   save: () => void
   remove: (tenant: TenantResponse) => void
+  openVehicles: (tenant: TenantResponse) => void
 }
 
 const TenantRowContext = createContext<TenantRowActions | null>(null)
@@ -105,6 +107,21 @@ function ResidenceCell({ tenant }: { tenant: TenantResponse }) {
   if (until === null) return <span className="badge badge-muted">Chưa đăng ký</span>
   if (until < todayIso()) return <span className="badge badge-warning">Hết hạn {formatDate(until)}</span>
   return <>Đến {formatDate(until)}</>
+}
+
+// Nút mở hộp thoại quản lý xe, kèm số xe hiện có
+function VehiclesCell({ tenant }: { tenant: TenantResponse }) {
+  const { openVehicles } = useTenantRow()
+  return (
+    <button
+      type="button"
+      className="btn btn-secondary"
+      aria-label={`Xe của ${tenant.fullName}`}
+      onClick={() => openVehicles(tenant)}
+    >
+      Xe ({tenant.vehicleCount})
+    </button>
+  )
 }
 
 function ActionsCell({ tenant }: { tenant: TenantResponse }) {
@@ -166,6 +183,10 @@ const columns = [
     sortFn: (a, b, id) => String(a.getValue(id) ?? '').localeCompare(String(b.getValue(id) ?? '')),
     cell: ({ row }) => <ResidenceCell tenant={row.original} />,
   }),
+  column.accessor('vehicleCount', {
+    header: 'Xe',
+    cell: ({ row }) => <VehiclesCell tenant={row.original} />,
+  }),
   column.display({
     id: 'actions',
     header: '',
@@ -179,6 +200,8 @@ function TenantsPage() {
   const [error, setError] = useState('')
   const [fields, setFields] = useState<TenantFields>(EMPTY_FIELDS)
   const [draft, setDraft] = useState<TenantDraft | null>(null)
+  // Người thuê đang mở hộp thoại Xe
+  const [vehiclesTenant, setVehiclesTenant] = useState<TenantResponse | null>(null)
 
   async function reload() {
     setTenants(await listTenants())
@@ -247,6 +270,12 @@ function TenantsPage() {
     setDraft,
     save: () => void saveDraft(),
     remove: (tenant) => void handleDelete(tenant),
+    openVehicles: setVehiclesTenant,
+  }
+
+  // Thêm / xoá xe trong hộp thoại: cập nhật số xe trên bảng, không cần tải lại cả danh sách
+  function handleVehicleCount(tenantId: number, count: number) {
+    setTenants((current) => current?.map((t) => (t.id === tenantId ? { ...t, vehicleCount: count } : t)) ?? null)
   }
 
   return (
@@ -309,6 +338,14 @@ function TenantsPage() {
             onRowKeyDown={handleRowKeyDown}
           />
         </TenantRowContext.Provider>
+      )}
+
+      {vehiclesTenant && (
+        <VehiclesDialog
+          tenant={vehiclesTenant}
+          onClose={() => setVehiclesTenant(null)}
+          onCountChange={(count) => handleVehicleCount(vehiclesTenant.id, count)}
+        />
       )}
     </section>
   )

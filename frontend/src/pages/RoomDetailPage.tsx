@@ -3,7 +3,7 @@ import { listAmenities, listRoomAmenities } from '../api/amenities'
 import { listContracts, listLivingTenants } from '../api/contracts'
 import { generateInvoices, listRoomInvoices, payInvoice } from '../api/invoices'
 import { listReadings, saveReading } from '../api/readings'
-import { getRoomFees, listRooms } from '../api/rooms'
+import { getRoomFees, getVehicleFees, listRooms } from '../api/rooms'
 import { getBillingSettings } from '../api/settings'
 import { listTenants } from '../api/tenants'
 import type {
@@ -70,6 +70,7 @@ interface MonthStepsProps {
   rent: number
   settings: BillingSettingsResponse
   roomFees: FeeItem[]
+  vehicleFees: FeeItem[] // phí xe của tháng, backend tính (cùng hàm dùng khi lập hoá đơn)
   invoice: InvoiceSummary | undefined
   onSaved: (row: ReadingRow, period: Period) => void
   onGenerated: () => void
@@ -80,7 +81,7 @@ interface MonthStepsProps {
 
 // Ba bước của một tháng. Được gắn key theo tháng nên đổi tháng là có ô nhập mới, trống.
 function MonthSteps(props: MonthStepsProps) {
-  const { roomId, roomCode, period, row, rent, settings, roomFees, invoice } = props
+  const { roomId, roomCode, period, row, rent, settings, roomFees, vehicleFees, invoice } = props
   const [electricity, setElectricity] = useState(row.electricity === null ? '' : String(row.electricity))
   const [water, setWater] = useState(row.water === null ? '' : String(row.water))
   const [saving, setSaving] = useState(false)
@@ -101,6 +102,7 @@ function MonthSteps(props: MonthStepsProps) {
           water: Number(water),
           settings,
           roomFees,
+          vehicleFees,
           rent,
         })
   const decreased = !incomplete && !invalidNumber && estimate === null
@@ -257,8 +259,9 @@ function MonthSteps(props: MonthStepsProps) {
                     {formatVnd(estimate.water)}
                   </td>
                 </tr>
-                {estimate.fees.map((fee) => (
-                  <tr key={fee.name}>
+                {/* hai xe cùng loại không biển có thể trùng tên dòng, nên key kèm vị trí */}
+                {estimate.fees.map((fee, index) => (
+                  <tr key={`${index}-${fee.name}`}>
                     <td data-label="Khoản">{fee.name}</td>
                     <td data-label="Số tiền" className="num">
                       {formatVnd(fee.amount)}
@@ -339,6 +342,8 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
   const [livingIds, setLivingIds] = useState<Set<number>>(new Set())
   // undefined: đang tải; null: phòng không có hợp đồng trong tháng (API không trả dòng nào)
   const [reading, setReading] = useState<ReadingRow | null | undefined>(undefined)
+  // Phí xe của tháng đang xem; tải cùng lúc với chỉ số (đổi tháng thì đổi theo)
+  const [vehicleFees, setVehicleFees] = useState<FeeItem[]>([])
   const [error, setError] = useState('')
   const [viewInvoiceId, setViewInvoiceId] = useState<number | null>(null)
 
@@ -383,9 +388,11 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
   useEffect(() => {
     // ignore: bỏ kết quả của tháng cũ nếu người dùng đã đổi sang tháng khác
     let ignore = false
-    listReadings(period)
-      .then((rows) => {
-        if (!ignore) setReading(rows.find((r) => r.roomId === roomId) ?? null)
+    Promise.all([listReadings(period), getVehicleFees(roomId, period)])
+      .then(([rows, fees]) => {
+        if (ignore) return
+        setVehicleFees(fees)
+        setReading(rows.find((r) => r.roomId === roomId) ?? null)
       })
       .catch((e: Error) => {
         if (!ignore) setError(e.message)
@@ -526,6 +533,7 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
             rent={rent}
             settings={settings}
             roomFees={roomFees}
+            vehicleFees={vehicleFees}
             invoice={monthInvoice}
             onSaved={handleSaved}
             onGenerated={reloadHistory}

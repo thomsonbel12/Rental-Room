@@ -12,6 +12,7 @@ describe('estimateBill', () => {
       water: 15,
       settings,
       roomFees: [],
+      vehicleFees: [],
       rent: 2_500_000,
     })
 
@@ -26,10 +27,10 @@ describe('estimateBill', () => {
 
   it('returns null when a new reading is lower than the previous one', () => {
     expect(
-      estimateBill({ previousElectricity: 100, previousWater: 10, electricity: 99, water: 15, settings, roomFees: [], rent: 0 }),
+      estimateBill({ previousElectricity: 100, previousWater: 10, electricity: 99, water: 15, settings, roomFees: [], vehicleFees: [], rent: 0 }),
     ).toBeNull()
     expect(
-      estimateBill({ previousElectricity: 100, previousWater: 10, electricity: 150, water: 9, settings, roomFees: [], rent: 0 }),
+      estimateBill({ previousElectricity: 100, previousWater: 10, electricity: 150, water: 9, settings, roomFees: [], vehicleFees: [], rent: 0 }),
     ).toBeNull()
   })
 
@@ -41,6 +42,7 @@ describe('estimateBill', () => {
       water: 10,
       settings,
       roomFees: [],
+      vehicleFees: [],
       rent: 1_000_000,
     })
 
@@ -56,6 +58,7 @@ describe('estimateBill', () => {
       water: 10,
       settings,
       roomFees: [{ name: 'Máy lạnh', amount: 200_000 }],
+      vehicleFees: [],
       rent: 1_000_000,
     })
 
@@ -64,5 +67,30 @@ describe('estimateBill', () => {
       { name: 'Máy lạnh', amount: 200_000 },
     ])
     expect(estimate?.total).toBe(1_220_000)
+  })
+
+  it('adds vehicle fees after room fees', () => {
+    const estimate = estimateBill({
+      previousElectricity: 100,
+      previousWater: 10,
+      electricity: 100,
+      water: 10,
+      settings,
+      roomFees: [{ name: 'Máy lạnh', amount: 200_000 }],
+      vehicleFees: [
+        { name: 'Gửi xe máy 59X1-123.45', amount: 100_000 },
+        { name: 'Gửi xe đạp', amount: 30_000 },
+      ],
+      rent: 1_000_000,
+    })
+
+    // cùng thứ tự với hoá đơn: phí chung → phí riêng phòng → phí xe
+    expect(estimate?.fees).toEqual([
+      { name: 'Rác', amount: 20000 },
+      { name: 'Máy lạnh', amount: 200_000 },
+      { name: 'Gửi xe máy 59X1-123.45', amount: 100_000 },
+      { name: 'Gửi xe đạp', amount: 30_000 },
+    ])
+    expect(estimate?.total).toBe(1_350_000)
   })
 })

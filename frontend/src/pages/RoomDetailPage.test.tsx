@@ -71,6 +71,7 @@ function mockRoomApi(routes: Record<string, (url: string, init: RequestInit) => 
     'GET /api/rooms/1/amenities': () => jsonResponse([airCon]),
     'GET /api/tenants': () => jsonResponse([]),
     'GET /api/contracts/living': () => jsonResponse([]),
+    [`GET /api/rooms/1/vehicle-fees?period=${NOV}`]: () => jsonResponse([]),
     ...routes,
   })
 }
@@ -206,6 +207,49 @@ describe('RoomDetailPage', () => {
     expect(within(estimate).getByText(formatVnd(2_970_000))).toBeInTheDocument()
   })
 
+  it('estimate includes vehicle fees', async () => {
+    mockRoomApi({
+      'GET /api/rooms/1/fees': () => jsonResponse([{ name: 'Máy lạnh', amount: 200_000 }]),
+      [`GET /api/rooms/1/vehicle-fees?period=${NOV}`]: () =>
+        jsonResponse([
+          { name: 'Gửi xe máy 59X1-123.45', amount: 100_000 },
+          { name: 'Gửi xe đạp', amount: 30_000 },
+          { name: 'Gửi xe đạp', amount: 30_000 },
+        ]),
+    })
+    renderPage()
+
+    await typeReadings('150', '15')
+
+    const estimate = screen.getByRole('table', { name: 'Tạm tính' })
+    const feeNames = within(estimate)
+      .getAllByRole('row')
+      .map((row) => row.querySelector('td')?.textContent)
+      .filter((name) => name === 'Rác' || name === 'Máy lạnh' || name?.startsWith('Gửi'))
+    // phí chung → phí riêng phòng → phí xe (cùng thứ tự với hoá đơn); hai xe đạp là hai dòng
+    expect(feeNames).toEqual(['Rác', 'Máy lạnh', 'Gửi xe máy 59X1-123.45', 'Gửi xe đạp', 'Gửi xe đạp'])
+    // 2.970.000 + 100.000 + 30.000 × 2
+    expect(within(estimate).getByText(formatVnd(3_130_000))).toBeInTheDocument()
+  })
+
+  it('loads the vehicle fees of the month being viewed', async () => {
+    mockRoomApi({
+      [`GET /api/rooms/1/vehicle-fees?period=${NOV}`]: () => jsonResponse([{ name: 'Gửi xe máy', amount: 100_000 }]),
+      'GET /api/rooms/1/vehicle-fees?period=2026-10': () => jsonResponse([]),
+      'GET /api/readings?period=2026-10': () => jsonResponse([readingRow()]),
+    })
+    renderPage()
+    await screen.findByLabelText('Chỉ số điện mới')
+
+    await pickMonth(userEvent, screen.getByLabelText('Tháng'), '2026-10')
+    await screen.findByRole('heading', { name: 'Tháng 10/2026' })
+    await typeReadings('150', '15')
+
+    const estimate = screen.getByRole('table', { name: 'Tạm tính' })
+    expect(within(estimate).queryByText('Gửi xe máy')).toBeNull()
+    expect(within(estimate).getByText(formatVnd(2_770_000))).toBeInTheDocument()
+  })
+
   it('saves the room fees', async () => {
     const fetchMock = mockRoomApi({
       'PUT /api/rooms/1/fees': () => jsonResponse([{ name: 'Máy lạnh', amount: 200_000 }]),
@@ -291,6 +335,7 @@ describe('RoomDetailPage', () => {
     let finishSave: (r: Response) => void = () => {}
     mockRoomApi({
       [`PUT /api/readings/1/${NOV}`]: () => new Promise<Response>((resolve) => (finishSave = resolve)),
+      'GET /api/rooms/1/vehicle-fees?period=2026-10': () => jsonResponse([]),
       'GET /api/readings?period=2026-10': () =>
         jsonResponse([readingRow({ previousElectricity: 80, previousWater: 8 })]),
     })
