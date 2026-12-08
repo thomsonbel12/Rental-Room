@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { OpenProfileContext } from '../navigation'
 import TenantsPage from './TenantsPage'
 import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody, typeDate } from './testUtils'
 
@@ -29,6 +30,27 @@ describe('TenantsPage', () => {
 
     const { labels, headers } = cellLabelsMatchHeaders(await screen.findByRole('table'))
     expect(labels).toEqual(headers)
+  })
+
+  it('opens the profile with the icon button next to delete', async () => {
+    mockApi({
+      'GET /api/tenants': () =>
+        jsonResponse([
+          { id: 3, fullName: 'AN', phone: '0900', idNumber: null, hometown: null, vehicleCount: 0, temporaryResidenceUntil: null },
+        ]),
+    })
+    const openProfile = vi.fn()
+    render(
+      <OpenProfileContext.Provider value={openProfile}>
+        <TenantsPage />
+      </OpenProfileContext.Provider>,
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Hồ sơ của AN' }))
+
+    expect(openProfile).toHaveBeenCalledWith(3)
+    // nút trong dòng không mở khung sửa
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('shows an empty state when there are no tenants', async () => {

@@ -1,10 +1,8 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useBackdropClose } from './useBackdropClose'
 import { useDialogFocus } from './useDialogFocus'
-
-// Bấm nền mờ trong khoảng này sau khi mở thì bỏ qua (ms)
-const BACKDROP_GUARD_MS = 300
 
 // Khung sửa trượt từ phải (điện thoại: phủ toàn màn hình), mở khi bấm một dòng của bảng.
 // Hành vi bàn phím như Modal (useDialogFocus): focus ô đầu, Tab đi vòng trong khung, Escape đóng,
@@ -38,10 +36,8 @@ export default function EditDrawer({
   }
   useDialogFocus(dialogRef, bodyRef, requestClose)
 
-  // Bấm nền mờ để đóng: chỉ khi cả lúc nhấn lẫn lúc thả đều ở nền (kéo chọn chữ trong khung rồi thả ra ngoài không tính),
-  // và không ngay sau khi mở (lần bấm thứ hai của double-click vào dòng rơi đúng vào nền mờ)
-  const [openedAt] = useState(() => Date.now())
-  const pressOnBackdrop = useRef(false)
+  // Bấm nền mờ để đóng (xem useBackdropClose)
+  const backdrop = useBackdropClose(requestClose)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -58,17 +54,7 @@ export default function EditDrawer({
   }
 
   return createPortal(
-    <div
-      className="drawer-backdrop"
-      // Chỉ bấm đúng vào nền mờ mới đóng (bấm trong khung, kể cả lịch vẽ trong khung, thì không)
-      onMouseDown={(event) => {
-        pressOnBackdrop.current = event.target === event.currentTarget && Date.now() - openedAt > BACKDROP_GUARD_MS
-      }}
-      onClick={(event) => {
-        if (pressOnBackdrop.current && event.target === event.currentTarget) requestClose()
-        pressOnBackdrop.current = false
-      }}
-    >
+    <div className="drawer-backdrop" {...backdrop}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="drawer">
         <div className="modal-header drawer-header">
           <h2 id={titleId}>{title}</h2>

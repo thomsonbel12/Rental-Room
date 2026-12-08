@@ -4,6 +4,7 @@ import { Trash2 } from 'lucide-react'
 import type { TenantResponse, VehicleRequest, VehicleResponse, VehicleType } from '../api/types'
 import { createVehicle, deleteVehicle, listVehicles, updateVehicle } from '../api/vehicles'
 import { formatVnd } from '../lib/format'
+import { VEHICLE_TYPE_LABELS, VEHICLE_TYPES } from '../lib/vehicles'
 import { clickableRow } from '../lib/rowClick'
 import IconButton from './IconButton'
 import Modal from './Modal'
@@ -12,14 +13,8 @@ import MoneyInput from './MoneyInput'
 // Hộp thoại quản lý xe của một người thuê (mở từ cột "Xe" ở trang Người thuê).
 // Phí gửi xe được cộng vào hoá đơn của phòng chủ xe ở trong tháng — backend tính, xem backend/CLAUDE.md.
 
-const TYPE_LABELS: Record<VehicleType, string> = {
-  MOTORBIKE: 'Xe máy',
-  BICYCLE: 'Xe đạp',
-  CAR: 'Ô tô',
-  OTHER: 'Khác',
-}
-
-const TYPES: VehicleType[] = ['MOTORBIKE', 'BICYCLE', 'CAR', 'OTHER']
+const TYPE_LABELS = VEHICLE_TYPE_LABELS
+const TYPES = VEHICLE_TYPES
 
 // Giá trị các ô của form; id null = đang thêm xe mới, có id = đang sửa xe đó
 interface VehicleFields {
@@ -86,7 +81,8 @@ export default function VehiclesDialog({
   onClose,
   onCountChange,
 }: {
-  tenant: TenantResponse
+  // Chỉ cần id và tên: mở được từ trang Người thuê lẫn trang Người đang ở
+  tenant: Pick<TenantResponse, 'id' | 'fullName'>
   onClose: () => void
   onCountChange: (n: number) => void
 }) {

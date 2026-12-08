@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Motorbike, Trash2 } from 'lucide-react'
+import { IdCard, Motorbike, Trash2 } from 'lucide-react'
 import { createTenant, deleteTenant, listTenants, updateTenant } from '../api/tenants'
 import type { TenantRequest, TenantResponse } from '../api/types'
 import DataTable from '../components/DataTable'
@@ -10,6 +10,7 @@ import { columnsFor } from '../lib/dataTable'
 import { formatDate, todayIso } from '../lib/format'
 import DateInput from '../components/DateInput'
 import VehiclesDialog from '../components/VehiclesDialog'
+import { useOpenProfile } from '../navigation'
 
 // Giá trị các ô nhập (form Thêm và khung sửa); ô trống là chuỗi rỗng
 interface TenantFields {
@@ -99,12 +100,21 @@ function VehiclesCell({ tenant }: { tenant: TenantResponse }) {
   )
 }
 
+// Hồ sơ (chỉ xem, OpenProfileContext) + Xoá
 function ActionsCell({ tenant }: { tenant: TenantResponse }) {
   const { remove } = useTenantRow()
+  const openProfile = useOpenProfile()
   return (
-    <IconButton label={`Xoá người thuê ${tenant.fullName}`} danger onClick={() => remove(tenant)}>
-      <Trash2 size={18} aria-hidden="true" />
-    </IconButton>
+    <span className="inline-flex gap-1">
+      {openProfile && (
+        <IconButton label={`Hồ sơ của ${tenant.fullName}`} onClick={() => openProfile(tenant.id)}>
+          <IdCard size={18} aria-hidden="true" />
+        </IconButton>
+      )}
+      <IconButton label={`Xoá người thuê ${tenant.fullName}`} danger onClick={() => remove(tenant)}>
+        <Trash2 size={18} aria-hidden="true" />
+      </IconButton>
+    </span>
   )
 }
 

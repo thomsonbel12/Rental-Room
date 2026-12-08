@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 
 // Phần tử Tab tới được (bỏ tabindex="-1")
-const TABBABLE = 'button, input, select, textarea, [tabindex]'
+const TABBABLE = 'a[href], button, input, select, textarea, [tabindex]'
 
 export function tabbables(root: HTMLElement | null): HTMLElement[] {
   if (!root) return []

@@ -5,6 +5,7 @@ import type { ContractMemberResponse, ContractResponse, TenantResponse, Undoable
 import { formatDate, todayIso } from '../lib/format'
 import DateInput from './DateInput'
 import Modal from './Modal'
+import TenantLink from './TenantLink'
 import TenantPicker from './TenantPicker'
 
 interface ContractMembersCardProps {
@@ -120,7 +121,9 @@ function ContractMembersCard({ contract, tenants, livingIds, onChanged }: Contra
           <tbody>
             {contract.members.map((member) => (
               <tr key={member.id}>
-                <td data-label="Họ tên">{member.fullName}</td>
+                <td data-label="Họ tên">
+                  <TenantLink tenantId={member.tenantId} name={member.fullName} />
+                </td>
                 <td data-label="Vai trò">{member.role === 'HOLDER' ? 'Đứng tên' : 'Ở cùng'}</td>
                 <td data-label="Ngày vào">{formatDate(member.moveInDate)}</td>
                 <td data-label="Ngày đi">

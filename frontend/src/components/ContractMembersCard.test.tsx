@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ContractResponse, TenantResponse } from '../api/types'
 import { todayIso } from '../lib/format'
 import { jsonResponse, mockApi, sentBody, typeDate } from '../pages/testUtils'
+import { OpenProfileContext } from '../navigation'
 import ContractMembersCard from './ContractMembersCard'
 
 const holder = {
@@ -83,6 +84,17 @@ describe('ContractMembersCard', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it('opens the profile of a member from the name', async () => {
+    const openProfile = vi.fn()
+    render(
+      <OpenProfileContext.Provider value={openProfile}>
+        <ContractMembersCard contract={contract} tenants={tenants} livingIds={new Set([4, 5])} onChanged={vi.fn()} />
+      </OpenProfileContext.Provider>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'LÊ VĂN C' }))
+    expect(openProfile).toHaveBeenCalledWith(6)
   })
 
   it('lists current and past members with roles', () => {
