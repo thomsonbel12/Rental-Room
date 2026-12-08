@@ -21,6 +21,11 @@ const activeContract = {
   status: 'ACTIVE',
   expectedEndDate: null,
   occupants: [],
+  members: [],
+  undoableChange: null,
+  depositRefundedToId: null,
+  depositRefundedToName: null,
+  depositRefundedDate: null,
 }
 
 // Các ô số bắt buộc của form tạo hợp đồng (tiền phòng tự điền khi chọn phòng)

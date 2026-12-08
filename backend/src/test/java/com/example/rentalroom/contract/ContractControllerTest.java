@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,8 +14,9 @@ import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.common.GlobalExceptionHandler;
 import com.example.rentalroom.contract.dto.ContractResponse;
 import com.example.rentalroom.contract.dto.CreateContractRequest;
-import com.example.rentalroom.contract.dto.OccupantResponse;
 import com.example.rentalroom.contract.dto.EndContractRequest;
+import com.example.rentalroom.contract.dto.LivingTenantResponse;
+import com.example.rentalroom.contract.dto.OccupantResponse;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -37,7 +40,17 @@ class ContractControllerTest {
 
     private ContractResponse sampleResponse(ContractStatus status) {
         return new ContractResponse(10L, 1L, "P101", 2L, "Nguyễn Văn A", LocalDate.of(2026, 12, 1), null,
-                2_500_000, 1_000_000, 120, 45, status, null, List.of(new OccupantResponse(3L, "TRẦN THỊ B")));
+                2_500_000, 1_000_000, 120, 45, status, null, List.of(new OccupantResponse(3L, "TRẦN THỊ B")),
+                List.of(), null, null, null, null);
+    }
+
+    @Test
+    void livingReturnsTenantsWithRoomCode() throws Exception {
+        when(contractService.living()).thenReturn(List.of(new LivingTenantResponse(1L, "P101")));
+
+        mockMvc.perform(get("/api/contracts/living"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[{\"tenantId\":1,\"roomCode\":\"P101\"}]", JsonCompareMode.STRICT));
     }
 
     @Test

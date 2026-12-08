@@ -49,6 +49,31 @@ export interface OccupantResponse {
   fullName: string
 }
 
+export type MemberRole = 'HOLDER' | 'OCCUPANT'
+
+// One stay of a person under a contract (holder included); moveOutDate null = still living there
+export interface ContractMemberResponse {
+  id: number
+  tenantId: number
+  fullName: string
+  role: MemberRole
+  moveInDate: string // 'YYYY-MM-DD'
+  moveOutDate: string | null
+}
+
+// The latest member change of an ACTIVE contract, which can still be undone
+export interface UndoableChangeResponse {
+  type: 'ADD' | 'MOVE_OUT' | 'TRANSFER'
+  tenantName: string
+  date: string // 'YYYY-MM-DD'
+}
+
+// A person currently living under an ACTIVE contract
+export interface LivingTenantResponse {
+  tenantId: number
+  roomCode: string
+}
+
 export interface ContractResponse {
   id: number
   roomId: number
@@ -63,7 +88,12 @@ export interface ContractResponse {
   startWater: number
   status: ContractStatus
   expectedEndDate: string | null // ngày hết hạn dự kiến, tuỳ chọn
-  occupants: OccupantResponse[] // người ở cùng, sắp theo tên
+  occupants: OccupantResponse[] // người ở cùng đang ở, sắp theo tên
+  members: ContractMemberResponse[] // mọi người từng ở (kể cả người đứng tên), theo ngày vào
+  undoableChange: UndoableChangeResponse | null
+  depositRefundedToId: number | null
+  depositRefundedToName: string | null
+  depositRefundedDate: string | null
 }
 
 export interface CreateContractRequest {

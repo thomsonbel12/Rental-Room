@@ -30,6 +30,11 @@ function contract(id: number, roomId: number, overrides: Partial<ContractRespons
     status: 'ACTIVE',
     expectedEndDate: null,
     occupants: [],
+    members: [],
+    undoableChange: null,
+    depositRefundedToId: null,
+    depositRefundedToName: null,
+    depositRefundedDate: null,
     ...overrides,
   }
 }

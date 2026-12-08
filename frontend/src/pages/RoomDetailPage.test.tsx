@@ -26,6 +26,11 @@ const activeContract = {
   status: 'ACTIVE',
   expectedEndDate: null,
   occupants: [],
+  members: [],
+  undoableChange: null,
+  depositRefundedToId: null,
+  depositRefundedToName: null,
+  depositRefundedDate: null,
 }
 const catalog = [
   { id: 1, name: 'Máy lạnh' },

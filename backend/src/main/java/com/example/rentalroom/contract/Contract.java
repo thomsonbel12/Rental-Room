@@ -2,6 +2,7 @@ package com.example.rentalroom.contract;
 
 import com.example.rentalroom.room.Room;
 import com.example.rentalroom.tenant.Tenant;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -11,14 +12,12 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 @Entity
@@ -33,6 +32,7 @@ public class Contract {
     @JoinColumn(name = "room_id", nullable = false)
     private Room room;
 
+    /** The current holder (người đứng tên); changes on a transfer. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tenant_id", nullable = false)
     private Tenant tenant;
@@ -66,18 +66,24 @@ public class Contract {
     @Column(name = "active_room_id", unique = true)
     private Long activeRoomId;
 
-    /** People living in the room besides the named tenant; chosen when the contract is created. */
-    @ManyToMany
-    @JoinTable(name = "contract_occupant",
-            joinColumns = @JoinColumn(name = "contract_id"),
-            inverseJoinColumns = @JoinColumn(name = "tenant_id"))
-    @OrderBy("fullName")
-    private List<Tenant> occupants = new ArrayList<>();
+    /** Everyone who lives or lived here under this contract, the holder included. */
+    @OneToMany(mappedBy = "contract", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("moveInDate, id")
+    private List<ContractMember> members = new ArrayList<>();
+
+    /** Who received the deposit back, once the contract has ended (null = not refunded yet). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "deposit_refunded_to")
+    private Tenant depositRefundedTo;
+
+    @Column(name = "deposit_refunded_date")
+    private LocalDate depositRefundedDate;
 
     protected Contract() {
         // required by JPA
     }
 
+    /** The holder moves in on the start date. */
     public Contract(Room room, Tenant tenant, LocalDate startDate, long monthlyRent, long deposit,
             long startElectricity, long startWater, LocalDate expectedEndDate) {
         this.room = room;
@@ -90,18 +96,33 @@ public class Contract {
         this.expectedEndDate = expectedEndDate;
         this.status = ContractStatus.ACTIVE;
         this.activeRoomId = room.getId();
+        addMember(tenant, MemberRole.HOLDER, startDate);
     }
 
-    public void addOccupants(List<Tenant> tenants) {
-        occupants.addAll(tenants);
-        occupants.sort(Comparator.comparing(Tenant::getFullName));
+    public ContractMember addMember(Tenant tenant, MemberRole role, LocalDate moveIn) {
+        ContractMember member = new ContractMember(this, tenant, role, moveIn);
+        members.add(member);
+        return member;
     }
 
-    /** Ends the contract and frees the room for a new active contract. */
+    /** Members still living here. */
+    public List<ContractMember> currentMembers() {
+        return members.stream().filter(ContractMember::isCurrent).toList();
+    }
+
+    /** Puts the contract in another person's name (the member rows are updated by the caller). */
+    public void changeHolder(Tenant newHolder) {
+        this.tenant = newHolder;
+    }
+
+    /** Ends the contract, moves everyone out and frees the room for a new active contract. */
     public void end(LocalDate endDate) {
         this.endDate = endDate;
         this.status = ContractStatus.ENDED;
         this.activeRoomId = null;
+        for (ContractMember member : currentMembers()) {
+            member.moveOut(endDate);
+        }
     }
 
     public Long getId() {
@@ -148,8 +169,16 @@ public class Contract {
         return status;
     }
 
-    public List<Tenant> getOccupants() {
-        return List.copyOf(occupants);
+    public List<ContractMember> getMembers() {
+        return List.copyOf(members);
+    }
+
+    public Tenant getDepositRefundedTo() {
+        return depositRefundedTo;
+    }
+
+    public LocalDate getDepositRefundedDate() {
+        return depositRefundedDate;
     }
 
     public Long getActiveRoomId() {

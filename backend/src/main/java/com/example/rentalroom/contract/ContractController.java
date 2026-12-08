@@ -3,6 +3,7 @@ package com.example.rentalroom.contract;
 import com.example.rentalroom.contract.dto.ContractResponse;
 import com.example.rentalroom.contract.dto.CreateContractRequest;
 import com.example.rentalroom.contract.dto.EndContractRequest;
+import com.example.rentalroom.contract.dto.LivingTenantResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,12 @@ public class ContractController {
     @GetMapping
     public List<ContractResponse> findAll(@RequestParam(required = false) ContractStatus status) {
         return contractService.findAll(status);
+    }
+
+    /** Everyone currently living under an ACTIVE contract, whatever the page filter shows. */
+    @GetMapping("/living")
+    public List<LivingTenantResponse> living() {
+        return contractService.living();
     }
 
     @PostMapping

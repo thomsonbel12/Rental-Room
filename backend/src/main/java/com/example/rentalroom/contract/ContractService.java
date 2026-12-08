@@ -1,9 +1,11 @@
 package com.example.rentalroom.contract;
 
 import com.example.rentalroom.common.BusinessException;
+import com.example.rentalroom.contract.dto.ContractMemberResponse;
 import com.example.rentalroom.contract.dto.ContractResponse;
 import com.example.rentalroom.contract.dto.CreateContractRequest;
 import com.example.rentalroom.contract.dto.EndContractRequest;
+import com.example.rentalroom.contract.dto.LivingTenantResponse;
 import com.example.rentalroom.contract.dto.OccupantResponse;
 import com.example.rentalroom.room.Room;
 import com.example.rentalroom.room.RoomService;
@@ -14,6 +16,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,14 +28,21 @@ public class ContractService {
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    /** Members in the order they moved in; new (unsaved) rows keep their insertion order. */
+    private static final Comparator<ContractMember> BY_MOVE_IN = Comparator
+            .comparing(ContractMember::getMoveInDate)
+            .thenComparing(ContractMember::getId, Comparator.nullsLast(Comparator.naturalOrder()));
+
     private final ContractRepository contractRepository;
+    private final ContractMemberRepository memberRepository;
     private final RoomService roomService;
     private final TenantService tenantService;
     private final Clock clock;
 
-    public ContractService(ContractRepository contractRepository, RoomService roomService,
-            TenantService tenantService, Clock clock) {
+    public ContractService(ContractRepository contractRepository, ContractMemberRepository memberRepository,
+            RoomService roomService, TenantService tenantService, Clock clock) {
         this.contractRepository = contractRepository;
+        this.memberRepository = memberRepository;
         this.roomService = roomService;
         this.tenantService = tenantService;
         this.clock = clock;
@@ -45,6 +55,14 @@ public class ContractService {
                 ? contractRepository.findAllByOrderByStartDateDescIdDesc()
                 : contractRepository.findAllByStatusOrderByStartDateDescIdDesc(statusOrNull);
         return contracts.stream().map(this::toResponse).toList();
+    }
+
+    /** Everyone currently living under an ACTIVE contract, with their room. */
+    @Transactional(readOnly = true)
+    public List<LivingTenantResponse> living() {
+        return memberRepository.findAllCurrentLiving().stream()
+                .map(m -> new LivingTenantResponse(m.getTenant().getId(), m.getContract().getRoom().getCode()))
+                .toList();
     }
 
     @Transactional
@@ -63,11 +81,14 @@ public class ContractService {
         if (request.expectedEndDate() != null && !request.expectedEndDate().isAfter(request.startDate())) {
             throw BusinessException.badRequest("Ngày hết hạn dự kiến phải sau ngày bắt đầu");
         }
-        List<Tenant> occupants = loadOccupants(tenant, request.occupantIds());
+        checkCanMoveIn(tenant, request.startDate());
+        List<Tenant> occupants = loadOccupants(tenant, request.occupantIds(), request.startDate());
         long monthlyRent = request.monthlyRent() != null ? request.monthlyRent() : room.getMonthlyRent();
         Contract contract = new Contract(room, tenant, request.startDate(), monthlyRent,
                 request.deposit(), request.startElectricity(), request.startWater(), request.expectedEndDate());
-        contract.addOccupants(occupants);
+        for (Tenant occupant : occupants) {
+            contract.addMember(occupant, MemberRole.OCCUPANT, request.startDate());
+        }
         return toResponse(contractRepository.save(contract));
     }
 
@@ -94,11 +115,8 @@ public class ContractService {
         return contractRepository.findOverlapping(roomId, period.atEndOfMonth(), period.atDay(1));
     }
 
-    /**
-     * Co-occupants: not the named tenant, each once, and not living under another ACTIVE contract
-     * (as tenant or occupant). The named tenant may still rent several rooms, as before.
-     */
-    private List<Tenant> loadOccupants(Tenant tenant, List<Long> occupantIds) {
+    /** Co-occupants: not the named tenant, each once, and each allowed to move in (see checkCanMoveIn). */
+    private List<Tenant> loadOccupants(Tenant tenant, List<Long> occupantIds, LocalDate moveIn) {
         if (occupantIds == null || occupantIds.isEmpty()) {
             return List.of();
         }
@@ -112,25 +130,52 @@ public class ContractService {
                 throw BusinessException.badRequest("Mỗi người ở cùng chỉ chọn một lần");
             }
             Tenant occupant = tenantService.getEntity(id);
-            List<Contract> living = contractRepository.findActiveLivingIn(id);
-            if (!living.isEmpty()) {
-                throw BusinessException.conflict(occupant.getFullName() + " đang ở phòng "
-                        + living.get(0).getRoom().getCode() + " (hợp đồng còn hiệu lực)");
-            }
+            checkCanMoveIn(occupant, moveIn);
             occupants.add(occupant);
         }
         return occupants;
     }
 
+    /**
+     * A person may move in only if they are not living under any ACTIVE contract (one person, one room)
+     * and the move-in date is not before the day they last moved out, so their stays never overlap.
+     */
+    private void checkCanMoveIn(Tenant person, LocalDate moveIn) {
+        List<ContractMember> living = memberRepository.findCurrentLivingIn(person.getId());
+        if (!living.isEmpty()) {
+            throw BusinessException.conflict(person.getFullName() + " đang ở phòng "
+                    + living.get(0).getContract().getRoom().getCode() + " (hợp đồng còn hiệu lực)");
+        }
+        memberRepository.findLatestMoveOut(person.getId()).ifPresent(latest -> {
+            if (moveIn.isBefore(latest.getMoveOutDate())) {
+                throw BusinessException.badRequest(person.getFullName() + " dọn khỏi phòng "
+                        + latest.getContract().getRoom().getCode() + " ngày "
+                        + latest.getMoveOutDate().format(DATE_FORMAT) + ", ngày vào phải từ ngày đó trở đi");
+            }
+        });
+    }
+
     private ContractResponse toResponse(Contract contract) {
         Room room = contract.getRoom();
         Tenant tenant = contract.getTenant();
+        List<OccupantResponse> occupants = contract.currentMembers().stream()
+                .filter(m -> m.getRole() == MemberRole.OCCUPANT)
+                .map(m -> new OccupantResponse(m.getTenant().getId(), m.getTenant().getFullName()))
+                .sorted(Comparator.comparing(OccupantResponse::fullName))
+                .toList();
+        List<ContractMemberResponse> members = contract.getMembers().stream()
+                .sorted(BY_MOVE_IN)
+                .map(m -> new ContractMemberResponse(m.getId(), m.getTenant().getId(), m.getTenant().getFullName(),
+                        m.getRole(), m.getMoveInDate(), m.getMoveOutDate()))
+                .toList();
+        Tenant refundedTo = contract.getDepositRefundedTo();
         return new ContractResponse(contract.getId(), room.getId(), room.getCode(), tenant.getId(),
                 tenant.getFullName(), contract.getStartDate(), contract.getEndDate(), contract.getMonthlyRent(),
                 contract.getDeposit(), contract.getStartElectricity(), contract.getStartWater(),
-                contract.getStatus(), contract.getExpectedEndDate(),
-                contract.getOccupants().stream()
-                        .map(o -> new OccupantResponse(o.getId(), o.getFullName()))
-                        .toList());
+                contract.getStatus(), contract.getExpectedEndDate(), occupants, members,
+                null, // undoableChange: filled in once member changes are logged
+                refundedTo == null ? null : refundedTo.getId(),
+                refundedTo == null ? null : refundedTo.getFullName(),
+                contract.getDepositRefundedDate());
     }
 }

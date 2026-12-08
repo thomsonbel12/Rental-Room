@@ -33,6 +33,11 @@ function contract(overrides: Partial<ContractResponse>): ContractResponse {
     status: 'ACTIVE',
     expectedEndDate: null,
     occupants: [],
+    members: [],
+    undoableChange: null,
+    depositRefundedToId: null,
+    depositRefundedToName: null,
+    depositRefundedDate: null,
     ...overrides,
   }
 }
