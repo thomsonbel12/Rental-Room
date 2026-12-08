@@ -1,6 +1,7 @@
 package com.example.rentalroom.vehicle;
 
 import com.example.rentalroom.billing.FeeItem;
+import com.example.rentalroom.vehicle.dto.CurrentVehicleResponse;
 import com.example.rentalroom.vehicle.dto.VehicleRequest;
 import com.example.rentalroom.vehicle.dto.VehicleResponse;
 import jakarta.validation.Valid;
@@ -38,6 +39,12 @@ public class VehicleController {
     @ResponseStatus(HttpStatus.CREATED)
     public VehicleResponse create(@PathVariable Long tenantId, @Valid @RequestBody VehicleRequest request) {
         return vehicleService.create(tenantId, request);
+    }
+
+    /** Vehicles of everyone living here now, with owner and room. */
+    @GetMapping("/api/vehicles/current")
+    public List<CurrentVehicleResponse> listCurrent() {
+        return vehicleService.listCurrent();
     }
 
     @PutMapping("/api/vehicles/{id}")

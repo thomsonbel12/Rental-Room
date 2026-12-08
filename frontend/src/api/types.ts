@@ -92,6 +92,33 @@ export interface LivingTenantResponse {
   roomCode: string
 }
 
+// Người đang ở (GET /api/residents): thành viên chưa dọn đi của hợp đồng ACTIVE, sắp theo mã phòng rồi tên
+export interface ResidentResponse {
+  tenantId: number
+  fullName: string
+  phone: string
+  roomId: number
+  roomCode: string
+  contractId: number
+  role: MemberRole
+  moveInDate: string // 'YYYY-MM-DD'
+  temporaryResidenceUntil: string | null // 'YYYY-MM-DD'
+  vehicleCount: number
+}
+
+// Xe của người đang ở (GET /api/vehicles/current), kể cả xe phí 0; sắp theo mã phòng, chủ xe, id
+export interface CurrentVehicleResponse {
+  id: number
+  type: VehicleType
+  plate: string | null
+  monthlyFee: number // VND
+  note: string | null
+  tenantId: number
+  ownerName: string
+  roomId: number
+  roomCode: string
+}
+
 export interface ContractResponse {
   id: number
   roomId: number

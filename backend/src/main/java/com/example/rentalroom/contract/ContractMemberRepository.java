@@ -47,12 +47,15 @@ public interface ContractMemberRepository extends JpaRepository<ContractMember, 
     List<ContractMember> findOverlappingInRoom(@Param("roomId") Long roomId,
             @Param("periodStart") LocalDate periodStart, @Param("periodEnd") LocalDate periodEnd);
 
-    /** Everyone currently living under an ACTIVE contract. */
+    /**
+     * Everyone currently living under an ACTIVE contract (no move-out date), with contract, room and person
+     * loaded in the same query. Sorted by room code, then name, then person id.
+     */
     @Query("""
-            select m from ContractMember m join fetch m.contract c join fetch c.room r
+            select m from ContractMember m join fetch m.contract c join fetch c.room r join fetch m.tenant t
             where m.moveOutDate is null
               and c.status = com.example.rentalroom.contract.ContractStatus.ACTIVE
-            order by r.code, m.id
+            order by r.code, t.fullName, t.id, m.id
             """)
     List<ContractMember> findAllCurrentLiving();
 }

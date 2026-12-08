@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.rentalroom.billing.FeeItem;
 import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.common.GlobalExceptionHandler;
+import com.example.rentalroom.vehicle.dto.CurrentVehicleResponse;
 import com.example.rentalroom.vehicle.dto.VehicleRequest;
 import com.example.rentalroom.vehicle.dto.VehicleResponse;
 import java.time.YearMonth;
@@ -65,6 +66,24 @@ class VehicleControllerTest {
         mockMvc.perform(get("/api/tenants/999/vehicles"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Không tìm thấy người thuê"));
+    }
+
+    @Test
+    void listsCurrentVehiclesWithOwnerAndRoom() throws Exception {
+        when(vehicleService.listCurrent()).thenReturn(List.of(new CurrentVehicleResponse(
+                5L, VehicleType.BICYCLE, null, 0, "Để trong nhà", 1L, "AN", 3L, "P101")));
+
+        mockMvc.perform(get("/api/vehicles/current"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(5))
+                .andExpect(jsonPath("$[0].type").value("BICYCLE"))
+                .andExpect(jsonPath("$[0].plate").doesNotExist())
+                .andExpect(jsonPath("$[0].monthlyFee").value(0))
+                .andExpect(jsonPath("$[0].note").value("Để trong nhà"))
+                .andExpect(jsonPath("$[0].tenantId").value(1))
+                .andExpect(jsonPath("$[0].ownerName").value("AN"))
+                .andExpect(jsonPath("$[0].roomId").value(3))
+                .andExpect(jsonPath("$[0].roomCode").value("P101"));
     }
 
     @Test

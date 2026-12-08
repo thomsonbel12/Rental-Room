@@ -86,6 +86,19 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
   - `GET /api/rooms/{roomId}/vehicle-fees?period=YYYY-MM` — `[{ name, amount }]`, đúng danh sách hoá đơn sẽ cộng
     (frontend dùng cho tạm tính). Phòng không có: 404.
 
+## Người đang ở và xe trong trọ (chỉ đọc)
+
+- "Đang ở" có **một** nguồn: `ContractMemberRepository.findAllCurrentLiving()` (dòng thành viên chưa có ngày dọn đi
+  của hợp đồng ACTIVE; fetch luôn hợp đồng, phòng, người; sắp theo mã phòng, tên, id người). Dùng chung cho
+  `/api/contracts/living`, `/api/residents` và `/api/vehicles/current`. Ngày dọn đi không thể ở tương lai, và ngày dọn
+  đi là ngày người đó có thể vào phòng khác, nên người dọn đi hôm nay **không** còn tính là đang ở (tránh đếm hai lần).
+- Package `resident` (phụ thuộc `contract` + `vehicle`, không ai phụ thuộc ngược lại):
+  `GET /api/residents` → `[{ tenantId, fullName, phone, roomId, roomCode, contractId, role (HOLDER|OCCUPANT),
+  moveInDate, temporaryResidenceUntil, vehicleCount }]`. Số xe đếm bằng một truy vấn gộp (`VehicleRepository.countByTenantIds`).
+- `GET /api/vehicles/current` (trong `VehicleService`) → `[{ id, type, plate, monthlyFee, note, tenantId, ownerName,
+  roomId, roomCode }]`, kể cả xe phí 0; sắp theo mã phòng, chủ xe (tên, id), id xe.
+- Cả hai: 2 truy vấn mỗi lời gọi (người đang ở, rồi xe / số xe theo danh sách id), không N+1.
+
 ## Test
 
 - Service đơn giản: unit test JUnit 5 + Mockito (vd `ContractServiceTest`, dựng service bằng `Clock.fixed`).

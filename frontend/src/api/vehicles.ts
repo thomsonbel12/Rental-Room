@@ -1,8 +1,13 @@
 import { apiFetch } from './client'
-import type { VehicleRequest, VehicleResponse } from './types'
+import type { CurrentVehicleResponse, VehicleRequest, VehicleResponse } from './types'
 
 export function listVehicles(tenantId: number) {
   return apiFetch<VehicleResponse[]>(`/api/tenants/${tenantId}/vehicles`)
+}
+
+// Xe của mọi người đang ở trong trọ (kể cả xe phí 0), kèm chủ xe và phòng
+export function listCurrentVehicles() {
+  return apiFetch<CurrentVehicleResponse[]>('/api/vehicles/current')
 }
 
 export function createVehicle(tenantId: number, req: VehicleRequest) {
