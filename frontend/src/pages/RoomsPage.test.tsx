@@ -117,6 +117,24 @@ describe('RoomsPage', () => {
     expect(codes()).toEqual(['P101', 'P103', 'P102'])
   })
 
+  it('shows whether each room is rented, vacant or still owes money', async () => {
+    mockApi({
+      'GET /api/rooms': () =>
+        jsonResponse([
+          { id: 1, code: 'P101', monthlyRent: 2500000, note: null, occupied: true, hasDebt: false },
+          { id: 2, code: 'P102', monthlyRent: 2500000, note: null, occupied: false, hasDebt: true },
+        ]),
+    })
+    render(<RoomsPage />)
+
+    const rented = (await screen.findByText('P101')).closest('tr') as HTMLElement
+    expect(within(rented).getByText('Đang thuê')).toBeInTheDocument()
+    expect(within(rented).queryByText('Còn nợ')).toBeNull()
+    const vacant = screen.getByText('P102').closest('tr') as HTMLElement
+    expect(within(vacant).getByText('Trống')).toBeInTheDocument()
+    expect(within(vacant).getByText('Còn nợ')).toBeInTheDocument()
+  })
+
   it('shows an empty state when there are no rooms', async () => {
     mockApi({ 'GET /api/rooms': () => jsonResponse([]) })
     render(<RoomsPage />)

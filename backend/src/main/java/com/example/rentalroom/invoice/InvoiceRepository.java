@@ -22,4 +22,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     List<Invoice> findAllByPeriodOrderByRoomCodeAsc(YearMonth period);
 
     List<Invoice> findAllByRoomIdOrderByPeriodDesc(Long roomId);
+
+    /** Phòng còn nợ: có hoá đơn chưa thu (của bất kỳ tháng nào). */
+    boolean existsByRoomIdAndStatus(Long roomId, InvoiceStatus status);
 }

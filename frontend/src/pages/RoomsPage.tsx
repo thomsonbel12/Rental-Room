@@ -68,6 +68,18 @@ function RentCell({ room }: { room: RoomResponse }) {
   return <>{formatVnd(room.monthlyRent)}</>
 }
 
+// Tình trạng luôn có chữ (không chỉ dựa vào màu)
+function StatusCell({ room }: { room: RoomResponse }) {
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      <span className={`badge ${room.occupied ? 'badge-success' : 'badge-muted'}`}>
+        {room.occupied ? 'Đang thuê' : 'Trống'}
+      </span>
+      {room.hasDebt && <span className="badge badge-warning">Còn nợ</span>}
+    </span>
+  )
+}
+
 function NoteCell({ room }: { room: RoomResponse }) {
   const { draft, setDraft } = useRoomRow()
   if (draft?.id === room.id) {
@@ -120,6 +132,11 @@ const columns = [
     sortFn: 'basic',
     meta: { className: 'num' },
     cell: ({ row }) => <RentCell room={row.original} />,
+  }),
+  column.display({
+    id: 'status',
+    header: 'Tình trạng',
+    cell: ({ row }) => <StatusCell room={row.original} />,
   }),
   column.accessor('note', {
     header: 'Ghi chú',

@@ -94,6 +94,21 @@ describe('RoomDetailPage', () => {
     expect(screen.getByText('Phòng đang trống. Tạo hợp đồng ở trang Hợp đồng.')).toBeInTheDocument()
   })
 
+  it('flags a room that still owes money', async () => {
+    mockRoomApi({ 'GET /api/rooms': () => jsonResponse([{ ...room, occupied: true, hasDebt: true }, otherRoom]) })
+    renderPage()
+
+    expect(await screen.findByText('Còn nợ')).toBeInTheDocument()
+  })
+
+  it('does not flag a room without debt', async () => {
+    mockRoomApi({ 'GET /api/rooms': () => jsonResponse([{ ...room, occupied: true, hasDebt: false }, otherRoom]) })
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Phòng P101' })
+    expect(screen.queryByText('Còn nợ')).not.toBeInTheDocument()
+  })
+
   it('hides the monthly steps when the room has no contract that month', async () => {
     mockRoomApi({ [`GET /api/readings?period=${NOV}`]: () => jsonResponse([readingRow({ roomId: 2 })]) })
     renderPage()

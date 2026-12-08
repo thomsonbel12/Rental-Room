@@ -30,7 +30,7 @@ class RoomControllerTest {
     @Test
     void createReturns201() throws Exception {
         when(roomService.create(any(RoomRequest.class)))
-                .thenReturn(new RoomResponse(1L, "P101", 2_000_000, null));
+                .thenReturn(new RoomResponse(1L, "P101", 2_000_000, null, false, false));
 
         mockMvc.perform(post("/api/rooms")
                         .contentType(MediaType.APPLICATION_JSON)

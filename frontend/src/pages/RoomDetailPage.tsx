@@ -404,7 +404,10 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
   return (
     <section>
       <div className="page-header">
-        <h1>{room ? `Phòng ${room.code}` : 'Chi tiết phòng'}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1>{room ? `Phòng ${room.code}` : 'Chi tiết phòng'}</h1>
+          {room?.hasDebt && <span className="badge badge-warning">Còn nợ</span>}
+        </div>
         <button type="button" className="btn btn-secondary no-print" onClick={onBack}>
           Quay lại
         </button>

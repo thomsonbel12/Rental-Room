@@ -13,7 +13,7 @@ import {
 } from './dashboard'
 
 function room(id: number, code: string, monthlyRent: number): RoomResponse {
-  return { id, code, monthlyRent, note: null }
+  return { id, code, monthlyRent, note: null, occupied: false, hasDebt: false }
 }
 
 function contract(overrides: Partial<ContractResponse>): ContractResponse {

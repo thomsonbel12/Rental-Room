@@ -1,6 +1,9 @@
 package com.example.rentalroom.room;
 
 import com.example.rentalroom.common.BusinessException;
+import com.example.rentalroom.contract.ContractRepository;
+import com.example.rentalroom.invoice.InvoiceRepository;
+import com.example.rentalroom.invoice.InvoiceStatus;
 import com.example.rentalroom.room.dto.RoomRequest;
 import com.example.rentalroom.room.dto.RoomResponse;
 import java.util.List;
@@ -12,9 +15,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class RoomService {
 
     private final RoomRepository roomRepository;
+    private final ContractRepository contractRepository;
+    private final InvoiceRepository invoiceRepository;
 
-    public RoomService(RoomRepository roomRepository) {
+    public RoomService(RoomRepository roomRepository, ContractRepository contractRepository,
+            InvoiceRepository invoiceRepository) {
         this.roomRepository = roomRepository;
+        this.contractRepository = contractRepository;
+        this.invoiceRepository = invoiceRepository;
     }
 
     @Transactional(readOnly = true)
@@ -63,6 +71,9 @@ public class RoomService {
     }
 
     private RoomResponse toResponse(Room room) {
-        return new RoomResponse(room.getId(), room.getCode(), room.getMonthlyRent(), room.getNote());
+        boolean occupied = room.getId() != null && contractRepository.existsByActiveRoomId(room.getId());
+        boolean hasDebt = room.getId() != null
+                && invoiceRepository.existsByRoomIdAndStatus(room.getId(), InvoiceStatus.UNPAID);
+        return new RoomResponse(room.getId(), room.getCode(), room.getMonthlyRent(), room.getNote(), occupied, hasDebt);
     }
 }

@@ -9,9 +9,9 @@ import { jsonResponse, mockApi } from './testUtils'
 const PERIODS = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']
 
 const rooms: RoomResponse[] = [
-  { id: 1, code: 'P101', monthlyRent: 2_000_000, note: null },
-  { id: 2, code: 'P102', monthlyRent: 2_500_000, note: null },
-  { id: 3, code: 'P103', monthlyRent: 3_000_000, note: null },
+  { id: 1, code: 'P101', monthlyRent: 2_000_000, note: null, occupied: false, hasDebt: false },
+  { id: 2, code: 'P102', monthlyRent: 2_500_000, note: null, occupied: false, hasDebt: false },
+  { id: 3, code: 'P103', monthlyRent: 3_000_000, note: null, occupied: false, hasDebt: false },
 ]
 
 function contract(id: number, roomId: number, overrides: Partial<ContractResponse> = {}): ContractResponse {

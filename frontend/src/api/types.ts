@@ -12,6 +12,8 @@ export interface RoomResponse {
   code: string
   monthlyRent: number
   note: string | null
+  occupied: boolean // đang có hợp đồng hiệu lực
+  hasDebt: boolean // còn hoá đơn chưa thu
 }
 
 export interface RoomRequest {
