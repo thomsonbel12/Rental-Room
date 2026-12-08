@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -47,6 +47,24 @@ describe('App room detail', () => {
 
     expect(await screen.findByRole('button', { name: 'P101' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Phòng P101' })).not.toBeInTheDocument()
+  })
+
+  it('goes back to the readings page with the same month and freshly loaded data', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Chỉ số điện nước' }))
+    fireEvent.change(await screen.findByLabelText('Tháng'), { target: { value: '2026-10' } })
+    await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
+    await screen.findByRole('heading', { name: 'Phòng P101' })
+    const fetchMock = vi.mocked(fetch)
+    const loadsOfOctober = () =>
+      fetchMock.mock.calls.filter(([url]) => url === '/api/readings?period=2026-10').length
+    const before = loadsOfOctober()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
+
+    // vẫn tháng 10 như lúc rời đi, và tải lại để thấy chỉ số / hoá đơn vừa làm ở trang phòng
+    expect(await screen.findByLabelText('Tháng')).toHaveValue('2026-10')
+    await waitFor(() => expect(loadsOfOctober()).toBe(before + 1))
   })
 
   it('leaves the room detail when choosing another page in the sidebar', async () => {

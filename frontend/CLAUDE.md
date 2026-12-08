@@ -54,5 +54,7 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - `src/pages/RoomDetailPage.tsx` là nơi nhập theo **một phòng** (chỉ số → tạm tính → lập hoá đơn → thu tiền,
   kèm lịch sử hoá đơn). Các trang theo tháng (Chỉ số, Hoá đơn) vẫn giữ để nhập hàng loạt.
 - Mở trang phòng: trang nhận prop `onOpenRoom` (`OpenRoom` trong `src/navigation.ts`) và hiện mã phòng bằng
-  `<RoomLink>`; `App` giữ state `roomDetail` và chỉ ẩn trang gọi, nên "Quay lại" giữ nguyên tháng đang chọn.
+  `<RoomLink>` (khi in, mã phòng vẫn hiện như chữ thường). `App` giữ state `roomDetail`; "Quay lại" dựng lại
+  trang gọi để tải dữ liệu mới, với đúng tháng đang xem (`initialPeriod` của trang Chỉ số / Hoá đơn).
+- "Lập hoá đơn" chỉ bật khi số trong ô khớp số đã lưu — hoá đơn luôn lập theo chỉ số đã lưu.
 - Tạm tính (`src/lib/estimate.ts`) chỉ để xem trước, phải cùng công thức với `BillingCalculator` ở backend.

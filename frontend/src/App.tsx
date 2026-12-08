@@ -14,8 +14,11 @@ import TenantsPage from './pages/TenantsPage'
 
 function App() {
   const [page, setPage] = useState<PageKey>('rooms')
-  // Trang Chi tiết phòng mở đè lên trang hiện tại; "Quay lại" về đúng trang đó (page không đổi)
+  // Trang Chi tiết phòng thay chỗ trang hiện tại; "Quay lại" về đúng trang đó (page không đổi).
+  // Trang gọi được dựng lại khi quay về để tải dữ liệu mới (vừa thu tiền, lưu chỉ số… ở trang phòng);
+  // callerPeriod giữ tháng nó đang xem để dựng lại đúng tháng đó.
   const [roomDetail, setRoomDetail] = useState<{ roomId: number; period?: Period } | null>(null)
+  const [callerPeriod, setCallerPeriod] = useState<Period | undefined>(undefined)
   // Ngăn kéo menu chỉ dùng dưới 1024px; từ 1024px sidebar luôn hiện (CSS lo phần đó)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -34,11 +37,13 @@ function App() {
   function navigate(key: PageKey) {
     setPage(key)
     setRoomDetail(null)
+    setCallerPeriod(undefined)
     setDrawerOpen(false)
   }
 
   function openRoom(roomId: number, period?: Period) {
     setRoomDetail({ roomId, period })
+    setCallerPeriod(period)
   }
 
   // Mở ngăn kéo: đưa focus vào trong; Escape: đóng và trả focus về nút ☰
@@ -115,7 +120,7 @@ function App() {
 
       <div className="lg:pl-72">
         <main className="mx-auto max-w-280 p-4 sm:p-6 lg:mx-0">
-          {roomDetail && (
+          {roomDetail ? (
             <RoomDetailPage
               key={roomDetail.roomId}
               roomId={roomDetail.roomId}
@@ -123,16 +128,16 @@ function App() {
               onBack={() => setRoomDetail(null)}
               onOpenSettings={() => navigate('settings')}
             />
+          ) : (
+            <>
+              {page === 'rooms' && <RoomsPage onOpenRoom={openRoom} />}
+              {page === 'tenants' && <TenantsPage />}
+              {page === 'contracts' && <ContractsPage onOpenRoom={openRoom} />}
+              {page === 'readings' && <ReadingsPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
+              {page === 'invoices' && <InvoicesPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
+              {page === 'settings' && <SettingsPage />}
+            </>
           )}
-          {/* Trang gọi chỉ bị ẩn (không bị gỡ) khi mở chi tiết phòng, nên "Quay lại" giữ nguyên tháng đang chọn */}
-          <div hidden={roomDetail !== null}>
-            {page === 'rooms' && <RoomsPage onOpenRoom={openRoom} />}
-            {page === 'tenants' && <TenantsPage />}
-            {page === 'contracts' && <ContractsPage onOpenRoom={openRoom} />}
-            {page === 'readings' && <ReadingsPage onOpenRoom={openRoom} />}
-            {page === 'invoices' && <InvoicesPage onOpenRoom={openRoom} />}
-            {page === 'settings' && <SettingsPage />}
-          </div>
         </main>
       </div>
     </>

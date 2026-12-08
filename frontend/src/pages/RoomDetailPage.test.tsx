@@ -208,6 +208,22 @@ describe('RoomDetailPage', () => {
     await waitFor(() => expect(historyCalls).toBe(2))
   })
 
+  it('disables "Lập hoá đơn" while the typed readings differ from the saved ones', async () => {
+    mockRoomApi({
+      [`GET /api/readings?period=${NOV}`]: () => jsonResponse([readingRow({ electricity: 150, water: 15 })]),
+    })
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Lập hoá đơn' })).toBeEnabled()
+
+    // sửa số sau khi đã lưu: hoá đơn sẽ lập theo số ĐÃ LƯU (150), nên phải lưu lại trước
+    const input = screen.getByLabelText('Chỉ số điện mới')
+    await userEvent.clear(input)
+    await userEvent.type(input, '155')
+
+    expect(screen.getByRole('button', { name: 'Lập hoá đơn' })).toBeDisabled()
+    expect(screen.getByText('Lưu chỉ số trước khi lập hoá đơn')).toBeInTheDocument()
+  })
+
   it('disables "Lập hoá đơn" until the readings of the month are saved', async () => {
     mockRoomApi()
     renderPage()

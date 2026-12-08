@@ -134,8 +134,9 @@ function ReadingTableRow({ row, period, onSaved, onOpenRoom }: ReadingTableRowPr
   )
 }
 
-function ReadingsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
-  const [period, setPeriod] = useState<Period>(previousPeriod())
+// initialPeriod: tháng mở sẵn (khi quay về từ trang Chi tiết phòng); bỏ trống = tháng trước
+function ReadingsPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; onOpenRoom?: OpenRoom }) {
+  const [period, setPeriod] = useState<Period>(initialPeriod ?? previousPeriod())
   const [rows, setRows] = useState<ReadingRow[] | null>(null)
   const [error, setError] = useState('')
   // Tháng đang mở; dùng để bỏ kết quả lưu của tháng đã đóng

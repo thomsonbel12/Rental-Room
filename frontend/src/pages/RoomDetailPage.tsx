@@ -92,7 +92,13 @@ function MonthSteps(props: MonthStepsProps) {
           rent,
         })
   const decreased = !incomplete && !invalidNumber && estimate === null
-  const readingSaved = row.electricity !== null && row.water !== null
+  // Hoá đơn được lập theo chỉ số ĐÃ LƯU; nếu ô đang có số khác (vừa sửa, chưa lưu) thì bắt lưu trước,
+  // để số trên hoá đơn đúng bằng số đang thấy trong phần tạm tính
+  const readingSaved =
+    row.electricity !== null &&
+    row.water !== null &&
+    electricity === String(row.electricity) &&
+    water === String(row.water)
 
   async function handleSave() {
     setSaving(true)
@@ -259,7 +265,7 @@ function MonthSteps(props: MonthStepsProps) {
         )}
         <p className="mt-3 text-sm text-ink-muted">
           Tạm tính, số tiền chính thức nằm trên hoá đơn.{' '}
-          <button type="button" className="link-button" onClick={props.onOpenSettings}>
+          <button type="button" className="link-button no-print" onClick={props.onOpenSettings}>
             Sửa phí ở Cài đặt
           </button>
         </p>

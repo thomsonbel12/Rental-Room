@@ -471,10 +471,19 @@
 }
 
 @media print {
+  /* Nút không in — trừ .link-button: mã phòng trong bảng là nút-link, phải in ra như chữ thường */
   .no-print,
   nav,
-  button {
+  button:not(.link-button) {
     display: none !important;
+  }
+
+  .link-button {
+    display: inline;
+    min-height: 0;
+    color: #000;
+    font-weight: inherit;
+    text-decoration: none;
   }
 
   body {

@@ -11,8 +11,9 @@ interface GenerateResult {
   skipped: SkippedRoom[]
 }
 
-function InvoicesPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
-  const [period, setPeriod] = useState<Period>(previousPeriod())
+// initialPeriod: tháng mở sẵn (khi quay về từ trang Chi tiết phòng); bỏ trống = tháng trước
+function InvoicesPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; onOpenRoom?: OpenRoom }) {
+  const [period, setPeriod] = useState<Period>(initialPeriod ?? previousPeriod())
   const [invoices, setInvoices] = useState<InvoiceSummary[] | null>(null)
   const [error, setError] = useState('')
   const [result, setResult] = useState<GenerateResult | null>(null)
