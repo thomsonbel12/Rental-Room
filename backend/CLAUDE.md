@@ -14,7 +14,7 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 ## Stack
 
 - Java 21, Spring Boot 4.2, Maven
-- Spring Web MVC, Spring Data JPA, Bean Validation, H2 (in-memory)
+- Spring Web MVC, Spring Data JPA, Bean Validation, Flyway, H2
 - Không dùng Lombok — dùng Java `record` cho DTO.
 
 ## Quy ước code
@@ -28,11 +28,27 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 - Lỗi nghiệp vụ ném exception riêng, xử lý tập trung ở một `@RestControllerAdvice`,
   trả JSON `{ "message": "<tiếng Việt>" }` để frontend hiển thị thẳng.
 
+## Database & cấu hình
+
+- Dev dùng H2 **file** ở `backend/data/` (git-ignored; xoá thư mục này để reset dữ liệu).
+  Test dùng H2 in-memory.
+- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V6`, hiện tại).
+  **Không sửa migration đã áp dụng** — thêm file `V<n+1>__mo_ta.sql` mới.
+- `spring.jackson.deserialization.accept-float-as-int=false`: JSON `3500.5` cho field số nguyên
+  bị từ chối (tiền phải là số nguyên đồng), không âm thầm cắt phần lẻ.
+- `src/test/resources/application.properties` **thay thế hoàn toàn** file chính trên classpath
+  của test, nên setting nào của file chính mà test cần thì phải lặp lại ở đó.
+- Ngày "hôm nay" lấy từ bean `java.time.Clock` (`common/ClockConfig`) để test cố định được ngày.
+
 ## Test
 
-- Service: unit test với JUnit 5 + Mockito.
+- Service đơn giản: unit test JUnit 5 + Mockito (vd `ContractServiceTest`, dựng service bằng `Clock.fixed`).
 - Controller: `@WebMvcTest` + `MockMvc`.
 - Repository: `@DataJpaTest`.
+- Service có hành vi phụ thuộc truy vấn thật (chỉ số, hoá đơn, cài đặt): `@SpringBootTest` + `@Transactional`
+  (tự rollback sau mỗi test).
+- Test commit thật, cố ý **không** `@Transactional` (vd `InvoiceGenerationCommitTest`): phải xoá mọi dòng
+  đã tạo trong `@AfterEach`, vì DB in-memory dùng chung giữa các test.
 - Tên test mô tả hành vi: `shouldRejectContractWhenRoomAlreadyRented()`.
 
 ## Bẫy đã gặp

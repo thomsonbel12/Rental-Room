@@ -476,6 +476,47 @@ Lý do bỏ qua (chuỗi chính xác): `"Không có hợp đồng trong tháng"`
 
 ---
 
+### Task 14: Giao diện đẹp, dùng tốt trên máy tính và điện thoại
+
+> Thêm sau khi duyệt plan (người dùng yêu cầu ngày 2026-12-07). **Làm ngay sau Task 11, trước Task 12**, để Task 12–13 dùng lại cùng bộ class thay vì phải làm đẹp lại.
+
+**Mục tiêu:** Giao diện gọn, dễ nhìn, nhất quán; dùng thoải mái trên điện thoại (màn hình 360–414px) lẫn máy tính.
+
+**Quyết định:** CSS thuần, **không thêm dependency** (không Tailwind, không thư viện UI) — dễ đọc, hợp project học tập.
+
+**Files:**
+- Modify: `src/index.css` (viết lại thành hệ thống style), `src/App.tsx` (khung trang), `src/pages/RoomsPage.tsx`, `src/pages/TenantsPage.tsx`, `src/pages/ContractsPage.tsx` (gắn class, `data-label`), `index.html` (kiểm tra thẻ `<meta name="viewport">`)
+- Test: bổ sung vào `src/pages/*.test.tsx`, `src/App.test.tsx`
+
+**Interfaces:**
+- Produces (Task 12–13 bắt buộc dùng lại, không tự đặt style riêng):
+  - Biến CSS trong `:root`: màu (`--color-primary`, `--color-danger`, `--color-warning`, `--color-success`, `--color-text`, `--color-muted`, `--color-border`, `--color-bg`, `--color-surface`), khoảng cách (`--space-1..--space-6`), bo góc `--radius`
+  - Khung: `.app-header` (tên app + điều hướng), `.app-main`; mục điều hướng đang chọn có `aria-current="page"`
+  - Khối: `.card` (nền trắng, viền, bo góc), `.page-header` (tiêu đề + nút chính)
+  - Form: `.form-grid` (1 cột trên điện thoại, nhiều cột trên máy tính), `.field` (label + input)
+  - Nút: `.btn`, `.btn-primary`, `.btn-secondary`, `.btn-danger`
+  - Thông báo: `.alert-error` (cho `role="alert"`), `.alert-warning`, `.alert-success`
+  - Trạng thái: `.badge`, `.badge-success`, `.badge-muted`
+  - Bảng: `.table-responsive` — trên máy tính là bảng; dưới 640px mỗi dòng thành một thẻ, mỗi ô hiện nhãn cột lấy từ thuộc tính `data-label` của `<td>`
+
+- [ ] **Step 1: Viết test**
+  - `App`: nút điều hướng của trang đang mở có `aria-current="page"`, các nút khác không có
+  - mỗi trang (Rooms, Tenants, Contracts): mọi `<td>` trong bảng có `data-label` trùng chữ của tiêu đề cột tương ứng
+  - lỗi API vẫn hiện trong `role="alert"` (test cũ giữ nguyên, phải vẫn pass)
+- [ ] **Step 2: Chạy** `npm test` → FAIL
+- [ ] **Step 3: Cài đặt**
+  - Điện thoại trước (mobile-first), một breakpoint chính `@media (min-width: 640px)`; điều hướng xuống dòng hoặc cuộn ngang được trên màn hình hẹp, không tràn trang
+  - Ô bấm và ô nhập cao tối thiểu 44px trên điện thoại; `input` cỡ chữ ≥ 16px (tránh iOS tự phóng to)
+  - Có `:focus-visible` rõ ràng; tương phản chữ/nền đạt WCAG AA
+  - Số tiền căn phải trên bảng máy tính
+- [ ] **Step 4: Chạy** `npm test && npm run build && npm run lint` → PASS
+- [ ] **Step 5: Kiểm tra mắt** — `npm run dev`, xem ở bề rộng 375px và 1280px (DevTools → chế độ thiết bị): không có thanh cuộn ngang ở cấp trang, bảng thành thẻ trên điện thoại
+- [ ] **Step 6: Commit** `style(frontend): responsive design system for all pages`
+
+**Tiêu chí hoàn thành:** ba trang hiện có trông nhất quán và dùng được bằng một tay trên điện thoại; Task 12–13 chỉ cần dùng lại các class trên.
+
+---
+
 ### Task 12: Màn hình nhập chỉ số điện nước
 
 **Mục tiêu:** Màn hình dùng nhiều nhất mỗi tháng: chọn tháng, thấy chỉ số cũ từng phòng, nhập chỉ số mới, xem tiêu thụ ngay.
