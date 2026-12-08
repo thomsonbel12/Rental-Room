@@ -815,3 +815,26 @@
     display: none;
   }
 }
+
+@layer components {
+  /* Ô nhập ngày + nút lịch; phần tử cha của .popover phải là relative */
+  .date-input {
+    @apply relative flex flex-wrap items-center gap-2;
+  }
+
+  .date-input > input {
+    @apply min-w-0 flex-1;
+  }
+
+  .date-input-button {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-lg border border-line bg-transparent p-2 text-ink;
+  }
+
+  .date-input-error {
+    @apply w-full text-sm font-normal text-red-600;
+  }
+
+  .popover {
+    @apply absolute top-full left-0 z-50 mt-1 rounded-xl border border-glass-border bg-glass-strong p-3 text-ink shadow-glass backdrop-blur-md;
+  }
+}
