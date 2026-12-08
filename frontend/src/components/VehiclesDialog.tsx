@@ -56,10 +56,29 @@ function toFields(vehicle: VehicleResponse): VehicleFields {
   }
 }
 
-// vd "xe máy 59X1-111.11" hoặc "xe đạp" (dùng trong câu xác nhận xoá)
+// vd "xe máy 59X1-111.11" hoặc "xe đạp"
 function vehicleLabel(vehicle: VehicleResponse): string {
   const label = TYPE_LABELS[vehicle.type].toLowerCase()
   return vehicle.plate ? `${label} ${vehicle.plate}` : label
+}
+
+// Tên riêng của từng xe trong danh sách (tên dòng, nút xoá, câu xác nhận xoá). Hai xe trùng tên
+// (vd hai xe đạp không biển số) thì thêm số thứ tự theo vị trí: "xe đạp 1", "xe đạp 2".
+function vehicleNames(vehicles: VehicleResponse[]): Map<number, string> {
+  const labels = vehicles.map(vehicleLabel)
+  const seen = new Map<string, number>()
+  const names = new Map<number, string>()
+  vehicles.forEach((vehicle, i) => {
+    const label = labels[i]
+    if (labels.filter((l) => l === label).length === 1) {
+      names.set(vehicle.id, label)
+      return
+    }
+    const n = (seen.get(label) ?? 0) + 1
+    seen.set(label, n)
+    names.set(vehicle.id, `${label} ${n}`)
+  })
+  return names
 }
 
 export default function VehiclesDialog({
@@ -127,8 +146,8 @@ export default function VehiclesDialog({
     }
   }
 
-  async function handleDelete(vehicle: VehicleResponse) {
-    if (!window.confirm(`Xoá ${vehicleLabel(vehicle)}?`) || vehicles === null) return
+  async function handleDelete(vehicle: VehicleResponse, name: string) {
+    if (!window.confirm(`Xoá ${name}?`) || vehicles === null) return
     setBusy(true)
     try {
       await deleteVehicle(vehicle.id)
@@ -155,6 +174,7 @@ export default function VehiclesDialog({
   }
 
   const editing = fields.id !== null
+  const names = vehicleNames(vehicles ?? [])
 
   return (
     <Modal title={`Xe của ${tenant.fullName}`} onClose={onClose} wide>
@@ -183,6 +203,7 @@ export default function VehiclesDialog({
             <tbody>
               {vehicles.map((vehicle) => {
                 const selected = fields.id === vehicle.id
+                const name = names.get(vehicle.id) ?? vehicleLabel(vehicle)
                 return (
                   // Bấm dòng (hoặc Enter / Space) nạp xe vào form sửa bên dưới; dòng đang sửa được tô nền
                   <tr
@@ -190,7 +211,7 @@ export default function VehiclesDialog({
                     aria-current={selected ? 'true' : undefined}
                     {...clickableRow<HTMLTableRowElement>(
                       () => startEdit(vehicle),
-                      `Sửa ${vehicleLabel(vehicle)}`,
+                      `Sửa ${name}`,
                       selected ? 'row-selected' : '',
                     )}
                   >
@@ -208,10 +229,10 @@ export default function VehiclesDialog({
                     </td>
                     <td data-label="" className="actions">
                       <IconButton
-                        label={`Xoá ${vehicleLabel(vehicle)}`}
+                        label={`Xoá ${name}`}
                         danger
                         disabled={busy}
-                        onClick={() => void handleDelete(vehicle)}
+                        onClick={() => void handleDelete(vehicle, name)}
                       >
                         <Trash2 size={18} aria-hidden="true" />
                       </IconButton>

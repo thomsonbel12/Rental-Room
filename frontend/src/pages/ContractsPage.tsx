@@ -60,7 +60,10 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [living, setLiving] = useState<LivingTenantResponse[]>([])
   const [error, setError] = useState('')
   const [statusFilter, setStatusFilter] = useState<ContractStatus | ''>('')
-  const [endDates, setEndDates] = useState<Record<number, string>>({})
+  // Hộp thoại "Kết thúc hợp đồng": hợp đồng đang kết thúc (null = hộp đang đóng), ngày kết thúc, lỗi API
+  const [endingContract, setEndingContract] = useState<ContractResponse | null>(null)
+  const [endDate, setEndDate] = useState('')
+  const [endError, setEndError] = useState('')
 
   const [roomId, setRoomId] = useState('')
   const [tenantId, setTenantId] = useState('')
@@ -162,11 +165,24 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     }
   }
 
-  async function handleEnd(contract: ContractResponse) {
-    const endDate = endDates[contract.id] ?? today()
-    if (!window.confirm(`Kết thúc hợp đồng phòng ${contract.roomCode} ngày ${formatDate(endDate)}?`)) return
+  function openEnd(contract: ContractResponse) {
+    setEndingContract(contract)
+    setEndDate(today())
+    setEndError('')
+  }
+
+  // Hộp thoại chính là bước xác nhận. Lỗi khi kết thúc: hiện trong hộp (vẫn mở). Xong thì đóng hộp; lỗi tải lại hiện ở trang.
+  async function handleEnd(event: FormEvent) {
+    event.preventDefault()
+    if (!endingContract || !endDate) return
     try {
-      await endContract(contract.id, endDate)
+      await endContract(endingContract.id, endDate)
+    } catch (e) {
+      setEndError((e as Error).message)
+      return
+    }
+    setEndingContract(null)
+    try {
       await reload()
       setError('')
     } catch (e) {
@@ -336,6 +352,36 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         </Modal>
       )}
 
+      {endingContract && (
+        <Modal title={`Kết thúc hợp đồng — phòng ${endingContract.roomCode}`} onClose={() => setEndingContract(null)}>
+          <form className="flex flex-col gap-4" onSubmit={handleEnd}>
+            {endError && (
+              <p role="alert" className="alert-error mb-0">
+                {endError}
+              </p>
+            )}
+            <p className="mb-0">
+              Người thuê: <strong>{endingContract.tenantName}</strong>, bắt đầu {formatDate(endingContract.startDate)}.
+            </p>
+            <label className="field">
+              Ngày kết thúc
+              <DateInput
+                value={endDate}
+                onChange={setEndDate}
+                min={endingContract.startDate}
+                max={today()}
+                required
+              />
+            </label>
+            <div className="form-actions modal-actions">
+              <button type="submit" className="btn btn-primary" disabled={!endDate}>
+                Kết thúc hợp đồng
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
       {refundContract && (
         <Modal title={`Trả cọc — phòng ${refundContract.roomCode}`} onClose={() => setRefundContract(null)}>
           <form className="flex flex-col gap-4" onSubmit={handleRefund}>
@@ -395,22 +441,17 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         <p className="empty-state">Chưa có hợp đồng nào.</p>
       ) : (
         <div className="table-wrap">
-          <table className="table-responsive">
+          <table className="table-responsive contracts-table">
             <thead>
               <tr>
                 <th>Phòng</th>
                 <th>Người thuê</th>
                 <th>Người ở cùng</th>
-                <th>Ngày bắt đầu</th>
-                <th>Hết hạn dự kiến</th>
-                <th>Ngày kết thúc</th>
+                <th>Trạng thái</th>
                 <th className="num">Tiền phòng</th>
                 <th className="num">Tiền cọc</th>
-                <th className="num">Điện ban đầu</th>
-                <th className="num">Nước ban đầu</th>
-                <th>Trạng thái</th>
+                <th className="num">Điện / nước ban đầu</th>
                 <th>Cọc</th>
-                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -419,31 +460,49 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                   <td data-label="Phòng">
                     <RoomLink code={contract.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(contract.roomId))} />
                   </td>
-                  <td data-label="Người thuê">{contract.tenantName}</td>
-                  <td data-label="Người ở cùng">{contract.occupants.map((o) => o.fullName).join(', ')}</td>
-                  <td data-label="Ngày bắt đầu" className="nowrap">{formatDate(contract.startDate)}</td>
-                  <td data-label="Hết hạn dự kiến" className="nowrap">
-                    {contract.expectedEndDate ? formatDate(contract.expectedEndDate) : ''}
+                  <td data-label="Người thuê" className="nowrap">
+                    {contract.tenantName}
                   </td>
-                  <td data-label="Ngày kết thúc" className="nowrap">{contract.endDate ? formatDate(contract.endDate) : ''}</td>
+                  <td data-label="Người ở cùng">{contract.occupants.map((o) => o.fullName).join(', ')}</td>
+                  <td data-label="Trạng thái">
+                    {/* Trạng thái + nút Kết thúc, dưới là thời hạn — gộp một ô để bảng vừa màn hình laptop */}
+                    <div className="contract-term">
+                      <span className="flex items-center gap-2">
+                        <span
+                          className={`badge ${contract.status === 'ACTIVE' ? 'badge-success' : 'badge-muted'}`}
+                        >
+                          {statusLabels[contract.status]}
+                        </span>
+                        {contract.status === 'ACTIVE' && (
+                          <IconButton label={`Kết thúc hợp đồng ${contract.roomCode}`} onClick={() => openEnd(contract)}>
+                            <FileX2 size={18} aria-hidden="true" />
+                          </IconButton>
+                        )}
+                      </span>
+                      <span>
+                        Từ <time dateTime={contract.startDate}>{formatDate(contract.startDate)}</time>
+                      </span>
+                      {contract.endDate ? (
+                        <span>
+                          Kết thúc <time dateTime={contract.endDate}>{formatDate(contract.endDate)}</time>
+                        </span>
+                      ) : (
+                        contract.expectedEndDate && (
+                          <span>
+                            Dự kiến hết <time dateTime={contract.expectedEndDate}>{formatDate(contract.expectedEndDate)}</time>
+                          </span>
+                        )
+                      )}
+                    </div>
+                  </td>
                   <td data-label="Tiền phòng" className="num">
                     {formatVnd(contract.monthlyRent)}
                   </td>
                   <td data-label="Tiền cọc" className="num">
                     {formatVnd(contract.deposit)}
                   </td>
-                  <td data-label="Điện ban đầu" className="num">
-                    {contract.startElectricity}
-                  </td>
-                  <td data-label="Nước ban đầu" className="num">
-                    {contract.startWater}
-                  </td>
-                  <td data-label="Trạng thái">
-                    <span
-                      className={`badge ${contract.status === 'ACTIVE' ? 'badge-success' : 'badge-muted'}`}
-                    >
-                      {statusLabels[contract.status]}
-                    </span>
+                  <td data-label="Điện / nước ban đầu" className="num">
+                    {`${contract.startElectricity} / ${contract.startWater}`}
                   </td>
                   <td data-label="Cọc">
                     {contract.status === 'ENDED' &&
@@ -462,31 +521,13 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                           </IconButton>
                         </div>
                       ) : (
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-nowrap items-center gap-2">
                           <span className="badge badge-muted">Chưa trả cọc</span>
                           <IconButton label={`Trả cọc hợp đồng ${contract.roomCode}`} onClick={() => openRefund(contract)}>
                             <HandCoins size={18} aria-hidden="true" />
                           </IconButton>
                         </div>
                       ))}
-                  </td>
-                  <td data-label="" className="actions">
-                    {contract.status === 'ACTIVE' && (
-                      // Ô ngày + nút icon luôn cùng một dòng (nút icon nhỏ nên vừa cả điện thoại)
-                      <div className="flex items-center gap-2">
-                        <div className="min-w-0 flex-1 sm:w-auto sm:flex-none">
-                          <DateInput
-                            aria-label={`Ngày kết thúc hợp đồng ${contract.roomCode}`}
-                            max={today()}
-                            value={endDates[contract.id] ?? today()}
-                            onChange={(iso) => setEndDates({ ...endDates, [contract.id]: iso })}
-                          />
-                        </div>
-                        <IconButton label={`Kết thúc hợp đồng ${contract.roomCode}`} onClick={() => handleEnd(contract)}>
-                          <FileX2 size={18} aria-hidden="true" />
-                        </IconButton>
-                      </div>
-                    )}
                   </td>
                 </tr>
               ))}

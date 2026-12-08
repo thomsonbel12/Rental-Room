@@ -54,7 +54,9 @@ function AmenityCatalogCard() {
   async function saveRename(current: { id: number; name: string }) {
     const renamed = await renameAmenity(current.id, { name: current.name.trim() })
     setAmenities((list) => list?.map((a) => (a.id === current.id ? renamed : a)) ?? null)
-    setEditing(null)
+    setError('')
+    // chỉ đóng nếu khung vẫn đang mở đúng món này
+    setEditing((open) => (open?.id === current.id ? null : open))
   }
 
   function handleDelete(amenity: AmenityResponse) {

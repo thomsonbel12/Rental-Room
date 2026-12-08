@@ -137,11 +137,18 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     setDraft({ id: room.id, code: room.code, monthlyRent: String(room.monthlyRent), note: room.note ?? '' })
   }
 
-  // Lỗi API do EditDrawer bắt và hiện trong khung
+  // Lỗi khi lưu: EditDrawer bắt và hiện trong khung (khung vẫn mở).
+  // Lưu xong: tải lại bảng (lỗi tải lại hiện ở trang, không phải trong khung — vì đã lưu được) rồi đóng khung.
   async function saveDraft(current: RoomDraft) {
     await updateRoom(current.id, toRequest(current.code, current.monthlyRent, current.note))
-    await reload()
-    setDraft(null)
+    try {
+      await reload()
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+    // chỉ đóng nếu khung vẫn đang mở đúng phòng này
+    setDraft((open) => (open?.id === current.id ? null : open))
   }
 
   async function handleDelete(room: RoomResponse) {

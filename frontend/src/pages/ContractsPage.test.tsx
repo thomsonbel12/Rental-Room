@@ -241,7 +241,7 @@ describe('ContractsPage', () => {
     )
   })
 
-  it('shows the expected end date column', async () => {
+  it('shows the expected end date under the status of an active contract', async () => {
     mockApi({
       'GET /api/contracts': () => jsonResponse([{ ...activeContract, expectedEndDate: '2027-11-30' }]),
       'GET /api/rooms': () => jsonResponse(rooms),
@@ -250,8 +250,9 @@ describe('ContractsPage', () => {
     })
     render(<ContractsPage />)
 
-    expect(await screen.findByRole('columnheader', { name: 'Hết hạn dự kiến' })).toBeInTheDocument()
-    expect(screen.getByText('30/11/2027')).toBeInTheDocument()
+    const date = await screen.findByText('30/11/2027')
+    expect(date.parentElement).toHaveTextContent('Dự kiến hết 30/11/2027')
+    expect(date.closest('td')).toHaveAttribute('data-label', 'Trạng thái')
   })
 
   it('has start electricity/water inputs and prefills rent from the chosen room', async () => {
@@ -300,8 +301,7 @@ describe('ContractsPage', () => {
     )
   })
 
-  it('calls the end endpoint with the chosen date', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+  it('ends a contract from the Kết thúc dialog with the chosen date', async () => {
     const endedContract = { ...activeContract, endDate: '2026-12-05', status: 'ENDED' }
     let ended = false
     const fetchMock = mockApi({
@@ -315,11 +315,13 @@ describe('ContractsPage', () => {
       },
     })
     render(<ContractsPage />)
-    const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
+    const button = await screen.findByRole('button', { name: 'Kết thúc hợp đồng P101' })
+    expect(button).toHaveAttribute('title', 'Kết thúc hợp đồng P101')
 
-    await typeDate(userEvent, dateInput, '2026-12-05')
-    expect(screen.getByRole('button', { name: 'Kết thúc hợp đồng P101' })).toHaveAttribute('title', 'Kết thúc hợp đồng P101')
-    await userEvent.click(screen.getByRole('button', { name: 'Kết thúc hợp đồng P101' }))
+    await userEvent.click(button)
+    const dialog = screen.getByRole('dialog', { name: 'Kết thúc hợp đồng — phòng P101' })
+    await typeDate(userEvent, within(dialog).getByLabelText('Ngày kết thúc'), '2026-12-05')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Kết thúc hợp đồng' }))
 
     await waitFor(() =>
       expect(sentBody(fetchMock, 'POST', '/api/contracts/5/end')).toEqual({
@@ -327,10 +329,10 @@ describe('ContractsPage', () => {
       }),
     )
     expect(await screen.findByText('Đã kết thúc', { selector: '.badge-muted' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('asks for confirmation before ending and sends nothing when cancelled', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  it('sends nothing when the Kết thúc dialog is closed', async () => {
     const fetchMock = mockApi({
       'GET /api/contracts': () => jsonResponse([activeContract]),
       'GET /api/rooms': () => jsonResponse(rooms),
@@ -338,13 +340,29 @@ describe('ContractsPage', () => {
       'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
-    const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
-    await typeDate(userEvent, dateInput, '2026-12-05')
+    await userEvent.click(await screen.findByRole('button', { name: 'Kết thúc hợp đồng P101' }))
 
-    await userEvent.click(screen.getByRole('button', { name: 'Kết thúc hợp đồng P101' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Đóng' }))
 
-    expect(confirmSpy).toHaveBeenCalledWith('Kết thúc hợp đồng phòng P101 ngày 05/12/2026?')
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+  })
+
+  it('shows the API error inside the Kết thúc dialog', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([activeContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+      'POST /api/contracts/5/end': () => jsonResponse({ message: 'Ngày kết thúc phải sau ngày bắt đầu' }, 400),
+    })
+    render(<ContractsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Kết thúc hợp đồng P101' }))
+    const dialog = screen.getByRole('dialog', { name: 'Kết thúc hợp đồng — phòng P101' })
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Kết thúc hợp đồng' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Ngày kết thúc phải sau ngày bắt đầu')
   })
 
   it('limits the end date to today and shows contract dates as dd/MM/yyyy', async () => {
@@ -356,12 +374,15 @@ describe('ContractsPage', () => {
       'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
-    const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
+    await userEvent.click(await screen.findByRole('button', { name: 'Kết thúc hợp đồng P101' }))
+    const dialog = screen.getByRole('dialog', { name: 'Kết thúc hợp đồng — phòng P101' })
 
     // ngày kết thúc trong tương lai bị chặn (max = hôm nay)
-    await typeDate(userEvent, dateInput, '2999-01-01')
+    await typeDate(userEvent, within(dialog).getByLabelText('Ngày kết thúc'), '2999-01-01')
     await userEvent.tab()
-    expect(screen.getByText(/Ngày không được sau/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Ngày không được sau/)).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Kết thúc hợp đồng' })).toBeDisabled()
+    await userEvent.keyboard('{Escape}')
     expect(screen.getAllByText('01/01/2026')).toHaveLength(2)
     expect(screen.getByText('31/03/2026')).toBeInTheDocument()
   })
@@ -564,7 +585,7 @@ describe('ContractsPage date inputs', () => {
       'GET /api/contracts/living': () => jsonResponse([]),
     })
     const { container } = render(<ContractsPage />)
-    await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
+    await screen.findByRole('button', { name: 'Kết thúc hợp đồng P101' })
     expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
 
     const startInput = screen.getAllByPlaceholderText('dd/mm/yyyy')[0]

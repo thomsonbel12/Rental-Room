@@ -850,6 +850,21 @@
     white-space: normal;
   }
 
+  /* Bảng Hợp đồng (13 cột): ô gọn, chữ 14px, tiêu đề được xuống dòng — vừa laptop 1366px không cuộn ngang.
+     Tên người thuê không xuống dòng (td.nowrap); danh sách người ở cùng thì được xuống dòng. */
+  .table-responsive.contracts-table {
+    font-size: 0.875rem;
+  }
+
+  .table-responsive.contracts-table th,
+  .table-responsive.contracts-table td {
+    padding-inline: 0.5rem;
+  }
+
+  .table-responsive.contracts-table th {
+    white-space: normal;
+  }
+
   .table-responsive td input.reading-input {
     width: 7.5rem;
   }
@@ -892,8 +907,11 @@
   cursor: pointer;
 }
 
-.row-clickable:hover {
-  background-image: linear-gradient(var(--row-hover), var(--row-hover));
+/* Chỉ thiết bị có chuột: trên màn hình cảm ứng, :hover "dính" lại sau khi chạm */
+@media (hover: hover) {
+  .row-clickable:hover {
+    background-image: linear-gradient(var(--row-hover), var(--row-hover));
+  }
 }
 
 .row-selected,
@@ -906,9 +924,8 @@
   outline-offset: -3px;
 }
 
-/* Hàng danh mục nội thất: chừa lề hai bên để nền khi rê chuột không dính sát chữ */
+/* Hàng danh mục nội thất: đệm bên trong để nền khi rê chuột không dính sát chữ; vạch ngăn (divide-y) vẫn thẳng mép thẻ */
 .amenity-list > li.row-clickable {
-  margin-inline: -0.5rem;
   padding-inline: 0.5rem;
   border-radius: 0.5rem;
 }
@@ -1159,6 +1176,11 @@
   .drawer-footer {
     @apply border-t border-line px-4 pt-3 sm:px-5;
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  /* Ô "Trạng thái" của bảng Hợp đồng: nhãn trạng thái (+ nút Kết thúc), dưới là ngày bắt đầu / kết thúc (hoặc dự kiến hết) */
+  .contract-term {
+    @apply flex flex-col items-end gap-1 whitespace-nowrap sm:items-start;
   }
 
   .tenant-picker {

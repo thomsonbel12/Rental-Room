@@ -156,6 +156,20 @@ describe('VehiclesDialog', () => {
     expect(screen.getByRole('form', { name: 'Thêm xe' })).toBeInTheDocument()
   })
 
+  it('gives plate-less vehicles of the same type distinct names by position', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    mockApi({
+      'GET /api/tenants/4/vehicles': () => jsonResponse([bicycle, motorbike, { ...bicycle, id: 12, note: 'Xe con' }]),
+    })
+    renderDialog()
+
+    expect(await screen.findByRole('row', { name: 'Sửa xe đạp 1' })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: 'Sửa xe đạp 2' })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: 'Sửa xe máy 59X1-111.11' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Xoá xe đạp 2' }))
+    expect(confirm).toHaveBeenCalledWith('Xoá xe đạp 2?')
+  })
+
   it('rejects empty fee', async () => {
     mockApi({ 'GET /api/tenants/4/vehicles': () => jsonResponse([motorbike]) })
     renderDialog()

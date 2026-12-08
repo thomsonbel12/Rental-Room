@@ -5,7 +5,8 @@
 - Dev server: `npm run dev` → http://localhost:5173 (backend phải đang chạy ở 8080)
 - Kiểm tra kiểu + build: `npm run build`
 - Lint: `npm run lint` (dùng **oxlint**, không phải ESLint)
-- Test: `npm test` (Vitest + Testing Library; `fetch` được mock bằng `vi.stubGlobal`, xem `src/pages/testUtils.ts`)
+- Test: `npm test` (Vitest + Testing Library; `fetch` được mock bằng `vi.stubGlobal`, xem `src/pages/testUtils.ts`;
+  `src/test/setup.ts` tự `vi.restoreAllMocks()` sau mỗi test nên spy `window.confirm` / `Date.now` không lọt sang test sau)
 
 Chạy `npm test`, `npm run build` và `npm run lint` pass trước khi báo "xong".
 
@@ -73,7 +74,10 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Khung sửa: `<EditDrawer title onClose onSave saveDisabled?>` (`src/components/EditDrawer.tsx`) — trượt từ phải, rộng 26rem
   (dưới 640px phủ toàn màn hình), nền `--surface` + `shadow-pop`, không trượt khi `prefers-reduced-motion`. Bên trong là các `.field`
   giống form Thêm của trang; cuối khung có Lưu / Huỷ. `onSave` gọi API, tải lại bảng rồi đóng khung; nếu nó ném lỗi thì `message`
-  hiện trong khung (`role="alert"`). Hành vi bàn phím dùng chung với `Modal` qua `useDialogFocus` (focus ô đầu, bẫy Tab, Escape đóng,
+  hiện trong khung (`role="alert"`). Lưu xong mà tải lại bảng lỗi thì vẫn đóng khung, lỗi hiện ở trang; chỉ đóng nếu khung còn mở
+  đúng dòng vừa lưu (`setDraft(open => open?.id === id ? null : open)`). Đang lưu thì không đóng được (Huỷ / Đóng khoá, Escape và nền mờ
+  bỏ qua). Bấm nền mờ chỉ đóng khi nhấn và thả đều trên nền, và không trong 300ms đầu (lần bấm thứ hai của double-click);
+  `clickableRow` cũng bỏ qua `event.detail > 1` và phím giữ (`event.repeat`). Hành vi bàn phím dùng chung với `Modal` qua `useDialogFocus` (focus ô đầu, bẫy Tab, Escape đóng,
   focus trả về dòng đã mở); lịch / chọn tháng mở trong khung được vẽ vào chính khung.
 - Bảng thường: `<div className="table-wrap">` bọc `<table className="table-responsive">` (khung viền + cuộn ngang ở div, bảng luôn rộng 100%), **mỗi `<td>` có `data-label`** trùng chữ tiêu đề cột (điện thoại hiện bảng dạng thẻ nhờ nó); số tiền/chỉ số thêm `.num`.
 - Link dạng nút: `.link-button` (mã phòng, "Sửa phí ở Cài đặt"); các bước có thứ tự: `<ol className="steps">`.
@@ -108,6 +112,9 @@ Trang mới phải dùng lại các class của design system, không tự viế
   Chỉ gợi ý người chưa ở theo hợp đồng còn hiệu lực nào (`GET /api/contracts/living`); backend là chốt chặn thật
   (409 nếu người đó đang ở phòng khác).
 - Nút Kết thúc / Trả cọc / Bỏ đánh dấu ở trang Hợp đồng là `IconButton` (label kèm mã phòng, vd `Kết thúc hợp đồng P101`).
+  Kết thúc mở hộp thoại "Kết thúc hợp đồng — phòng X" chọn ngày (mặc định hôm nay, trong [ngày bắt đầu, hôm nay]); hộp thoại là bước xác nhận.
+- Bảng Hợp đồng (`.contracts-table`) phải vừa 1366px không cuộn ngang: chữ 14px, ô gọn, ô "Trạng thái" gộp nhãn trạng thái + nút
+  Kết thúc + ngày (Từ / Kết thúc / Dự kiến hết, class `.contract-term`), cột "Điện / nước ban đầu" hiện `100 / 20`.
 - Trả cọc: trên trang Hợp đồng, cột "Cọc" của hợp đồng **đã kết thúc** hiện `Chưa trả cọc` + nút "Trả cọc"
   (hộp thoại chọn một người từng ở — mặc định người đứng tên cuối cùng — và ngày trả) hoặc `Đã trả cọc` + tên, ngày
   + "Bỏ đánh dấu" (`ContractResponse.depositRefundedToName` / `depositRefundedDate`, API `POST|DELETE /api/contracts/{id}/deposit-refund`).

@@ -151,6 +151,58 @@ describe('RoomsPage', () => {
     expect(screen.getByRole('dialog', { name: 'Sửa phòng P101' })).toBeInTheDocument()
   })
 
+  it('closes the drawer and shows the reload error on the page when the save worked but reloading failed', async () => {
+    let saved = false
+    mockApi({
+      'GET /api/rooms': () => (saved ? jsonResponse({ message: 'Không tải được danh sách phòng' }, 500) : jsonResponse([p101])),
+      'PUT /api/rooms/1': () => {
+        saved = true
+        return jsonResponse(p101)
+      },
+    })
+    render(<RoomsPage />)
+    await userEvent.click(await screen.findByRole('row', { name: 'Sửa phòng P101' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lưu' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('alert')).toHaveTextContent('Không tải được danh sách phòng')
+  })
+
+  it('clears an earlier page error after a successful edit', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    mockApi({
+      'GET /api/rooms': () => jsonResponse([p101]),
+      'DELETE /api/rooms/1': () => jsonResponse({ message: 'Phòng đang có hợp đồng, không thể xoá' }, 409),
+      'PUT /api/rooms/1': () => jsonResponse(p101),
+    })
+    render(<RoomsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Xoá phòng P101' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Phòng đang có hợp đồng')
+
+    await userEvent.click(screen.getByRole('row', { name: 'Sửa phòng P101' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lưu' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('keeps the drawer open while saving: Escape does nothing until the PUT finishes', async () => {
+    let finish: (r: Response) => void = () => {}
+    mockApi({
+      'GET /api/rooms': () => jsonResponse([p101]),
+      'PUT /api/rooms/1': () => new Promise<Response>((resolve) => (finish = resolve)),
+    })
+    render(<RoomsPage />)
+    await userEvent.click(await screen.findByRole('row', { name: 'Sửa phòng P101' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lưu' }))
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'Sửa phòng P101' })).toBeInTheDocument()
+
+    finish(jsonResponse(p101))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('closes the drawer with Escape without saving and returns focus to the row', async () => {
     const fetchMock = mockApi({ 'GET /api/rooms': () => jsonResponse([p101]) })
     render(<RoomsPage />)
