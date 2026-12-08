@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Trash2 } from 'lucide-react'
 import { createExpense, deleteExpense, listExpenses } from '../api/expenses'
 import type { ExpenseCategory, ExpenseResponse, Period } from '../api/types'
+import IconButton from '../components/IconButton'
 import MoneyInput from '../components/MoneyInput'
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS } from '../lib/expenses'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, todayIso } from '../lib/format'
@@ -156,14 +158,9 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
                     {formatVnd(expense.amount)}
                   </td>
                   <td data-label="" className="actions">
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      aria-label={`Xoá ${expense.description}`}
-                      onClick={() => void handleDelete(expense)}
-                    >
-                      Xoá
-                    </button>
+                    <IconButton label={`Xoá ${expense.description}`} danger onClick={() => void handleDelete(expense)}>
+                      <Trash2 size={18} aria-hidden="true" />
+                    </IconButton>
                   </td>
                 </tr>
               ))}

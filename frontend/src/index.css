@@ -33,6 +33,8 @@
     inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(22 48 42 / 0.05), 0 12px 32px -12px rgb(22 48 42 / 0.18);
   --shadow-popover: 0 2px 6px rgb(22 48 42 / 0.08), 0 20px 48px -12px rgb(22 48 42 / 0.3); /* hộp nổi */
   --backdrop: rgb(22 48 42 / 0.4); /* nền mờ phía sau hộp thoại */
+  --row-hover: rgb(31 122 92 / 0.07); /* nền dòng bảng bấm được khi rê chuột (phủ lên nền sẵn có) */
+  --row-selected: rgb(31 122 92 / 0.14); /* dòng đang được sửa (vd xe trong hộp thoại Xe) */
   --ink: #16302a;
   --ink-muted: #445e58; /* ≥ 5.2:1 trên mọi lớp kính, kể cả chỗ vệt xanh dương đậm nhất */
   --line: rgb(22 48 42 / 0.12);
@@ -78,6 +80,8 @@
     --shadow: inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(0 0 0 / 0.2), 0 12px 32px -12px rgb(0 0 0 / 0.5);
     --shadow-popover: 0 2px 6px rgb(0 0 0 / 0.3), 0 20px 48px -12px rgb(0 0 0 / 0.6);
     --backdrop: rgb(0 0 0 / 0.6);
+    --row-hover: rgb(143 209 181 / 0.08);
+    --row-selected: rgb(143 209 181 / 0.16);
     --ink: #e3f1eb;
     --ink-muted: #9db8ae;
     --line: rgb(255 255 255 / 0.1);
@@ -339,6 +343,26 @@
 
   .btn-danger {
     @apply border-danger bg-glass-strong text-danger hover:bg-danger-bg;
+  }
+
+  /* Nút chỉ có icon trong bảng (IconButton): nền trong, chỉ hiện nền khi rê chuột. Luôn có aria-label + title.
+     Ô bấm 40px (điện thoại 44px); có thể kèm số (vd số xe) nên rộng theo nội dung. */
+  .btn-icon {
+    @apply inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center gap-1 rounded-lg border border-transparent bg-transparent px-2 align-middle font-semibold text-ink-muted tabular-nums transition-colors hover:bg-line hover:text-ink;
+  }
+
+  .btn-icon-danger {
+    @apply text-danger hover:bg-danger-bg hover:text-danger;
+  }
+
+  .btn-icon:disabled {
+    @apply bg-transparent;
+  }
+
+  @media (pointer: coarse) {
+    .btn-icon {
+      @apply min-h-11 min-w-11;
+    }
   }
 
   /* Nút bị khoá: mờ đi, con trỏ cấm, không đổi màu khi rê chuột */
@@ -860,6 +884,35 @@
   }
 }
 
+/* Dòng bấm được để sửa (clickableRow, src/lib/rowClick.ts): con trỏ tay, nền nhạt khi rê chuột, viền focus khi tới bằng Tab.
+   Viết ngoài @layer để thắng `.table-responsive tr { background: transparent }` ở trên (CSS ngoài layer luôn thắng).
+   Nền nhạt là background-image nên phủ lên nền sẵn có của thẻ (điện thoại) thay vì thay mất nó.
+   Viền focus thụt vào trong (offset âm) để không bị khung cuộn .table-wrap cắt. */
+.row-clickable {
+  cursor: pointer;
+}
+
+.row-clickable:hover {
+  background-image: linear-gradient(var(--row-hover), var(--row-hover));
+}
+
+.row-selected,
+.row-selected:hover {
+  background-image: linear-gradient(var(--row-selected), var(--row-selected));
+}
+
+.row-clickable:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: -3px;
+}
+
+/* Hàng danh mục nội thất: chừa lề hai bên để nền khi rê chuột không dính sát chữ */
+.amenity-list > li.row-clickable {
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.5rem;
+}
+
 /* 9. Kính mờ dự phòng: trình duyệt không có backdrop-filter, hoặc người dùng
    muốn giảm trong suốt → dùng nền gần đặc, bỏ blur ------------------------ */
 @supports not (backdrop-filter: blur(1px)) {
@@ -1072,6 +1125,42 @@
     @apply mt-4 justify-end;
   }
 
+  /* Khung sửa trượt từ phải (EditDrawer.tsx, portal vào <body>, cùng tầng với hộp thoại). Điện thoại: phủ toàn màn hình;
+     từ 640px: rộng 26rem, sát mép phải, bảng vẫn thấy bên cạnh. Nền đặc --surface + bóng hộp nổi.
+     Tiêu đề và hàng nút Lưu / Huỷ luôn hiện; chỉ phần ô nhập ở giữa cuộn. */
+  .drawer-backdrop {
+    @apply fixed inset-0 z-45 flex justify-end;
+    background: var(--backdrop);
+    animation: drawer-fade 160ms ease-out;
+  }
+
+  .drawer {
+    @apply flex h-full w-full flex-col bg-surface text-ink shadow-pop sm:w-[26rem] sm:border-l sm:border-line;
+    /* Không giữ transform sau khi trượt xong (không fill-mode): transform làm lịch (position: fixed) bên trong lệch chỗ */
+    animation: drawer-slide 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .drawer-header {
+    @apply mb-0 border-b border-line px-4 py-3 sm:px-5;
+  }
+
+  .drawer-form {
+    @apply flex min-h-0 flex-1 flex-col;
+  }
+
+  .drawer-body {
+    @apply flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-5;
+  }
+
+  .drawer-body > .alert-error {
+    @apply mb-0;
+  }
+
+  .drawer-footer {
+    @apply border-t border-line px-4 pt-3 sm:px-5;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
   .tenant-picker {
     @apply flex flex-col gap-3;
   }
@@ -1124,4 +1213,24 @@
 .popover .rdp-selected .rdp-day_button {
   background: var(--primary);
   color: var(--on-primary);
+}
+
+@keyframes drawer-slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Người dùng muốn giảm chuyển động: khung hiện ngay, không trượt */
+@media (prefers-reduced-motion: reduce) {
+  .drawer,
+  .drawer-backdrop {
+    animation: none;
+  }
 }

@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Trash2 } from 'lucide-react'
 import type { TenantResponse, VehicleRequest, VehicleResponse, VehicleType } from '../api/types'
 import { createVehicle, deleteVehicle, listVehicles, updateVehicle } from '../api/vehicles'
 import { formatVnd } from '../lib/format'
+import { clickableRow } from '../lib/rowClick'
+import IconButton from './IconButton'
 import Modal from './Modal'
 import MoneyInput from './MoneyInput'
 
@@ -72,6 +75,8 @@ export default function VehiclesDialog({
   const [fields, setFields] = useState<VehicleFields>(EMPTY_FIELDS)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // id của ô Loại xe: bấm dòng xe thì đưa focus về đây
+  const typeSelectId = useId()
 
   // onCountChange thường là hàm mới mỗi lần render; giữ trong ref để chỉ tải lại khi đổi người thuê
   const onCountChangeRef = useRef(onCountChange)
@@ -137,6 +142,14 @@ export default function VehiclesDialog({
     }
   }
 
+  // Nạp xe vào form sửa và đưa focus xuống ô đầu của form (trên điện thoại form nằm dưới danh sách)
+  function startEdit(vehicle: VehicleResponse) {
+    if (busy) return
+    setFields(toFields(vehicle))
+    setError('')
+    document.getElementById(typeSelectId)?.focus()
+  }
+
   function setField<K extends keyof VehicleFields>(field: K, value: VehicleFields[K]) {
     setFields((current) => ({ ...current, [field]: value }))
   }
@@ -168,43 +181,44 @@ export default function VehiclesDialog({
               </tr>
             </thead>
             <tbody>
-              {vehicles.map((vehicle) => (
-                <tr key={vehicle.id}>
-                  <td data-label="Loại" className="nowrap">
-                    {TYPE_LABELS[vehicle.type]}
-                  </td>
-                  <td data-label="Biển số" className="nowrap">
-                    {vehicle.plate ?? ''}
-                  </td>
-                  <td data-label="Phí/tháng" className="num">
-                    {formatVnd(vehicle.monthlyFee)}
-                  </td>
-                  <td data-label="Ghi chú" className="vehicle-note">
-                    {vehicle.note ?? ''}
-                  </td>
-                  <td data-label="" className="actions">
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      disabled={busy}
-                      onClick={() => {
-                        setFields(toFields(vehicle))
-                        setError('')
-                      }}
-                    >
-                      Sửa
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      disabled={busy}
-                      onClick={() => void handleDelete(vehicle)}
-                    >
-                      Xoá
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {vehicles.map((vehicle) => {
+                const selected = fields.id === vehicle.id
+                return (
+                  // Bấm dòng (hoặc Enter / Space) nạp xe vào form sửa bên dưới; dòng đang sửa được tô nền
+                  <tr
+                    key={vehicle.id}
+                    aria-current={selected ? 'true' : undefined}
+                    {...clickableRow<HTMLTableRowElement>(
+                      () => startEdit(vehicle),
+                      `Sửa ${vehicleLabel(vehicle)}`,
+                      selected ? 'row-selected' : '',
+                    )}
+                  >
+                    <td data-label="Loại" className="nowrap">
+                      {TYPE_LABELS[vehicle.type]}
+                    </td>
+                    <td data-label="Biển số" className="nowrap">
+                      {vehicle.plate ?? ''}
+                    </td>
+                    <td data-label="Phí/tháng" className="num">
+                      {formatVnd(vehicle.monthlyFee)}
+                    </td>
+                    <td data-label="Ghi chú" className="vehicle-note">
+                      {vehicle.note ?? ''}
+                    </td>
+                    <td data-label="" className="actions">
+                      <IconButton
+                        label={`Xoá ${vehicleLabel(vehicle)}`}
+                        danger
+                        disabled={busy}
+                        onClick={() => void handleDelete(vehicle)}
+                      >
+                        <Trash2 size={18} aria-hidden="true" />
+                      </IconButton>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -217,7 +231,7 @@ export default function VehiclesDialog({
       >
         <label className="field">
           Loại xe
-          <select value={fields.type} onChange={(e) => setField('type', e.target.value as VehicleType)}>
+          <select id={typeSelectId} value={fields.type} onChange={(e) => setField('type', e.target.value as VehicleType)}>
             {TYPES.map((type) => (
               <option key={type} value={type}>
                 {TYPE_LABELS[type]}

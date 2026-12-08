@@ -318,7 +318,8 @@ describe('ContractsPage', () => {
     const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
 
     await typeDate(userEvent, dateInput, '2026-12-05')
-    await userEvent.click(screen.getByRole('button', { name: 'Kết thúc' }))
+    expect(screen.getByRole('button', { name: 'Kết thúc hợp đồng P101' })).toHaveAttribute('title', 'Kết thúc hợp đồng P101')
+    await userEvent.click(screen.getByRole('button', { name: 'Kết thúc hợp đồng P101' }))
 
     await waitFor(() =>
       expect(sentBody(fetchMock, 'POST', '/api/contracts/5/end')).toEqual({
@@ -340,7 +341,7 @@ describe('ContractsPage', () => {
     const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
     await typeDate(userEvent, dateInput, '2026-12-05')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Kết thúc' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Kết thúc hợp đồng P101' }))
 
     expect(confirmSpy).toHaveBeenCalledWith('Kết thúc hợp đồng phòng P101 ngày 05/12/2026?')
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
@@ -409,7 +410,7 @@ describe('ContractsPage deposit refund', () => {
     render(<ContractsPage />)
     expect(await screen.findByText('Chưa trả cọc', { selector: '.badge-muted' })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Trả cọc' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Trả cọc hợp đồng P101' }))
     const dialog = screen.getByRole('dialog', { name: 'Trả cọc — phòng P101' })
     // mỗi người một lần, mặc định là người đứng tên cuối cùng
     expect(within(dialog).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual([
@@ -441,7 +442,7 @@ describe('ContractsPage deposit refund', () => {
         jsonResponse({ message: 'Người nhận cọc phải là người từng ở trong hợp đồng' }, 400),
     })
     render(<ContractsPage />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Trả cọc' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Trả cọc hợp đồng P101' }))
     const dialog = screen.getByRole('dialog', { name: 'Trả cọc — phòng P101' })
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu' }))
@@ -466,7 +467,7 @@ describe('ContractsPage deposit refund', () => {
       },
     })
     render(<ContractsPage />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Trả cọc' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Trả cọc hợp đồng P101' }))
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lưu' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Lỗi tải danh sách hợp đồng')
@@ -481,7 +482,7 @@ describe('ContractsPage deposit refund', () => {
       'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Trả cọc' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Trả cọc hợp đồng P101' }))
     const dialog = screen.getByRole('dialog', { name: 'Trả cọc — phòng P101' })
     const dateInput = within(dialog).getByLabelText('Ngày trả cọc')
 
@@ -503,7 +504,7 @@ describe('ContractsPage deposit refund', () => {
       'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ đánh dấu' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ đánh dấu trả cọc hợp đồng P101' }))
 
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
     expect(screen.getByText('Đã trả cọc', { selector: '.badge-success' })).toBeInTheDocument()
@@ -520,7 +521,7 @@ describe('ContractsPage deposit refund', () => {
     await screen.findByRole('table')
 
     expect(screen.getByRole('columnheader', { name: 'Cọc' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Trả cọc' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Trả cọc/ })).toBeNull()
     expect(screen.queryByText(/trả cọc/i)).toBeNull()
   })
 
@@ -540,7 +541,7 @@ describe('ContractsPage deposit refund', () => {
     render(<ContractsPage />)
     expect(await screen.findByText('Đã trả cọc', { selector: '.badge-success' })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Bỏ đánh dấu' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ đánh dấu trả cọc hợp đồng P101' }))
 
     expect(confirmSpy).toHaveBeenCalledWith('Bỏ đánh dấu đã trả cọc của hợp đồng phòng P101?')
     expect(await screen.findByText('Chưa trả cọc', { selector: '.badge-muted' })).toBeInTheDocument()

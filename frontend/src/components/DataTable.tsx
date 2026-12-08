@@ -2,8 +2,8 @@
 // còn markup vẫn là bảng của design system (.table-wrap / .table-responsive, data-label cho dạng thẻ trên điện thoại).
 import { useTable, type RowData } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
-import type { KeyboardEvent } from 'react'
 import { dataTableFeatures, type DataColumn } from '../lib/dataTable'
+import { clickableRow } from '../lib/rowClick'
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
 
@@ -11,11 +11,14 @@ interface DataTableProps<T extends RowData> {
   data: T[]
   columns: DataColumn<T>[]
   getRowId: (row: T) => string
-  /** Bàn phím trên một dòng (vd Enter lưu / Escape huỷ khi đang sửa trên dòng) */
-  onRowKeyDown?: (row: T, event: KeyboardEvent<HTMLTableRowElement>) => void
+  /**
+   * Bấm dòng (hoặc Enter / Space khi dòng có focus) để sửa — thường là mở `<EditDrawer>`.
+   * Bấm vào nút / link bên trong dòng thì không gọi. `label` là tên đọc của dòng, vd "Sửa phòng P101".
+   */
+  rowClick?: { open: (row: T) => void; label: (row: T) => string }
 }
 
-function DataTable<T extends RowData>({ data, columns, getRowId, onRowKeyDown }: DataTableProps<T>) {
+function DataTable<T extends RowData>({ data, columns, getRowId, rowClick }: DataTableProps<T>) {
   const table = useTable({
     features: dataTableFeatures,
     columns,
@@ -55,7 +58,14 @@ function DataTable<T extends RowData>({ data, columns, getRowId, onRowKeyDown }:
         </thead>
         <tbody>
           {table.getRowModel().rows.map((row) => (
-            <tr key={row.id} onKeyDown={onRowKeyDown && ((event) => onRowKeyDown(row.original, event))}>
+            <tr
+              key={row.id}
+              {...(rowClick &&
+                clickableRow<HTMLTableRowElement>(
+                  () => rowClick.open(row.original),
+                  rowClick.label(row.original),
+                ))}
+            >
               {row.getAllCells().map((cell) => {
                 const header = cell.column.columnDef.header
                 return (

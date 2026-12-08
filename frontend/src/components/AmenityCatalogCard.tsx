@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Trash2 } from 'lucide-react'
 import { createAmenity, deleteAmenity, listAmenities, renameAmenity } from '../api/amenities'
 import type { AmenityResponse } from '../api/types'
+import { clickableRow } from '../lib/rowClick'
+import EditDrawer from './EditDrawer'
+import IconButton from './IconButton'
 
 // Danh mục nội thất dùng chung (Cài đặt). Mỗi phòng chọn từ danh mục này ở trang Chi tiết phòng.
 function AmenityCatalogCard() {
@@ -46,15 +50,11 @@ function AmenityCatalogCard() {
     })
   }
 
-  function handleRename(e: React.FormEvent) {
-    e.preventDefault()
-    if (!editing) return
-    const { id, name } = editing
-    void run(async () => {
-      const renamed = await renameAmenity(id, { name: name.trim() })
-      setAmenities((current) => current?.map((a) => (a.id === id ? renamed : a)) ?? null)
-      setEditing(null)
-    })
+  // Lỗi API do EditDrawer bắt và hiện trong khung
+  async function saveRename(current: { id: number; name: string }) {
+    const renamed = await renameAmenity(current.id, { name: current.name.trim() })
+    setAmenities((list) => list?.map((a) => (a.id === current.id ? renamed : a)) ?? null)
+    setEditing(null)
   }
 
   function handleDelete(amenity: AmenityResponse) {
@@ -79,54 +79,24 @@ function AmenityCatalogCard() {
         <p className="empty-state">Chưa có nội thất nào. Thêm món đầu tiên (vd Máy lạnh) ở ô bên dưới.</p>
       ) : (
         <ul className="amenity-list" aria-label="Danh mục nội thất">
-          {amenities.map((amenity) =>
-            editing?.id === amenity.id ? (
-              <li key={amenity.id}>
-                <form className="amenity-row" onSubmit={handleRename}>
-                  <label className="field mb-0">
-                    Tên nội thất
-                    <input
-                      type="text"
-                      value={editing.name}
-                      maxLength={50}
-                      required
-                      autoFocus
-                      onChange={(e) => setEditing({ id: amenity.id, name: e.target.value })}
-                      onKeyDown={(e) => e.key === 'Escape' && setEditing(null)}
-                    />
-                  </label>
-                  <button type="submit" className="btn btn-primary" disabled={busy}>
-                    Lưu
-                  </button>
-                  <button type="button" className="btn btn-secondary" onClick={() => setEditing(null)}>
-                    Huỷ
-                  </button>
-                </form>
-              </li>
-            ) : (
-              <li key={amenity.id} className="amenity-row">
+          {amenities.map((amenity) => {
+            return (
+              // Bấm cả hàng (hoặc Enter / Space) để mở khung sửa tên
+              <li
+                key={amenity.id}
+                {...clickableRow<HTMLLIElement>(
+                  () => setEditing({ id: amenity.id, name: amenity.name }),
+                  `Sửa ${amenity.name}`,
+                  'amenity-row',
+                )}
+              >
                 <span>{amenity.name}</span>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  aria-label={`Sửa ${amenity.name}`}
-                  disabled={busy}
-                  onClick={() => setEditing({ id: amenity.id, name: amenity.name })}
-                >
-                  Sửa
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  aria-label={`Xoá ${amenity.name}`}
-                  disabled={busy}
-                  onClick={() => handleDelete(amenity)}
-                >
-                  Xoá
-                </button>
+                <IconButton label={`Xoá ${amenity.name}`} danger disabled={busy} onClick={() => handleDelete(amenity)}>
+                  <Trash2 size={18} aria-hidden="true" />
+                </IconButton>
               </li>
-            ),
-          )}
+            )
+          })}
         </ul>
       )}
       <form className="amenity-row" onSubmit={handleAdd}>
@@ -144,6 +114,26 @@ function AmenityCatalogCard() {
           Thêm vào danh mục
         </button>
       </form>
+
+      {editing && (
+        <EditDrawer
+          title={`Sửa nội thất ${amenities?.find((a) => a.id === editing.id)?.name ?? editing.name}`}
+          onClose={() => setEditing(null)}
+          onSave={() => saveRename(editing)}
+          saveDisabled={editing.name.trim() === ''}
+        >
+          <label className="field">
+            Tên nội thất
+            <input
+              type="text"
+              value={editing.name}
+              maxLength={50}
+              required
+              onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+            />
+          </label>
+        </EditDrawer>
+      )}
     </div>
   )
 }

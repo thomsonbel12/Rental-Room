@@ -8,6 +8,7 @@ import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testU
 describe('RoomsPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
   })
 
   it('shows rooms with the rent formatted in VND', async () => {
@@ -60,81 +61,144 @@ describe('RoomsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Mã phòng P101 đã tồn tại')
   })
 
-  it('edits a room inline and saves it with PUT', async () => {
-    const fetchMock = mockApi({
-      'GET /api/rooms': () => jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]),
-      'PUT /api/rooms/1': () => jsonResponse({ id: 1, code: 'P101A', monthlyRent: 2800000, note: 'Có ban công' }),
-    })
+  const p101 = { id: 1, code: 'P101', monthlyRent: 2500000, note: null }
+
+  it('opens the edit drawer with the values filled when a row is clicked', async () => {
+    mockApi({ 'GET /api/rooms': () => jsonResponse([p101]) })
     render(<RoomsPage />)
-    const row = (await screen.findByText('P101')).closest('tr') as HTMLElement
+    const row = await screen.findByRole('row', { name: 'Sửa phòng P101' })
 
-    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
-    const code = within(row).getByRole('textbox', { name: 'Mã phòng' })
-    await userEvent.clear(code)
-    await userEvent.type(code, 'p101a')
-    const rent = within(row).getByRole('textbox', { name: 'Tiền phòng' })
-    await userEvent.clear(rent)
-    await userEvent.type(rent, '2800000')
-    await userEvent.type(within(row).getByRole('textbox', { name: 'Ghi chú' }), 'Có ban công')
-    await userEvent.click(within(row).getByRole('button', { name: 'Lưu' }))
+    await userEvent.click(within(row).getByText('Trống'))
 
-    await waitFor(() =>
-      expect(sentBody(fetchMock, 'PUT', '/api/rooms/1')).toEqual({
-        code: 'P101A',
-        monthlyRent: 2800000,
-        note: 'Có ban công',
-      }),
-    )
+    const drawer = screen.getByRole('dialog', { name: 'Sửa phòng P101' })
+    expect(within(drawer).getByLabelText('Mã phòng')).toHaveValue('P101')
+    expect(within(drawer).getByLabelText('Tiền phòng')).toHaveValue('2.500.000')
+    expect(within(drawer).getByLabelText('Ghi chú')).toHaveValue('')
+    expect(within(drawer).getByLabelText('Mã phòng')).toHaveFocus()
   })
 
-  it('cancels inline editing with Huỷ or Escape without saving', async () => {
-    const fetchMock = mockApi({
-      'GET /api/rooms': () => jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]),
-    })
+  it('opens the drawer with Enter on a focused row', async () => {
+    mockApi({ 'GET /api/rooms': () => jsonResponse([p101]) })
     render(<RoomsPage />)
-    const row = (await screen.findByText('P101')).closest('tr') as HTMLElement
+    const row = await screen.findByRole('row', { name: 'Sửa phòng P101' })
 
-    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
-    await userEvent.type(within(row).getByRole('textbox', { name: 'Mã phòng' }), 'X')
-    await userEvent.click(within(row).getByRole('button', { name: 'Huỷ' }))
-    expect(within(row).queryByRole('textbox')).toBeNull()
-    expect(within(row).getByText('P101')).toBeInTheDocument()
-
-    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
-    await userEvent.type(within(row).getByRole('textbox', { name: 'Ghi chú' }), 'abc{Escape}')
-    expect(within(row).queryByRole('textbox')).toBeNull()
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
-  })
-
-  it('does not save an inline edit with an empty rent', async () => {
-    const fetchMock = mockApi({
-      'GET /api/rooms': () => jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]),
-    })
-    render(<RoomsPage />)
-    const row = (await screen.findByText('P101')).closest('tr') as HTMLElement
-
-    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
-    await userEvent.clear(within(row).getByRole('textbox', { name: 'Tiền phòng' }))
-
-    expect(within(row).getByRole('button', { name: 'Lưu' })).toBeDisabled()
-    await userEvent.type(within(row).getByRole('textbox', { name: 'Ghi chú' }), '{Enter}')
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
-  })
-
-  it('Enter on the Huỷ button cancels instead of saving', async () => {
-    const fetchMock = mockApi({
-      'GET /api/rooms': () => jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]),
-    })
-    render(<RoomsPage />)
-    const row = (await screen.findByText('P101')).closest('tr') as HTMLElement
-
-    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
-    await userEvent.type(within(row).getByRole('textbox', { name: 'Mã phòng' }), 'X')
-    within(row).getByRole('button', { name: 'Huỷ' }).focus()
+    row.focus()
     await userEvent.keyboard('{Enter}')
 
-    expect(within(row).queryByRole('textbox')).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Sửa phòng P101' })).toBeInTheDocument()
+  })
+
+  it('does not open the drawer when the room code or the delete icon is clicked', async () => {
+    mockApi({ 'GET /api/rooms': () => jsonResponse([p101]) })
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const onOpenRoom = vi.fn()
+    render(<RoomsPage onOpenRoom={onOpenRoom} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xoá phòng P101' }))
+
+    expect(onOpenRoom).toHaveBeenCalledWith(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('saves the drawer with PUT, closes it and shows the new values in the table', async () => {
+    let saved = false
+    const fetchMock = mockApi({
+      'GET /api/rooms': () =>
+        jsonResponse([saved ? { id: 1, code: 'P101A', monthlyRent: 2800000, note: 'Có ban công' } : p101]),
+      'PUT /api/rooms/1': () => {
+        saved = true
+        return jsonResponse({ id: 1, code: 'P101A', monthlyRent: 2800000, note: 'Có ban công' })
+      },
+    })
+    render(<RoomsPage />)
+    await userEvent.click(await screen.findByRole('row', { name: 'Sửa phòng P101' }))
+    const drawer = screen.getByRole('dialog', { name: 'Sửa phòng P101' })
+
+    const code = within(drawer).getByLabelText('Mã phòng')
+    await userEvent.clear(code)
+    await userEvent.type(code, 'p101a')
+    const rent = within(drawer).getByLabelText('Tiền phòng')
+    await userEvent.clear(rent)
+    await userEvent.type(rent, '2800000')
+    await userEvent.type(within(drawer).getByLabelText('Ghi chú'), 'Có ban công')
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Lưu' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(sentBody(fetchMock, 'PUT', '/api/rooms/1')).toEqual({
+      code: 'P101A',
+      monthlyRent: 2800000,
+      note: 'Có ban công',
+    })
+    const row = screen.getByRole('row', { name: 'Sửa phòng P101A' })
+    expect(row).toHaveTextContent('Có ban công')
+    // focus trả về dòng vừa sửa
+    expect(row).toHaveFocus()
+  })
+
+  it('shows the API error inside the drawer and keeps it open', async () => {
+    mockApi({
+      'GET /api/rooms': () => jsonResponse([p101]),
+      'PUT /api/rooms/1': () => jsonResponse({ message: 'Mã phòng P102 đã tồn tại' }, 409),
+    })
+    render(<RoomsPage />)
+    await userEvent.click(await screen.findByRole('row', { name: 'Sửa phòng P101' }))
+    const drawer = screen.getByRole('dialog', { name: 'Sửa phòng P101' })
+
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Lưu' }))
+
+    expect(await within(drawer).findByRole('alert')).toHaveTextContent('Mã phòng P102 đã tồn tại')
+    expect(screen.getByRole('dialog', { name: 'Sửa phòng P101' })).toBeInTheDocument()
+  })
+
+  it('closes the drawer with Escape without saving and returns focus to the row', async () => {
+    const fetchMock = mockApi({ 'GET /api/rooms': () => jsonResponse([p101]) })
+    render(<RoomsPage />)
+    const row = await screen.findByRole('row', { name: 'Sửa phòng P101' })
+    row.focus()
+    await userEvent.keyboard('{Enter}')
+    const drawer = screen.getByRole('dialog', { name: 'Sửa phòng P101' })
+    await userEvent.type(within(drawer).getByLabelText('Ghi chú'), 'abc')
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(row).toHaveFocus()
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('does not save with an empty rent', async () => {
+    const fetchMock = mockApi({ 'GET /api/rooms': () => jsonResponse([p101]) })
+    render(<RoomsPage />)
+    await userEvent.click(await screen.findByRole('row', { name: 'Sửa phòng P101' }))
+    const drawer = screen.getByRole('dialog', { name: 'Sửa phòng P101' })
+
+    await userEvent.clear(within(drawer).getByLabelText('Tiền phòng'))
+
+    expect(within(drawer).getByRole('button', { name: 'Lưu' })).toBeDisabled()
+    await userEvent.type(within(drawer).getByLabelText('Ghi chú'), '{Enter}')
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('deletes a room with the trash icon after confirming', async () => {
+    let deleted = false
+    const fetchMock = mockApi({
+      'GET /api/rooms': () => jsonResponse(deleted ? [] : [p101]),
+      'DELETE /api/rooms/1': () => {
+        deleted = true
+        return new Response(null, { status: 204 })
+      },
+    })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<RoomsPage />)
+
+    const button = await screen.findByRole('button', { name: 'Xoá phòng P101' })
+    expect(button).toHaveAttribute('title', 'Xoá phòng P101')
+    await userEvent.click(button)
+
+    expect(confirm).toHaveBeenCalledWith('Xoá phòng P101?')
+    await screen.findByText('Chưa có phòng nào. Thêm phòng đầu tiên ở khung phía trên.')
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true)
   })
 
   it('sorts rooms by rent when the column header is clicked', async () => {

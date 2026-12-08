@@ -7,6 +7,7 @@ import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody, typeDate } fro
 describe('TenantsPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
   })
 
   it('gives every cell a data-label equal to its column header', async () => {
@@ -134,19 +135,21 @@ describe('TenantsPage', () => {
     temporaryResidenceUntil: null,
   }
 
-  it('edits a tenant inline and saves the name in capitals with PUT', async () => {
+  it('edits a tenant in the drawer and saves the name in capitals with PUT', async () => {
     const fetchMock = mockApi({
       'GET /api/tenants': () => jsonResponse([an]),
       'PUT /api/tenants/1': () => jsonResponse({ ...an, fullName: 'TRẦN AN', phone: '0911111111' }),
     })
     render(<TenantsPage />)
-    const row = (await screen.findByText('AN')).closest('tr') as HTMLElement
+    await userEvent.click(await screen.findByText('0900000000'))
 
-    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
-    const name = within(row).getByRole('textbox', { name: 'Họ tên' })
+    const drawer = screen.getByRole('dialog', { name: 'Sửa người thuê AN' })
+    const name = within(drawer).getByLabelText('Họ tên')
+    expect(name).toHaveValue('AN')
+    expect(name).toHaveClass('uppercase')
     await userEvent.clear(name)
     await userEvent.type(name, 'trần an')
-    const phone = within(row).getByRole('textbox', { name: 'Số điện thoại' })
+    const phone = within(drawer).getByLabelText('Số điện thoại')
     await userEvent.clear(phone)
     await userEvent.type(phone, '0911111111{Enter}')
 
@@ -159,19 +162,30 @@ describe('TenantsPage', () => {
         temporaryResidenceUntil: null,
       }),
     )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  it('cancels inline editing with Huỷ without saving', async () => {
+  it('closes the drawer with Huỷ without saving', async () => {
     const fetchMock = mockApi({ 'GET /api/tenants': () => jsonResponse([an]) })
     render(<TenantsPage />)
-    const row = (await screen.findByText('AN')).closest('tr') as HTMLElement
+    await userEvent.click(await screen.findByRole('row', { name: 'Sửa người thuê AN' }))
 
-    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
-    await userEvent.type(within(row).getByRole('textbox', { name: 'CCCD' }), '123')
-    await userEvent.click(within(row).getByRole('button', { name: 'Huỷ' }))
+    const drawer = screen.getByRole('dialog', { name: 'Sửa người thuê AN' })
+    await userEvent.type(within(drawer).getByLabelText('CCCD'), '123')
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Huỷ' }))
 
-    expect(within(row).queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('opens the drawer with Space on a focused row', async () => {
+    mockApi({ 'GET /api/tenants': () => jsonResponse([an]) })
+    render(<TenantsPage />)
+    ;(await screen.findByRole('row', { name: 'Sửa người thuê AN' })).focus()
+
+    await userEvent.keyboard(' ')
+
+    expect(screen.getByRole('dialog', { name: 'Sửa người thuê AN' })).toBeInTheDocument()
   })
 
   it('sorts tenants by name when the column header is clicked', async () => {
@@ -200,18 +214,18 @@ describe('TenantsPage', () => {
     expect(screen.queryByRole('columnheader', { name: /Biển số/ })).toBeNull()
   })
 
-  it('edits hometown and residence date inline', async () => {
+  it('edits hometown and residence date in the drawer', async () => {
     const fetchMock = mockApi({
       'GET /api/tenants': () => jsonResponse([an]),
       'PUT /api/tenants/1': () => jsonResponse({ ...an, hometown: 'Huế' }),
     })
     render(<TenantsPage />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Sửa' }))
-    const row = screen.getAllByRole('row')[1]
-    await userEvent.type(within(row).getByLabelText('Quê quán'), 'Huế')
-    await typeDate(userEvent, within(row).getByLabelText('Tạm trú đến'), '2027-01-31')
-    await userEvent.click(within(row).getByRole('button', { name: 'Lưu' }))
+    await userEvent.click(await screen.findByRole('row', { name: 'Sửa người thuê AN' }))
+    const drawer = screen.getByRole('dialog', { name: 'Sửa người thuê AN' })
+    await userEvent.type(within(drawer).getByLabelText('Quê quán'), 'Huế')
+    await typeDate(userEvent, within(drawer).getByLabelText('Tạm trú đến'), '2027-01-31')
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Lưu' }))
 
     await waitFor(() =>
       expect(sentBody(fetchMock, 'PUT', '/api/tenants/1')).toEqual({
@@ -224,18 +238,33 @@ describe('TenantsPage', () => {
     )
   })
 
-  it('Enter on the Huỷ button cancels instead of saving', async () => {
-    const fetchMock = mockApi({ 'GET /api/tenants': () => jsonResponse([an]) })
+  it('shows the API error inside the drawer', async () => {
+    mockApi({
+      'GET /api/tenants': () => jsonResponse([an]),
+      'PUT /api/tenants/1': () => jsonResponse({ message: 'CCCD phải gồm đúng 12 chữ số' }, 400),
+    })
+    render(<TenantsPage />)
+    await userEvent.click(await screen.findByRole('row', { name: 'Sửa người thuê AN' }))
+    const drawer = screen.getByRole('dialog', { name: 'Sửa người thuê AN' })
+
+    await userEvent.type(within(drawer).getByLabelText('CCCD'), '123{Enter}')
+
+    expect(await within(drawer).findByRole('alert')).toHaveTextContent('CCCD phải gồm đúng 12 chữ số')
+  })
+
+  it('does not open the drawer from the vehicles or delete icon', async () => {
+    mockApi({
+      'GET /api/tenants': () => jsonResponse([an]),
+      'GET /api/tenants/1/vehicles': () => jsonResponse([]),
+    })
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
     render(<TenantsPage />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Sửa' }))
-    const row = screen.getAllByRole('row')[1]
-    await userEvent.type(within(row).getByLabelText('Quê quán'), 'Huế')
-    within(row).getByRole('button', { name: 'Huỷ' }).focus()
-    await userEvent.keyboard('{Enter}')
-
-    expect(within(row).queryByLabelText('Quê quán')).toBeNull()
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+    await userEvent.click(await screen.findByRole('button', { name: 'Xoá người thuê AN' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Xe của AN' }))
+    expect(screen.getByRole('dialog', { name: 'Xe của AN' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Sửa người thuê AN' })).toBeNull()
   })
 
   it('opens the vehicles dialog from the Xe column', async () => {
@@ -250,18 +279,18 @@ describe('TenantsPage', () => {
 
     expect(await screen.findByRole('columnheader', { name: 'Xe' })).toBeInTheDocument()
     const button = screen.getByRole('button', { name: 'Xe của AN' })
-    expect(button).toHaveTextContent('Xe (1)')
+    expect(button).toHaveTextContent('1')
     await userEvent.click(button)
 
     const dialog = screen.getByRole('dialog', { name: 'Xe của AN' })
     expect(await within(dialog).findByText('59X1-111.11')).toBeInTheDocument()
 
     // xoá xe trong hộp thoại thì số xe ở bảng cập nhật luôn
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Xoá' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Xoá xe máy 59X1-111.11' }))
     await within(dialog).findByText('Chưa có xe nào')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Xe của AN' })).toHaveTextContent('Xe (0)')
+    expect(screen.getByRole('button', { name: 'Xe của AN' })).toHaveTextContent('0')
   })
 })
 

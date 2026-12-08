@@ -91,7 +91,7 @@ describe('VehiclesDialog', () => {
     })
     renderDialog()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Sửa' }))
+    await userEvent.click(await screen.findByRole('row', { name: 'Sửa xe máy 59X1-111.11' }))
     expect(screen.getByLabelText('Biển số')).toHaveValue('59X1-111.11')
     expect(screen.getByLabelText('Phí gửi/tháng')).toHaveValue('100.000')
     expect(screen.getByLabelText('Ghi chú')).toHaveValue('Xe đỏ')
@@ -121,13 +121,39 @@ describe('VehiclesDialog', () => {
     })
     const { onCountChange } = renderDialog()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Xoá' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Xoá xe máy 59X1-111.11' }))
     expect(fetchMock).not.toHaveBeenCalledWith('/api/vehicles/10', expect.anything())
 
-    await userEvent.click(screen.getByRole('button', { name: 'Xoá' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xoá xe máy 59X1-111.11' }))
     expect(await screen.findByText('Chưa có xe nào')).toBeInTheDocument()
     expect(confirm).toHaveBeenCalledWith('Xoá xe máy 59X1-111.11?')
     expect(onCountChange).toHaveBeenLastCalledWith(0)
+  })
+
+  it('loads a vehicle into the form with Enter on its row and marks the row', async () => {
+    mockApi({ 'GET /api/tenants/4/vehicles': () => jsonResponse([motorbike, bicycle]) })
+    renderDialog()
+    const row = await screen.findByRole('row', { name: 'Sửa xe đạp' })
+
+    row.focus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(screen.getByRole('form', { name: 'Sửa xe' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Loại xe')).toHaveValue('BICYCLE')
+    expect(screen.getByLabelText('Loại xe')).toHaveFocus()
+    expect(row).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('does not load the vehicle when its delete icon is clicked', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    mockApi({ 'GET /api/tenants/4/vehicles': () => jsonResponse([motorbike]) })
+    renderDialog()
+
+    const button = await screen.findByRole('button', { name: 'Xoá xe máy 59X1-111.11' })
+    expect(button).toHaveAttribute('title', 'Xoá xe máy 59X1-111.11')
+    await userEvent.click(button)
+
+    expect(screen.getByRole('form', { name: 'Thêm xe' })).toBeInTheDocument()
   })
 
   it('rejects empty fee', async () => {
@@ -139,7 +165,7 @@ describe('VehiclesDialog', () => {
     expect(screen.getByRole('button', { name: 'Thêm xe' })).toBeDisabled()
 
     // sửa: xoá trắng phí thì nút Lưu bị khoá
-    await userEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+    await userEvent.click(screen.getByRole('row', { name: 'Sửa xe máy 59X1-111.11' }))
     expect(screen.getByRole('button', { name: 'Lưu' })).toBeEnabled()
     await userEvent.clear(screen.getByLabelText('Phí gửi/tháng'))
     expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled()
@@ -175,7 +201,7 @@ describe('VehiclesDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Thêm xe' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+    await userEvent.click(screen.getByRole('row', { name: 'Sửa xe máy 59X1-111.11' }))
     expect(screen.queryByRole('alert')).toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))

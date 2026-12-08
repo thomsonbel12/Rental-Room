@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { UserPlus, X } from 'lucide-react'
+import { FileX2, HandCoins, Undo2, UserPlus, X } from 'lucide-react'
 import {
   clearDepositRefund,
   createContract,
@@ -23,6 +23,7 @@ import { formatDate, formatVnd } from '../lib/format'
 import type { OpenRoom } from '../navigation'
 import MoneyInput from '../components/MoneyInput'
 import DateInput from '../components/DateInput'
+import IconButton from '../components/IconButton'
 import Modal from '../components/Modal'
 import TenantPicker from '../components/TenantPicker'
 
@@ -453,32 +454,27 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                           <span className="min-w-0 wrap-anywhere">
                             {`${contract.depositRefundedToName}, ${formatDate(contract.depositRefundedDate)}`}
                           </span>
-                          <button
-                            type="button"
-                            className="btn btn-secondary whitespace-nowrap"
+                          <IconButton
+                            label={`Bỏ đánh dấu trả cọc hợp đồng ${contract.roomCode}`}
                             onClick={() => handleClearRefund(contract)}
                           >
-                            Bỏ đánh dấu
-                          </button>
+                            <Undo2 size={18} aria-hidden="true" />
+                          </IconButton>
                         </div>
                       ) : (
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="badge badge-muted">Chưa trả cọc</span>
-                          <button
-                            type="button"
-                            className="btn btn-secondary whitespace-nowrap"
-                            onClick={() => openRefund(contract)}
-                          >
-                            Trả cọc
-                          </button>
+                          <IconButton label={`Trả cọc hợp đồng ${contract.roomCode}`} onClick={() => openRefund(contract)}>
+                            <HandCoins size={18} aria-hidden="true" />
+                          </IconButton>
                         </div>
                       ))}
                   </td>
                   <td data-label="" className="actions">
                     {contract.status === 'ACTIVE' && (
-                      // Điện thoại: ô ngày chiếm cả dòng, nút xuống dòng dưới; từ sm: cùng một dòng
-                      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
-                        <div className="w-full sm:w-auto">
+                      // Ô ngày + nút icon luôn cùng một dòng (nút icon nhỏ nên vừa cả điện thoại)
+                      <div className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1 sm:w-auto sm:flex-none">
                           <DateInput
                             aria-label={`Ngày kết thúc hợp đồng ${contract.roomCode}`}
                             max={today()}
@@ -486,13 +482,9 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                             onChange={(iso) => setEndDates({ ...endDates, [contract.id]: iso })}
                           />
                         </div>
-                        <button
-                          type="button"
-                          className="btn btn-secondary whitespace-nowrap"
-                          onClick={() => handleEnd(contract)}
-                        >
-                          Kết thúc
-                        </button>
+                        <IconButton label={`Kết thúc hợp đồng ${contract.roomCode}`} onClick={() => handleEnd(contract)}>
+                          <FileX2 size={18} aria-hidden="true" />
+                        </IconButton>
                       </div>
                     )}
                   </td>

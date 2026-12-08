@@ -1,15 +1,18 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import type { FormEvent, KeyboardEvent } from 'react'
+import type { FormEvent } from 'react'
+import { Trash2 } from 'lucide-react'
 import { createRoom, deleteRoom, listRooms, updateRoom } from '../api/rooms'
 import type { RoomRequest, RoomResponse } from '../api/types'
 import DataTable from '../components/DataTable'
+import EditDrawer from '../components/EditDrawer'
+import IconButton from '../components/IconButton'
 import { columnsFor } from '../lib/dataTable'
 import MoneyInput from '../components/MoneyInput'
 import RoomLink from '../components/RoomLink'
 import { formatVnd } from '../lib/format'
 import type { OpenRoom } from '../navigation'
 
-// Ô đang sửa trên một dòng của bảng (giá trị dạng chuỗi như trong ô nhập)
+// Phòng đang sửa trong khung trượt (giá trị dạng chuỗi như trong ô nhập)
 interface RoomDraft {
   id: number
   code: string
@@ -25,12 +28,9 @@ function toRequest(code: string, monthlyRent: string, note: string): RoomRequest
   }
 }
 
-// Trạng thái sửa trên dòng đi qua context: TanStack ghi nhớ hàng/ô, nên ô phải tự đọc
-// trạng thái mới nhất thay vì dựa vào biến bị "đóng băng" lúc khai báo cột.
+// Thao tác trong ô đi qua context: TanStack ghi nhớ hàng/ô, nên ô phải tự đọc
+// giá trị mới nhất thay vì dựa vào biến bị "đóng băng" lúc khai báo cột.
 interface RoomRowActions {
-  draft: RoomDraft | null
-  setDraft: (draft: RoomDraft | null) => void
-  save: () => void
   remove: (room: RoomResponse) => void
   onOpenRoom?: OpenRoom
 }
@@ -44,28 +44,8 @@ function useRoomRow(): RoomRowActions {
 }
 
 function CodeCell({ room }: { room: RoomResponse }) {
-  const { draft, setDraft, onOpenRoom } = useRoomRow()
-  if (draft?.id === room.id) {
-    return (
-      <input
-        aria-label="Mã phòng"
-        className="uppercase"
-        value={draft.code}
-        onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-      />
-    )
-  }
+  const { onOpenRoom } = useRoomRow()
   return <RoomLink code={room.code} onOpen={onOpenRoom && (() => onOpenRoom(room.id))} />
-}
-
-function RentCell({ room }: { room: RoomResponse }) {
-  const { draft, setDraft } = useRoomRow()
-  if (draft?.id === room.id) {
-    return (
-      <MoneyInput aria-label="Tiền phòng" value={draft.monthlyRent} onChange={(v) => setDraft({ ...draft, monthlyRent: v })} />
-    )
-  }
-  return <>{formatVnd(room.monthlyRent)}</>
 }
 
 // Tình trạng luôn có chữ (không chỉ dựa vào màu)
@@ -80,43 +60,12 @@ function StatusCell({ room }: { room: RoomResponse }) {
   )
 }
 
-function NoteCell({ room }: { room: RoomResponse }) {
-  const { draft, setDraft } = useRoomRow()
-  if (draft?.id === room.id) {
-    return <input aria-label="Ghi chú" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
-  }
-  return <>{room.note}</>
-}
-
 function ActionsCell({ room }: { room: RoomResponse }) {
-  const { draft, setDraft, save, remove } = useRoomRow()
-  if (draft?.id === room.id) {
-    return (
-      <>
-        <button type="button" className="btn btn-primary" onClick={save} disabled={draft.monthlyRent === ''}>
-          Lưu
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={() => setDraft(null)}>
-          Huỷ
-        </button>
-      </>
-    )
-  }
+  const { remove } = useRoomRow()
   return (
-    <>
-      <button
-        type="button"
-        className="btn btn-secondary"
-        onClick={() =>
-          setDraft({ id: room.id, code: room.code, monthlyRent: String(room.monthlyRent), note: room.note ?? '' })
-        }
-      >
-        Sửa
-      </button>
-      <button type="button" className="btn btn-danger" onClick={() => remove(room)}>
-        Xoá
-      </button>
-    </>
+    <IconButton label={`Xoá phòng ${room.code}`} danger onClick={() => remove(room)}>
+      <Trash2 size={18} aria-hidden="true" />
+    </IconButton>
   )
 }
 
@@ -131,7 +80,7 @@ const columns = [
     header: 'Tiền phòng',
     sortFn: 'basic',
     meta: { className: 'num' },
-    cell: ({ row }) => <RentCell room={row.original} />,
+    cell: ({ row }) => formatVnd(row.original.monthlyRent),
   }),
   column.display({
     id: 'status',
@@ -141,7 +90,7 @@ const columns = [
   column.accessor('note', {
     header: 'Ghi chú',
     enableSorting: false,
-    cell: ({ row }) => <NoteCell room={row.original} />,
+    cell: ({ row }) => row.original.note,
   }),
   column.display({
     id: 'actions',
@@ -157,6 +106,7 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [code, setCode] = useState('')
   const [monthlyRent, setMonthlyRent] = useState('')
   const [note, setNote] = useState('')
+  // Phòng đang mở trong khung sửa (null = khung đóng)
   const [draft, setDraft] = useState<RoomDraft | null>(null)
 
   async function reload() {
@@ -183,17 +133,15 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     }
   }
 
-  async function saveDraft() {
-    // Ô tiền phòng trống thì không lưu (Number('') sẽ thành 0 đồng)
-    if (!draft || draft.monthlyRent === '') return
-    try {
-      await updateRoom(draft.id, toRequest(draft.code, draft.monthlyRent, draft.note))
-      await reload()
-      setDraft(null)
-      setError('')
-    } catch (e) {
-      setError((e as Error).message)
-    }
+  function openDraft(room: RoomResponse) {
+    setDraft({ id: room.id, code: room.code, monthlyRent: String(room.monthlyRent), note: room.note ?? '' })
+  }
+
+  // Lỗi API do EditDrawer bắt và hiện trong khung
+  async function saveDraft(current: RoomDraft) {
+    await updateRoom(current.id, toRequest(current.code, current.monthlyRent, current.note))
+    await reload()
+    setDraft(null)
   }
 
   async function handleDelete(room: RoomResponse) {
@@ -207,23 +155,7 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     }
   }
 
-  // Đang sửa một dòng: Enter lưu, Escape huỷ
-  function handleRowKeyDown(room: RoomResponse, event: KeyboardEvent<HTMLTableRowElement>) {
-    if (draft?.id !== room.id) return
-    // Enter trên nút (Lưu / Huỷ) để nút tự xử lý, không thì Enter ở nút Huỷ lại thành lưu
-    if (event.target instanceof HTMLButtonElement) return
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      void saveDraft()
-    } else if (event.key === 'Escape') {
-      setDraft(null)
-    }
-  }
-
   const rowActions: RoomRowActions = {
-    draft,
-    setDraft,
-    save: () => void saveDraft(),
     remove: (room) => void handleDelete(room),
     onOpenRoom,
   }
@@ -265,8 +197,41 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         <p className="empty-state">Chưa có phòng nào. Thêm phòng đầu tiên ở khung phía trên.</p>
       ) : (
         <RoomRowContext.Provider value={rowActions}>
-          <DataTable data={rooms} columns={columns} getRowId={(room) => String(room.id)} onRowKeyDown={handleRowKeyDown} />
+          <DataTable
+            data={rooms}
+            columns={columns}
+            getRowId={(room) => String(room.id)}
+            rowClick={{ open: openDraft, label: (room) => `Sửa phòng ${room.code}` }}
+          />
         </RoomRowContext.Provider>
+      )}
+
+      {draft && (
+        <EditDrawer
+          title={`Sửa phòng ${rooms?.find((r) => r.id === draft.id)?.code ?? draft.code}`}
+          onClose={() => setDraft(null)}
+          onSave={() => saveDraft(draft)}
+          // Ô tiền phòng trống thì không lưu (Number('') sẽ thành 0 đồng)
+          saveDisabled={draft.monthlyRent === ''}
+        >
+          <label className="field">
+            Mã phòng
+            <input
+              className="uppercase"
+              value={draft.code}
+              onChange={(e) => setDraft({ ...draft, code: e.target.value })}
+              required
+            />
+          </label>
+          <label className="field">
+            Tiền phòng
+            <MoneyInput value={draft.monthlyRent} onChange={(v) => setDraft({ ...draft, monthlyRent: v })} required />
+          </label>
+          <label className="field">
+            Ghi chú
+            <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
+          </label>
+        </EditDrawer>
       )}
     </section>
   )

@@ -1,18 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { placeBox } from '../lib/popover'
-
 // Phần tử Tab tới được trong hộp (bỏ tabindex="-1", vd các ngày không được chọn của lịch)
-const TABBABLE = 'button, input, select, textarea, [tabindex]'
+import { tabbables } from './useDialogFocus'
 
-function tabbables(root: HTMLElement | null): HTMLElement[] {
-  if (!root) return []
-  return Array.from(root.querySelectorAll<HTMLElement>(TABBABLE)).filter(
-    (el) => el.tabIndex >= 0 && !el.hasAttribute('disabled'),
-  )
-}
-
-// Hộp thoại (Modal) có aria-modal="true": trình đọc màn hình bỏ qua mọi thứ nằm ngoài nó,
+// Hộp thoại (Modal, EditDrawer) có aria-modal="true": trình đọc màn hình bỏ qua mọi thứ nằm ngoài nó,
 // nên lịch mở trong Modal phải được vẽ vào chính hộp thoại đó.
 const MODAL_DIALOG = '[role="dialog"][aria-modal="true"]'
 
