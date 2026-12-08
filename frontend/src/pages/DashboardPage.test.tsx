@@ -184,6 +184,37 @@ describe('DashboardPage', () => {
     expect(onNavigate).toHaveBeenLastCalledWith('vehicles')
   })
 
+  it('shows a load failure of residents / vehicles only inside those two cards', async () => {
+    const fetchMock = mockDashboard(sample)
+    const routes = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      url === '/api/residents' ? jsonResponse({ message: 'Không tải được người đang ở' }, 500) : routes(url, init),
+    )
+    render(<DashboardPage initialPeriod="2026-11" />)
+
+    const stats = await screen.findByRole('region', { name: 'Số liệu tháng' })
+    const people = within(stats).getByText('Người đang ở').closest('.stat') as HTMLElement
+    expect(await within(people).findByText('Không tải được người đang ở')).toBeInTheDocument()
+    const vehicles = within(stats).getByText('Xe trong trọ').closest('.stat') as HTMLElement
+    expect(within(vehicles).getByText('Không tải được người đang ở')).toBeInTheDocument()
+    // phần còn lại của trang vẫn hiện
+    expect(within(stats).getByText('67% số tiền đã lập')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('does not reload residents and vehicles when the month changes', async () => {
+    const fetchMock = mockDashboard(sample)
+    render(<DashboardPage initialPeriod="2026-11" />)
+    await screen.findByRole('region', { name: 'Số liệu tháng' })
+
+    await pickMonth(userEvent, screen.getByLabelText('Tháng'), '2026-10')
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => url === '/api/readings?period=2026-10')).toBe(true),
+    )
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/residents')).toHaveLength(1)
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/vehicles/current')).toHaveLength(1)
+  })
+
   it('lists rooms to do and opens a room with the month', async () => {
     mockDashboard({
       ...sample,

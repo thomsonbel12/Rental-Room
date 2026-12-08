@@ -53,12 +53,12 @@ function mockSearchData() {
   })
 }
 
-function setup() {
+function setup({ shortcutEnabled = true } = {}) {
   const onOpenRoom = vi.fn()
   const onOpenProfile = vi.fn()
   render(
     <>
-      <GlobalSearch onOpenRoom={onOpenRoom} onOpenProfile={onOpenProfile} />
+      <GlobalSearch onOpenRoom={onOpenRoom} onOpenProfile={onOpenProfile} shortcutEnabled={shortcutEnabled} />
       <label>
         Ô khác
         <input />
@@ -165,11 +165,82 @@ describe('GlobalSearch', () => {
     expect(input).toHaveValue('')
   })
 
-  it('says when nothing matches', async () => {
+  it('announces when nothing matches in an always-present live region', async () => {
     mockSearchData()
     const { input } = setup()
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
+    expect(input).not.toHaveAttribute('aria-controls')
+
     await userEvent.type(input, 'zzz')
-    expect(await screen.findByText('Không tìm thấy kết quả cho “zzz”')).toBeInTheDocument()
+
+    await waitFor(() => expect(status).toHaveTextContent('Không tìm thấy kết quả cho “zzz”'))
+    expect(input).not.toHaveAttribute('aria-controls')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'duc')
+    const listbox = await screen.findByRole('listbox')
+    expect(input).toHaveAttribute('aria-controls', listbox.id)
+  })
+
+  it('retries after a failed load and clears the error', async () => {
+    let tenantCalls = 0
+    mockApi({
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => {
+        tenantCalls += 1
+        return tenantCalls === 1 ? jsonResponse({ message: 'Không tải được người thuê' }, 404) : jsonResponse(tenants)
+      },
+      'GET /api/vehicles/current': () => jsonResponse(vehicles),
+    })
+    const { input } = setup()
+    await userEvent.type(input, 'duc')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không tải được người thuê')
+
+    await userEvent.tab()
+    await userEvent.click(input)
+
+    expect(await screen.findByRole('option', { name: /NGUYỄN VĂN ĐỨC/ })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('reloads on focus when the data is older than 30 seconds, keeping old results meanwhile', async () => {
+    let now = 1_000_000
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    let tenantCalls = 0
+    let releaseSecond: () => void = () => {}
+    const newcomer = { ...tenants[1], id: 9, fullName: 'ĐỖ DUY', phone: '0933' }
+    mockApi({
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => {
+        tenantCalls += 1
+        if (tenantCalls === 1) return jsonResponse(tenants)
+        return new Promise((resolve) => {
+          releaseSecond = () => resolve(jsonResponse([...tenants, newcomer]))
+        })
+      },
+      'GET /api/vehicles/current': () => jsonResponse(vehicles),
+    })
+    const { input } = setup()
+    await userEvent.click(input)
+    await waitFor(() => expect(tenantCalls).toBe(1))
+
+    // 10 giây sau: còn mới, không tải lại
+    now += 10_000
+    await userEvent.tab()
+    await userEvent.click(input)
+    expect(tenantCalls).toBe(1)
+
+    // 31 giây sau lần tải: tải lại, trong lúc chờ vẫn gợi ý theo dữ liệu cũ
+    now += 21_000
+    await userEvent.tab()
+    await userEvent.click(input)
+    await waitFor(() => expect(tenantCalls).toBe(2))
+    await userEvent.type(input, 'du')
+    expect(await screen.findByRole('option', { name: /TRẦN DUNG/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /ĐỖ DUY/ })).not.toBeInTheDocument()
+
+    releaseSecond()
+    expect(await screen.findByRole('option', { name: /ĐỖ DUY/ })).toBeInTheDocument()
   })
 
   it('focuses the search box with "/" unless typing in another field', async () => {
@@ -186,5 +257,23 @@ describe('GlobalSearch', () => {
     await userEvent.keyboard('/')
     expect(input).toHaveFocus()
     expect(input).toHaveValue('')
+  })
+
+  it('ignores "/" while the shortcut is disabled (menu drawer open)', async () => {
+    mockSearchData()
+    const { input } = setup({ shortcutEnabled: false })
+    await userEvent.keyboard('/')
+    expect(input).not.toHaveFocus()
+  })
+
+  it('ignores "/" while a popover is open', async () => {
+    mockSearchData()
+    const { input } = setup()
+    const popover = document.createElement('div')
+    popover.className = 'popover'
+    document.body.appendChild(popover)
+    await userEvent.keyboard('/')
+    expect(input).not.toHaveFocus()
+    popover.remove()
   })
 })

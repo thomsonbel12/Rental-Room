@@ -111,21 +111,26 @@ describe('TenantsPage', () => {
     expect(sentBody(fetchMock, 'POST', '/api/tenants')).not.toHaveProperty('licensePlate')
   })
 
-  it('shows whether the temporary residence is registered or expired', async () => {
+  it('shows the shared temporary residence badges (none, expired, expiring soon, valid)', async () => {
     const base = { phone: '0900000000', idNumber: null, hometown: null, vehicleCount: 0 }
+    const in10Days = new Date()
+    in10Days.setDate(in10Days.getDate() + 10)
+    const soon = `${in10Days.getFullYear()}-${String(in10Days.getMonth() + 1).padStart(2, '0')}-${String(in10Days.getDate()).padStart(2, '0')}`
     mockApi({
       'GET /api/tenants': () =>
         jsonResponse([
           { ...base, id: 1, fullName: 'AN', temporaryResidenceUntil: null },
           { ...base, id: 2, fullName: 'BÌNH', temporaryResidenceUntil: '2020-01-01' },
           { ...base, id: 3, fullName: 'CHI', temporaryResidenceUntil: '2099-06-30' },
+          { ...base, id: 4, fullName: 'DUNG', temporaryResidenceUntil: soon },
         ]),
     })
     render(<TenantsPage />)
 
     expect(await screen.findByText('Chưa đăng ký')).toHaveClass('badge-muted')
-    expect(screen.getByText('Hết hạn 01/01/2020')).toHaveClass('badge-warning')
-    expect(screen.getByText('Đến 30/06/2099')).toBeInTheDocument()
+    expect(screen.getByText('Hết hạn 01/01/2020')).toHaveClass('badge-danger')
+    expect(screen.getByText('Sắp hết, còn 10 ngày')).toHaveClass('badge-warning')
+    expect(screen.getByText('Còn hạn đến 30/06/2099')).toHaveClass('badge-success')
   })
 
   it('shows the name in capitals while typing and sends it uppercased', async () => {

@@ -105,6 +105,23 @@ describe('App room detail', () => {
     expect(screen.queryByRole('heading', { name: 'Phòng P101' })).not.toBeInTheDocument()
   })
 
+  it('keeps the caller month when a room is opened from the global search', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Chỉ số điện nước' }))
+    await pickMonth(userEvent, await screen.findByLabelText('Tháng'), '2026-10')
+    await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
+    await screen.findByRole('heading', { name: 'Phòng P101' })
+
+    const search = screen.getByRole('combobox', { name: 'Tìm phòng, người thuê, biển số' })
+    await userEvent.type(search, 'p101')
+    await screen.findByRole('option', { name: /P101/ })
+    await userEvent.keyboard('{Enter}')
+    await screen.findByText('Phòng chưa có hoá đơn nào')
+    await userEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
+
+    expect(await screen.findByLabelText('Tháng')).toHaveTextContent('Tháng 10/2026')
+  })
+
   it('opens the settings page from the room detail', async () => {
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'P101' }))

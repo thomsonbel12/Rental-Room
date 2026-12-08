@@ -102,7 +102,12 @@ function VehiclesPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
             </div>
             <label className="field filter mb-0">
               Tìm biển số, chủ xe
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input
+                type="search"
+                placeholder="Biển số, chủ xe hoặc phòng…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
             </label>
           </div>
 

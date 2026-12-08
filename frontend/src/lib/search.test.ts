@@ -22,6 +22,13 @@ describe('matchesQuery', () => {
     expect(matchesQuery('59X1-111.11', '59x2')).toBe(false)
   })
 
+  it('only ignores spaces and punctuation when the query has a digit', () => {
+    // 'na' không được khớp 'Nguyễn Văn An' qua chữ dính liền 'nguyenvanan'
+    expect(matchesQuery('NGUYỄN VĂN AN', 'na')).toBe(false)
+    expect(matchesQuery('NGUYỄN VĂN AN', 'van an')).toBe(true)
+    expect(matchesQuery('59X1-111.11', '59 x1')).toBe(true)
+  })
+
   it('treats a blank query as matching everything', () => {
     expect(matchesQuery('P101', '   ')).toBe(true)
   })

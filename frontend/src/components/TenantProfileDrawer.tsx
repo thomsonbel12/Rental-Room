@@ -128,7 +128,7 @@ function ProfileBody({
         ) : (
           <ol className="stay-timeline" aria-label="Các lần ở">
             {stays.map((stay) => (
-              <li key={`${stay.contract.id}-${stay.moveInDate}-${stay.role}`} className={stay.living ? 'stay-living' : ''}>
+              <li key={stay.memberId} className={stay.living ? 'stay-living' : ''}>
                 <span className="stay-room">
                   Phòng <RoomLink code={stay.contract.roomCode} onOpen={open(stay.contract.roomId)} />
                   <span className="badge badge-muted">{ROLE_LABELS[stay.role]}</span>

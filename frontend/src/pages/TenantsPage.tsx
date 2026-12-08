@@ -6,8 +6,8 @@ import type { TenantRequest, TenantResponse } from '../api/types'
 import DataTable from '../components/DataTable'
 import EditDrawer from '../components/EditDrawer'
 import IconButton from '../components/IconButton'
+import ResidenceBadge from '../components/ResidenceBadge'
 import { columnsFor } from '../lib/dataTable'
-import { formatDate, todayIso } from '../lib/format'
 import DateInput from '../components/DateInput'
 import VehiclesDialog from '../components/VehiclesDialog'
 import { useOpenProfile } from '../navigation'
@@ -77,14 +77,6 @@ function useTenantRow(): TenantRowActions {
   return actions
 }
 
-// Tạm trú: chưa đăng ký / hết hạn (cảnh báo) / còn hạn đến ngày
-function ResidenceCell({ tenant }: { tenant: TenantResponse }) {
-  const until = tenant.temporaryResidenceUntil
-  if (until === null) return <span className="badge badge-muted">Chưa đăng ký</span>
-  if (until < todayIso()) return <span className="badge badge-warning">Hết hạn {formatDate(until)}</span>
-  return <>Đến {formatDate(until)}</>
-}
-
 // Nút icon mở hộp thoại quản lý xe, kèm số xe hiện có
 function VehiclesCell({ tenant }: { tenant: TenantResponse }) {
   const { openVehicles } = useTenantRow()
@@ -145,7 +137,7 @@ const columns = [
     header: 'Tạm trú',
     // chưa đăng ký (null) xếp trước, rồi theo ngày hết hạn
     sortFn: (a, b, id) => String(a.getValue(id) ?? '').localeCompare(String(b.getValue(id) ?? '')),
-    cell: ({ row }) => <ResidenceCell tenant={row.original} />,
+    cell: ({ row }) => <ResidenceBadge until={row.original.temporaryResidenceUntil} />,
   }),
   column.accessor('vehicleCount', {
     header: 'Xe',

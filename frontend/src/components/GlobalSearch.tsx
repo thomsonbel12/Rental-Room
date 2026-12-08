@@ -10,10 +10,12 @@ import { VEHICLE_TYPE_LABELS } from '../lib/vehicles'
 // Tìm kiếm chung ở thanh trên: gõ ≥ 2 ký tự → gợi ý theo nhóm Phòng / Người thuê / Xe.
 // Mẫu ARIA combobox + listbox: ô nhập giữ focus, mũi tên ↑↓ chọn gợi ý (aria-activedescendant),
 // Enter mở, Escape đóng danh sách (lần nữa thì xoá chữ). Phím "/" ở bất kỳ đâu (trừ khi đang gõ trong ô khác)
-// đưa con trỏ vào ô tìm. Dữ liệu (phòng, người thuê, xe đang ở) chỉ tải lần đầu ô được focus.
+// đưa con trỏ vào ô tìm. Dữ liệu (phòng, người thuê, xe đang ở) tải khi ô được focus lần đầu, và tải lại khi focus
+// nếu lần tải trước đã quá STALE_MS (trong lúc tải lại vẫn gợi ý theo dữ liệu cũ).
 
 const MIN_CHARS = 2
 const MAX_PER_GROUP = 5
+const STALE_MS = 30_000
 
 interface SearchData {
   rooms: RoomResponse[]
@@ -78,9 +80,12 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export default function GlobalSearch({
   onOpenRoom,
   onOpenProfile,
+  shortcutEnabled = true,
 }: {
   onOpenRoom: (roomId: number) => void
   onOpenProfile: (tenantId: number) => void
+  // false khi đang mở ngăn kéo menu (điện thoại): phím "/" không nhảy ra sau ngăn kéo
+  shortcutEnabled?: boolean
 }) {
   const baseId = useId()
   const listboxId = `${baseId}-list`
@@ -90,14 +95,21 @@ export default function GlobalSearch({
   const [active, setActive] = useState(-1)
   const [data, setData] = useState<SearchData | null>(null)
   const [error, setError] = useState('')
-  const loadStarted = useRef(false)
+  // Thời điểm tải xong lần gần nhất (null: chưa có dữ liệu), lần tải đang chạy, số thứ tự lần tải mới nhất
+  const loadedAt = useRef<number | null>(null)
+  const loading = useRef(false)
+  const latestRequest = useRef(0)
+  const shortcutEnabledRef = useRef(shortcutEnabled)
+  useEffect(() => {
+    shortcutEnabledRef.current = shortcutEnabled
+  })
 
-  // Phím tắt "/": không khi đang gõ ở ô khác, không khi đang mở hộp thoại / khung trượt
+  // Phím tắt "/": không khi đang gõ ở ô khác, không khi đang mở hộp thoại / khung trượt / ngăn kéo menu / lịch, chọn tháng
   useEffect(() => {
     function onKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return
-      if (isTypingTarget(event.target)) return
-      if (document.querySelector('[aria-modal="true"]')) return
+      if (!shortcutEnabledRef.current || isTypingTarget(event.target)) return
+      if (document.querySelector('[aria-modal="true"], .popover')) return
       event.preventDefault()
       inputRef.current?.focus()
     }
@@ -105,14 +117,25 @@ export default function GlobalSearch({
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  function loadOnce() {
-    if (loadStarted.current) return
-    loadStarted.current = true
+  // Tải khi chưa có dữ liệu (kể cả sau lần lỗi) hoặc dữ liệu đã cũ; không chạy chồng hai lần tải.
+  // Kết quả của lần tải cũ hơn lần mới nhất thì bỏ qua.
+  function loadIfStale() {
+    if (loading.current) return
+    if (loadedAt.current !== null && Date.now() - loadedAt.current < STALE_MS) return
+    loading.current = true
+    const request = ++latestRequest.current
+    setError('')
     Promise.all([listRooms(), listTenants(), listCurrentVehicles()])
-      .then(([rooms, tenants, vehicles]) => setData({ rooms, tenants, vehicles }))
+      .then(([rooms, tenants, vehicles]) => {
+        if (request !== latestRequest.current) return
+        setData({ rooms, tenants, vehicles })
+        loadedAt.current = Date.now()
+      })
       .catch((e: Error) => {
-        setError(e.message)
-        loadStarted.current = false // focus lần sau thử lại
+        if (request === latestRequest.current) setError(e.message)
+      })
+      .finally(() => {
+        if (request === latestRequest.current) loading.current = false
       })
   }
 
@@ -121,6 +144,8 @@ export default function GlobalSearch({
   const flat = groups.flatMap((g) => g.items)
   const showPopup = open && enough
   const hasOptions = showPopup && flat.length > 0
+  // Câu báo không có kết quả: đọc qua vùng live luôn có trong DOM (vùng live vừa thêm vào thường không được đọc)
+  const noResults = showPopup && data !== null && flat.length === 0 ? `Không tìm thấy kết quả cho “${query.trim()}”` : ''
   const optionId = (index: number) => `${baseId}-option-${index}`
 
   function reset() {
@@ -173,7 +198,7 @@ export default function GlobalSearch({
         role="combobox"
         aria-label="Tìm phòng, người thuê, biển số"
         aria-expanded={hasOptions}
-        aria-controls={listboxId}
+        aria-controls={hasOptions ? listboxId : undefined}
         aria-autocomplete="list"
         aria-activedescendant={hasOptions && active >= 0 ? optionId(active) : undefined}
         placeholder="Tìm phòng, người thuê, biển số"
@@ -182,7 +207,7 @@ export default function GlobalSearch({
         enterKeyHint="search"
         value={query}
         onFocus={() => {
-          loadOnce()
+          loadIfStale()
           setOpen(true)
         }}
         onBlur={() => setOpen(false)}
@@ -196,18 +221,22 @@ export default function GlobalSearch({
       <kbd className="global-search-key" aria-hidden="true">
         /
       </kbd>
+      <p role="status" className="sr-only">
+        {noResults}
+      </p>
       {showPopup && (
         // Bấm chuột trong danh sách không làm ô nhập mất focus (không thì danh sách đóng trước khi kịp chọn)
         <div className="search-popup" onMouseDown={(event) => event.preventDefault()}>
-          {error ? (
+          {data === null && error ? (
             <p role="alert" className="search-message text-danger">
               {error}
             </p>
           ) : data === null ? (
             <p className="search-message">Đang tải...</p>
           ) : flat.length === 0 ? (
-            <p role="status" className="search-message">
-              Không tìm thấy kết quả cho “{query.trim()}”
+            // Trình đọc màn hình nghe câu này qua vùng live ở trên
+            <p aria-hidden="true" className="search-message">
+              {noResults}
             </p>
           ) : (
             <div role="listbox" id={listboxId} aria-label="Gợi ý tìm kiếm">

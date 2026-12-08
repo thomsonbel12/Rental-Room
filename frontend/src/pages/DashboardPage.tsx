@@ -61,10 +61,13 @@ interface DashboardData {
   periods: Period[]
   invoicesByPeriod: Record<Period, InvoiceSummary[]>
   expenses: ExpenseResponse[]
-  // Hiện tại (không theo tháng): người đang ở và xe của họ
-  residents: ResidentResponse[]
-  vehicles: CurrentVehicleResponse[]
 }
+
+// Hiện tại (không theo tháng): người đang ở và xe của họ — tải riêng một lần, lỗi chỉ hiện trong 2 ô của chúng
+type CurrentData =
+  | { state: 'loading' }
+  | { state: 'error'; message: string }
+  | { state: 'ready'; residents: ResidentResponse[]; vehicles: CurrentVehicleResponse[] }
 
 const ROOM_STATES: Record<RoomState, { label: string; icon: typeof CircleCheck }> = {
   vacant: { label: 'Trống', icon: CircleDashed },
@@ -100,6 +103,21 @@ function DashboardPage({
   const [period, setPeriod] = useState<Period>(initialPeriod ?? previousPeriod())
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState('')
+  const [current, setCurrent] = useState<CurrentData>({ state: 'loading' })
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([listResidents(), listCurrentVehicles()])
+      .then(([residents, vehicles]) => {
+        if (!cancelled) setCurrent({ state: 'ready', residents, vehicles })
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setCurrent({ state: 'error', message: e.message })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     // Đổi tháng nhanh: kết quả của tháng cũ về muộn thì bỏ qua
@@ -111,13 +129,11 @@ function DashboardPage({
       listReadings(period),
       Promise.all(periods.map((p) => listInvoices(p))),
       listExpenses(period),
-      listResidents(),
-      listCurrentVehicles(),
     ])
-      .then(([rooms, contracts, readings, invoiceLists, expenses, residents, vehicles]) => {
+      .then(([rooms, contracts, readings, invoiceLists, expenses]) => {
         if (cancelled) return
         const invoicesByPeriod = Object.fromEntries(periods.map((p, i) => [p, invoiceLists[i]]))
-        setData({ rooms, contracts, readings, periods, invoicesByPeriod, expenses, residents, vehicles })
+        setData({ rooms, contracts, readings, periods, invoicesByPeriod, expenses })
         setError('')
       })
       .catch((e: Error) => {
@@ -150,18 +166,24 @@ function DashboardPage({
           {error}
         </p>
       )}
-      {data === null ? !error && <p>Đang tải...</p> : <DashboardBody data={data} period={period} openRoom={openRoom} onNavigate={onNavigate} />}
+      {data === null ? (
+        !error && <p>Đang tải...</p>
+      ) : (
+        <DashboardBody data={data} current={current} period={period} openRoom={openRoom} onNavigate={onNavigate} />
+      )}
     </div>
   )
 }
 
 function DashboardBody({
   data,
+  current,
   period,
   openRoom,
   onNavigate,
 }: {
   data: DashboardData
+  current: CurrentData
   period: Period
   openRoom?: (roomId: number) => void
   onNavigate?: (key: PageKey) => void
@@ -176,8 +198,15 @@ function DashboardBody({
   const moves = movesInPeriod(data.contracts, period)
   const debts = olderUnpaid(data.periods, data.invoicesByPeriod, period)
   const open = (roomId: number) => openRoom && (() => openRoom(roomId))
-  const people = summarizeResidents(data.residents)
-  const vehicles = summarizeVehicles(data.vehicles)
+  const people = current.state === 'ready' ? summarizeResidents(current.residents) : null
+  const vehicles = current.state === 'ready' ? summarizeVehicles(current.vehicles) : null
+  // Ô Người đang ở / Xe khi chưa có số: đang tải hoặc lỗi (chỉ trong 2 ô này)
+  const currentNote =
+    current.state === 'error' ? (
+      <p className="stat-note text-danger">{current.message}</p>
+    ) : (
+      <p className="stat-note">Đang tải...</p>
+    )
   const goTo = (key: PageKey) => onNavigate && (() => onNavigate(key))
 
   return (
@@ -210,24 +239,30 @@ function DashboardBody({
           label="Người đang ở"
           icon={UserRoundCheck}
           tone="blue"
-          value={`${people.people} người`}
+          value={people ? `${people.people} người` : '–'}
           link={{ label: 'Xem danh sách người đang ở', onOpen: goTo('residents') }}
         >
-          <p className="stat-note">trong {people.rooms} phòng</p>
+          {people ? <p className="stat-note">trong {people.rooms} phòng</p> : currentNote}
         </Stat>
         <Stat
           label="Xe trong trọ"
           icon={Motorbike}
           tone="neutral"
-          value={`${vehicles.total} xe`}
+          value={vehicles ? `${vehicles.total} xe` : '–'}
           link={{ label: 'Xem danh sách xe trong trọ', onOpen: goTo('vehicles') }}
         >
-          <p className="stat-note">
-            {vehicles.total === 0 ? 'Chưa có xe nào' : <NoBreakParts parts={vehicles.byTypeParts} />}
-          </p>
-          <p className="stat-note">
-            Phí gửi <span className="whitespace-nowrap">{formatVnd(vehicles.monthlyFee)}/tháng</span>
-          </p>
+          {vehicles ? (
+            <>
+              <p className="stat-note">
+                {vehicles.total === 0 ? 'Chưa có xe nào' : <NoBreakParts parts={vehicles.byTypeParts} />}
+              </p>
+              <p className="stat-note">
+                Phí gửi <span className="whitespace-nowrap">{formatVnd(vehicles.monthlyFee)}/tháng</span>
+              </p>
+            </>
+          ) : (
+            currentNote
+          )}
         </Stat>
         <Stat label="Đã lập hoá đơn" icon={ReceiptText} tone="teal" value={formatVnd(money.billed)}>
           <p className="stat-note">

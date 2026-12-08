@@ -15,14 +15,14 @@ function compact(text: string): string {
   return normalizeText(text).replace(/[^a-z0-9]/g, '')
 }
 
-// text có chứa query không (bỏ dấu). Biển số / số điện thoại gõ thiếu gạch, chấm, cách vẫn khớp.
-// query rỗng (chỉ khoảng trắng) khớp mọi thứ.
+// text có chứa query không (bỏ dấu). query có chữ số (biển số, số điện thoại) thì gõ thiếu gạch, chấm, cách vẫn khớp;
+// query chỉ có chữ thì không (để 'na' không khớp 'Nguyễn Văn An' qua 'nguyenvanan'). query rỗng khớp mọi thứ.
 export function matchesQuery(text: string, query: string): boolean {
   const q = normalizeText(query.trim())
   if (q === '') return true
   if (normalizeText(text).includes(q)) return true
-  const qCompact = compact(query)
-  return qCompact !== '' && compact(text).includes(qCompact)
+  if (!/[0-9]/.test(q)) return false
+  return compact(text).includes(compact(query))
 }
 
 // Ít nhất một trong các chữ khớp query

@@ -198,6 +198,11 @@
     @apply mb-6 flex flex-wrap items-center justify-between gap-3;
   }
 
+  /* Đầu trang (có h1): cao bằng đầu trang có ô Tháng (nhãn + nút) để tiêu đề mọi trang nằm cùng một chỗ */
+  .page-header:has(> h1) {
+    @apply min-h-[3.875rem];
+  }
+
   /* Kính: nền trong (--glass-card), làm mờ + tăng độ bão hoà màu phía sau, viền sáng mảnh */
   .card {
     @apply mb-4 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-[1.75] sm:p-5;

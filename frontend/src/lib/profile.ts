@@ -3,6 +3,7 @@ import type { ContractResponse, InvoiceSummary, MemberRole } from '../api/types'
 
 // Một lần ở của người thuê theo một hợp đồng
 export interface Stay {
+  memberId: number // ContractMemberResponse.id: duy nhất cho mỗi lần ở
   contract: ContractResponse
   role: MemberRole
   moveInDate: string // 'YYYY-MM-DD'
@@ -19,6 +20,7 @@ export function tenantStays(contracts: ContractResponse[], tenantId: number): St
       if (member.tenantId !== tenantId) continue
       const moveOutDate = member.moveOutDate ?? (contract.status === 'ENDED' ? contract.endDate : null)
       stays.push({
+        memberId: member.id,
         contract,
         role: member.role,
         moveInDate: member.moveInDate,

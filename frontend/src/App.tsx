@@ -54,10 +54,16 @@ function App() {
     setCallerPeriod(period)
   }
 
+  // Mở phòng từ ô tìm kiếm chung / hồ sơ: không biết tháng trang đang xem, nên giữ nguyên callerPeriod
+  // ("Quay lại" vẫn về đúng tháng của trang đã mở phòng trước đó)
+  function openRoomKeepingCaller(roomId: number) {
+    setRoomDetail({ roomId })
+  }
+
   // Từ hồ sơ mở Chi tiết phòng: đóng hồ sơ trước
   function openRoomFromProfile(roomId: number) {
     setProfileId(null)
-    openRoom(roomId)
+    openRoomKeepingCaller(roomId)
   }
 
   // Mở ngăn kéo: đưa focus vào trong; Escape: đóng và trả focus về nút ☰
@@ -96,7 +102,11 @@ function App() {
         <span className="hidden font-semibold whitespace-nowrap sm:inline lg:hidden">
           {roomDetail ? 'Chi tiết phòng' : pageLabel(page)}
         </span>
-        <GlobalSearch onOpenRoom={(roomId) => openRoom(roomId)} onOpenProfile={setProfileId} />
+        <GlobalSearch
+          onOpenRoom={openRoomKeepingCaller}
+          onOpenProfile={setProfileId}
+          shortcutEnabled={!drawerOpen}
+        />
       </header>
 
       {drawerOpen && (

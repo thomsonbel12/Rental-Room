@@ -13,8 +13,10 @@ và **số xe hiện có trong trọ**. Đợt này chỉ nối dữ liệu đã
 | Frontend tự ghép từ API sẵn có (gọi `/tenants/{id}/vehicles` cho từng người) | Không đụng backend, nhưng N lời gọi cho trang xe, tìm theo biển số phải tải hết | Không |
 | **Thêm 2 endpoint đọc gọn ở backend** (người đang ở kèm phòng / ngày vào / số xe; xe của người đang ở kèm chủ / phòng) | Một lời gọi mỗi trang, backend là nguồn đúng duy nhất của "đang ở" | **Có** (quyết định của Claude) |
 
-"Đang ở" = thành viên (`contract_member`) của hợp đồng ACTIVE, chưa có ngày dọn đi (hoặc ngày dọn đi ≥ hôm nay) —
-đúng định nghĩa `GET /api/contracts/living` đang dùng.
+"Đang ở" = thành viên (`contract_member`) của hợp đồng ACTIVE **chưa có ngày dọn đi** (`moveOutDate IS NULL`) —
+đúng định nghĩa `GET /api/contracts/living` đang dùng. (Bản nháp đầu có thêm "hoặc ngày dọn đi ≥ hôm nay"; đã bỏ khi làm:
+ngày dọn đi là ngày người đó có thể vào phòng khác, nên nếu người chuyển phòng trong cùng một ngày vẫn tính là đang ở
+phòng cũ thì họ bị đếm hai lần — ở cả phòng cũ lẫn phòng mới. Xem `backend/CLAUDE.md`, mục Người đang ở và xe trong trọ.)
 
 ## Thiết kế
 

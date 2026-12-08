@@ -139,7 +139,12 @@ function ResidentsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
             </div>
             <label className="field filter mb-0">
               Lọc theo tên, SĐT, phòng
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input
+                type="search"
+                placeholder="Tên, SĐT hoặc phòng…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
             </label>
           </div>
 

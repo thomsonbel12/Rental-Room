@@ -59,10 +59,10 @@ describe('tenantStays', () => {
 
     const stays = tenantStays(contracts, 7)
 
-    expect(stays.map((s) => [s.contract.id, s.role, s.moveInDate, s.moveOutDate, s.living])).toEqual([
-      [2, 'OCCUPANT', '2026-06-01', null, true],
+    expect(stays.map((s) => [s.memberId, s.contract.id, s.role, s.moveInDate, s.moveOutDate, s.living])).toEqual([
+      [21, 2, 'OCCUPANT', '2026-06-01', null, true],
       // hợp đồng đã kết thúc: dòng thành viên chưa ghi ngày đi thì lấy ngày kết thúc hợp đồng
-      [1, 'HOLDER', '2026-01-01', '2026-05-31', false],
+      [10, 1, 'HOLDER', '2026-01-01', '2026-05-31', false],
     ])
   })
 })

@@ -143,6 +143,8 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Ô "Người đang ở" (số người, `trong m phòng`, từ `GET /api/residents`) và "Xe trong trọ" (tổng xe, đếm theo loại, tổng phí gửi/tháng,
   từ `GET /api/vehicles/current`) bấm được: `Stat` nhận `link={{ label, onOpen }}` → nhãn thành nút `.stat-open` (tên đọc là `label`, vd
   `Xem danh sách người đang ở`) có `::after` phủ cả ô (`.stat-link`). `DashboardPage` nhận `onNavigate(PageKey)` từ `App`.
+  Hai danh sách này không theo tháng nên tải trong `useEffect` riêng, một lần (đổi tháng không tải lại); lỗi chỉ hiện trong hai ô đó
+  (số thành `–`, ghi chú màu `--danger`), phần còn lại của trang vẫn hiện.
 - Cỡ số trong `.stat-value` co theo bề ngang ô (`cqi`, container là `.stat-main`) nên số tiền dài không tràn.
 - Mỗi ô dựng bằng component `Stat` trong `DashboardPage.tsx`, luôn đủ 4 phần `.stat-head` (nhãn + `.stat-icon`) /
   `.stat-main` / `.stat-extra` (có thể rỗng) / `.stat-foot` (ghi chú); `.stat` dùng `subgrid` nên số và vạch chân
@@ -159,8 +161,8 @@ Trang mới phải dùng lại các class của design system, không tự viế
   (`GET /api/residents`, `GET /api/vehicles/current`) — frontend không tự suy từ hợp đồng. Đầu trang là thẻ `.list-toolbar`
   (câu tổng `.list-summary` + `.list-summary-note`, ô lọc `type="search"`). Hàm thuần trong `src/lib/residents.ts` / `src/lib/vehicles.ts`
   (`VEHICLE_TYPE_LABELS` dùng chung với `VehiclesDialog`).
-- Lọc / tìm bỏ dấu tiếng Việt: `matchesQuery` / `matchesAny` (`src/lib/search.ts`: NFD + bỏ dấu, đ → d, chữ thường; biển số / SĐT gõ thiếu
-  gạch, chấm, cách vẫn khớp). Dùng cho mọi ô lọc mới.
+- Lọc / tìm bỏ dấu tiếng Việt: `matchesQuery` / `matchesAny` (`src/lib/search.ts`: NFD + bỏ dấu, đ → d, chữ thường; query có chữ số — biển số / SĐT —
+  thì gõ thiếu gạch, chấm, cách vẫn khớp; query chỉ có chữ thì không, để `na` không khớp "Nguyễn Văn An"). Dùng cho mọi ô lọc mới.
 - Nhãn tạm trú `<ResidenceBadge until>`: `Chưa đăng ký` / `Còn hạn đến …` / `Sắp hết, còn N ngày` (0–30 ngày, `RESIDENCE_EXPIRING_DAYS`) /
   `Hết hạn …` (`.badge-danger`); `residenceStatus(until, today)` có test biên.
 - **Hồ sơ người thuê** `<TenantProfileDrawer>`: khung chỉ xem `<ViewDrawer>` (cùng kiểu EditDrawer, không form / Lưu, cuối khung là Đóng;
@@ -174,5 +176,11 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - **Tìm kiếm chung** `<GlobalSearch>` nằm trong thanh trên của `App` (điện thoại: cạnh ☰, thay chỗ tên trang dưới 640px; từ 1024px: hàng
   trong suốt phía trên nội dung, canh phải, `relative z-20` để gợi ý nổi trên thẻ kính — `backdrop-filter` tạo lớp chồng riêng).
   Mẫu ARIA combobox + listbox có nhóm (`role="group"`), ≥ 2 ký tự, tối đa 5 gợi ý mỗi nhóm Phòng / Người thuê / Xe; ↑↓ đi vòng,
-  Enter mở (chưa chọn thì mở gợi ý đầu), Escape đóng rồi xoá chữ; phím `/` focus ô tìm (trừ khi đang gõ trong ô khác hoặc đang mở hộp
-  thoại `aria-modal`). Dữ liệu tải một lần khi focus lần đầu. Phòng → Chi tiết phòng; người thuê / xe → Hồ sơ (của chủ xe).
+  Enter mở (chưa chọn thì mở gợi ý đầu), Escape đóng rồi xoá chữ; `aria-controls` chỉ có khi listbox đang hiện; câu "Không tìm thấy…"
+  đọc qua vùng `role="status"` luôn có trong DOM. Phím `/` focus ô tìm, trừ khi đang gõ trong ô khác, đang mở hộp thoại `aria-modal`,
+  lịch / chọn tháng (`.popover`) hoặc ngăn kéo menu (`App` truyền `shortcutEnabled={!drawerOpen}`).
+  Dữ liệu tải khi focus lần đầu và tải lại khi focus nếu lần tải trước đã quá 30 giây (`STALE_MS`); trong lúc tải lại vẫn gợi ý theo dữ liệu
+  cũ, kết quả của lần tải cũ bị bỏ; lỗi chỉ hiện khi chưa có dữ liệu và bị xoá khi thử lại (focus lần sau).
+  Phòng → Chi tiết phòng (giữ nguyên `callerPeriod`, "Quay lại" về đúng tháng của trang đã mở phòng trước đó); người thuê / xe → Hồ sơ.
+- Trang Người thuê cũng dùng `<ResidenceBadge>` cho cột Tạm trú (nhãn giống trang Người đang ở và Hồ sơ).
+- `.page-header` có `h1` cao tối thiểu bằng đầu trang có ô Tháng (`min-h-[3.875rem]`) để tiêu đề mọi trang nằm cùng một chỗ.
