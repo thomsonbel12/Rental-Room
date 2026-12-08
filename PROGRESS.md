@@ -47,7 +47,26 @@ Kế hoạch: `docs/superpowers/plans/2026-12-08-contract-members-vehicles.md`
 - Frontend: 25 file test, 225 test pass; `npm run build` và `npm run lint` sạch.
 - DB dev: V15 tự chạy khi backend khởi động lại (nên sao lưu `backend/data/rental-room.mv.db` trước, như lúc áp V14).
 
+- Sửa sau Task 13: `a7a0203` phí xe tải lại khi đổi người ở (tạm tính khớp hoá đơn).
+- DB dev đã chạy V15. Bản sao trước V15: `backend/data/rental-room.before-V15.mv.db`. Đã tạo dữ liệu giả qua API
+  (phòng P03–P05, 7 người thuê, xe có phí, hoá đơn P02 tháng 11).
+
+## Đợt 4 — Làm đẹp giao diện: XONG
+
+| Việc | Commit |
+|---|---|
+| Sơ đồ phòng đều ô, form thêm xe gọn | `8eb305c`, `6a26f0c` |
+| Kính trong suốt + nền vệt màu, Popover kẹp trong màn hình, lưới 5 ô số liệu | `58528e3` |
+| Icon màu cho ô số liệu, vạch màu tiêu đề card | `9ccf0ce` |
+| Nhãn biểu đồ trên điện thoại, bảng Chỉ số vừa 1366px, khoảng cách hộp thoại | `2d84432` |
+| Bấm dòng để sửa trong khung trượt (`EditDrawer`), nút icon trong bảng (spec `5d2e610`) | `b7ea7de`, `7b47d15` |
+| Sửa sau review: bấm đúp, không đóng khi đang lưu, bảng Hợp đồng vừa 1366px (kết thúc hợp đồng qua hộp thoại, gộp cột) | `70b0d7f` |
+
+- Frontend: 28 file test, 262 test pass; `npm run build`, `npm run lint` sạch. `ui-reviewer` lần cuối: 0 lỗi.
+
 ## Bước tiếp theo
 
-- Review tổng thể cả nhánh `fe-innovation` (cả 3 đợt), kèm kiểm tra giao diện bằng `ui-reviewer`.
+- Review tổng thể cả nhánh `fe-innovation` (đợt 1–4), kèm kiểm tra giao diện bằng `ui-reviewer`.
 - Quyết định merge vào `main`.
+- Tính năng gợi ý (chưa làm): mã QR chuyển khoản trên hoá đơn, thu từng phần, báo hỏng / bảo trì phòng,
+  đặt phòng trước + lịch phòng, ảnh CCCD + sổ lưu trú.
