@@ -38,7 +38,7 @@ function TenantsPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const request = {
-      fullName: fullName.trim(),
+      fullName: fullName.trim().toLocaleUpperCase('vi'),
       phone: phone.trim(),
       // Backend yêu cầu đúng 12 chữ số hoặc null, nên chuỗi rỗng phải gửi là null
       idNumber: idNumber.trim() === '' ? null : idNumber.trim(),
@@ -82,7 +82,7 @@ function TenantsPage() {
       <form className="card form-grid" onSubmit={handleSubmit}>
         <label className="field">
           Họ tên
-          <input value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+          <input className="uppercase" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
         </label>
         <label className="field">
           Số điện thoại

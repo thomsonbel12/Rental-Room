@@ -4,6 +4,7 @@ import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.tenant.dto.TenantRequest;
 import com.example.rentalroom.tenant.dto.TenantResponse;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,15 +25,20 @@ public class TenantService {
     @Transactional
     public TenantResponse create(TenantRequest request) {
         Tenant tenant = tenantRepository.save(
-                new Tenant(request.fullName().trim(), request.phone(), request.idNumber()));
+                new Tenant(normalizeName(request.fullName()), request.phone(), request.idNumber()));
         return toResponse(tenant);
     }
 
     @Transactional
     public TenantResponse update(Long id, TenantRequest request) {
         Tenant tenant = getEntity(id);
-        tenant.update(request.fullName().trim(), request.phone(), request.idNumber());
+        tenant.update(normalizeName(request.fullName()), request.phone(), request.idNumber());
         return toResponse(tenant);
+    }
+
+    /** Names are stored in uppercase (like room codes), Vietnamese diacritics included: "Trần" -> "TRẦN". */
+    private String normalizeName(String fullName) {
+        return fullName.trim().toUpperCase(Locale.ROOT);
     }
 
     @Transactional

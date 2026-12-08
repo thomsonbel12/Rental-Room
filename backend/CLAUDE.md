@@ -32,7 +32,7 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 
 - Dev dùng H2 **file** ở `backend/data/` (git-ignored; xoá thư mục này để reset dữ liệu).
   Test dùng H2 in-memory.
-- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V6`, hiện tại).
+- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V7`, hiện tại).
   **Không sửa migration đã áp dụng** — thêm file `V<n+1>__mo_ta.sql` mới.
 - `spring.jackson.deserialization.accept-float-as-int=false`: JSON `3500.5` cho field số nguyên
   bị từ chối (tiền phải là số nguyên đồng), không âm thầm cắt phần lẻ.

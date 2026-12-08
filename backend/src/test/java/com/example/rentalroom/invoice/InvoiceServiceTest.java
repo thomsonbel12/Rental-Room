@@ -129,7 +129,7 @@ class InvoiceServiceTest {
         assertThat(detail.electricityNew()).isEqualTo(1325);
         assertThat(detail.waterOld()).isEqualTo(340);
         assertThat(detail.waterNew()).isEqualTo(352);
-        assertThat(detail.tenantName()).isEqualTo("Nguyễn Văn A");
+        assertThat(detail.tenantName()).isEqualTo("NGUYỄN VĂN A");
         assertThat(detail.lines().stream().mapToLong(line -> line.amount()).sum()).isEqualTo(detail.total());
     }
 
@@ -225,7 +225,7 @@ class InvoiceServiceTest {
 
         InvoiceDetail detail = invoiceService.get(summary.id());
         assertThat(detail.electricityOld()).isEqualTo(1550);
-        assertThat(detail.tenantName()).isEqualTo("Trần Thị B");
+        assertThat(detail.tenantName()).isEqualTo("TRẦN THỊ B");
         assertThat(detail.lines().get(1).quantity()).isEqualTo(50);
     }
 

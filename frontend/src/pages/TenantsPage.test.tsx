@@ -35,9 +35,28 @@ describe('TenantsPage', () => {
 
     await screen.findByRole('button', { name: 'Thêm' })
     expect(sentBody(fetchMock, 'POST', '/api/tenants')).toEqual({
-      fullName: 'An',
+      fullName: 'AN',
       phone: '0900000000',
       idNumber: null,
     })
+  })
+
+  it('shows the name in capitals while typing and sends it uppercased', async () => {
+    const fetchMock = mockApi({
+      'GET /api/tenants': () => jsonResponse([]),
+      'POST /api/tenants': () =>
+        jsonResponse({ id: 1, fullName: 'NGUYỄN VĂN A', phone: '0900000000', idNumber: null }, 201),
+    })
+    render(<TenantsPage />)
+    await screen.findByRole('button', { name: 'Thêm' })
+
+    const nameInput = screen.getByLabelText('Họ tên')
+    expect(nameInput).toHaveClass('uppercase')
+    await userEvent.type(nameInput, 'nguyễn văn a')
+    await userEvent.type(screen.getByLabelText('Số điện thoại'), '0900000000')
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+
+    await screen.findByRole('button', { name: 'Thêm' })
+    expect(sentBody(fetchMock, 'POST', '/api/tenants')).toMatchObject({ fullName: 'NGUYỄN VĂN A' })
   })
 })

@@ -41,7 +41,7 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const request = {
-      code: code.trim(),
+      code: code.trim().toLocaleUpperCase('vi'),
       monthlyRent: Number(monthlyRent),
       note: note.trim() === '' ? null : note.trim(),
     }
@@ -84,7 +84,7 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
       <form className="card form-grid" onSubmit={handleSubmit}>
         <label className="field">
           Mã phòng
-          <input value={code} onChange={(e) => setCode(e.target.value)} required />
+          <input className="uppercase" value={code} onChange={(e) => setCode(e.target.value)} required />
         </label>
         <label className="field">
           Tiền phòng

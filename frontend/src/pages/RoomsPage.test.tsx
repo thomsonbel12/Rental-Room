@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatVnd } from '../lib/format'
 import RoomsPage from './RoomsPage'
-import { cellLabelsMatchHeaders, jsonResponse, mockApi } from './testUtils'
+import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
 
 describe('RoomsPage', () => {
   afterEach(() => {
@@ -48,6 +48,25 @@ describe('RoomsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Mã phòng P101 đã tồn tại')
+  })
+
+  it('shows the room code in capitals while typing and sends it uppercased', async () => {
+    const fetchMock = mockApi({
+      'GET /api/rooms': () => jsonResponse([]),
+      'POST /api/rooms': () =>
+        jsonResponse({ id: 1, code: 'P101', floor: null, monthlyRent: 2500000, status: 'VACANT' }, 201),
+    })
+    render(<RoomsPage />)
+    await screen.findByRole('button', { name: 'Thêm' })
+
+    const codeInput = screen.getByLabelText('Mã phòng')
+    expect(codeInput).toHaveClass('uppercase')
+    await userEvent.type(codeInput, 'p101')
+    await userEvent.type(screen.getByLabelText('Tiền phòng'), '2500000')
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+
+    await screen.findByRole('button', { name: 'Thêm' })
+    expect(sentBody(fetchMock, 'POST', '/api/rooms')).toMatchObject({ code: 'P101' })
   })
 })
 

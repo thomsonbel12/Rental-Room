@@ -27,24 +27,25 @@ class TenantServiceTest {
     TenantService tenantService;
 
     @Test
-    void createTrimsFullName() {
+    void createTrimsAndUppercasesFullName() {
         when(tenantRepository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        tenantService.create(new TenantRequest("  Nguyễn Văn A ", "0901234567", null));
+        tenantService.create(new TenantRequest("  Nguyễn Văn ễ ", "0901234567", null));
 
         ArgumentCaptor<Tenant> saved = ArgumentCaptor.forClass(Tenant.class);
         verify(tenantRepository).save(saved.capture());
-        assertThat(saved.getValue().getFullName()).isEqualTo("Nguyễn Văn A");
+        // chữ có dấu tiếng Việt cũng thành chữ hoa (ễ -> Ễ)
+        assertThat(saved.getValue().getFullName()).isEqualTo("NGUYỄN VĂN Ễ");
     }
 
     @Test
-    void updateTrimsFullName() {
+    void updateTrimsAndUppercasesFullName() {
         Tenant tenant = new Tenant("Cũ", "0901234567", null);
         when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
 
         tenantService.update(1L, new TenantRequest(" Trần Thị B ", "0912345678", "012345678901"));
 
-        assertThat(tenant.getFullName()).isEqualTo("Trần Thị B");
+        assertThat(tenant.getFullName()).isEqualTo("TRẦN THỊ B");
         assertThat(tenant.getPhone()).isEqualTo("0912345678");
         assertThat(tenant.getIdNumber()).isEqualTo("012345678901");
     }
