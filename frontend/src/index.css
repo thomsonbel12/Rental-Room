@@ -41,8 +41,35 @@
   color-scheme: light;
 }
 
-[data-theme='dark'] {
-  /* Task 3: giá trị cho giao diện tối */
+/* Giao diện tối: chỉ ghi đè biến. Bọc trong `screen` nên khi in, mọi biến tự quay về
+   giá trị sáng ở trên — hoá đơn in ra luôn nền trắng chữ đậm, dù đang bật giao diện tối. */
+@media screen {
+  [data-theme='dark'] {
+    --bg: #0d1d18;
+    --blob-1: #174a3b;
+    --blob-2: #12344a;
+    --glass: rgb(22 44 37 / 0.55);
+    --glass-strong: rgb(18 38 32 / 0.82);
+    --glass-border: rgb(255 255 255 / 0.1);
+    --shadow: 0 8px 32px rgb(0 0 0 / 0.35);
+    --ink: #e3f1eb;
+    --ink-muted: #9db8ae;
+    --line: rgb(255 255 255 / 0.1);
+    --primary: #1f7a5c;
+    --primary-hover: #2a8c6b;
+    --on-primary: #ffffff;
+    --ring: #8fd1b5;
+    --input-bg: rgb(13 29 24 / 0.7);
+    --input-border: #6f9487;
+    --danger: #fda29b;
+    --danger-bg: rgb(180 35 24 / 0.18);
+    --warning: #fec84b;
+    --warning-bg: rgb(138 75 0 / 0.25);
+    --success: #8fd1b5;
+    --success-bg: rgb(31 122 92 / 0.25);
+
+    color-scheme: dark;
+  }
 }
 
 /* 3. Theme Tailwind: biến ở trên thành utility (bg-glass, text-ink, …) -- */

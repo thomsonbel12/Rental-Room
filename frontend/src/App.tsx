@@ -1,6 +1,7 @@
-import { Menu } from 'lucide-react'
+import { Menu, Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import Sidebar from './components/Sidebar'
+import { applyTheme, getInitialTheme, type Theme } from './lib/theme'
 import { pageLabel, type PageKey } from './navigation'
 import ContractsPage from './pages/ContractsPage'
 import InvoicesPage from './pages/InvoicesPage'
@@ -15,6 +16,11 @@ function App() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const [theme, setTheme] = useState<Theme>(getInitialTheme)
+
+  useEffect(() => {
+    applyTheme(theme)
+  }, [theme])
 
   function closeDrawer({ returnFocus }: { returnFocus: boolean }) {
     setDrawerOpen(false)
@@ -78,6 +84,22 @@ function App() {
             onNavigate={navigate}
             onClose={() => closeDrawer({ returnFocus: true })}
             closeButtonRef={closeButtonRef}
+            footer={
+              // Tên nút luôn là "Giao diện tối"; aria-pressed cho biết đang bật hay tắt
+              <button
+                type="button"
+                aria-pressed={theme === 'dark'}
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left font-medium text-ink transition-colors hover:bg-glass-strong"
+              >
+                {theme === 'dark' ? (
+                  <Sun aria-hidden="true" className="size-5 flex-none" />
+                ) : (
+                  <Moon aria-hidden="true" className="size-5 flex-none" />
+                )}
+                Giao diện tối
+              </button>
+            }
           />
         </div>
       </aside>

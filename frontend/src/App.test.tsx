@@ -16,6 +16,22 @@ describe('App', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    // App lưu theme vào localStorage và <html>; dọn để test sau bắt đầu từ trạng thái sạch
+    localStorage.clear()
+    delete document.documentElement.dataset.theme
+  })
+
+  it('toggles the dark theme from the sidebar and remembers it', async () => {
+    render(<App />)
+    const toggle = screen.getByRole('button', { name: 'Giao diện tối' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('rental-room-theme')).toBe('dark')
+    await userEvent.click(toggle)
+    expect(document.documentElement.dataset.theme).toBe('light')
+    await screen.findByRole('table')
   })
 
   it('renders all six navigation buttons', async () => {

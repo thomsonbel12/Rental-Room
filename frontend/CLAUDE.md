@@ -12,6 +12,8 @@ Chạy `npm test`, `npm run build` và `npm run lint` pass trước khi báo "xo
 ## Stack
 
 - Node 26 LTS (Vite 8 cần Node ≥ 20.19), React 19, TypeScript 7, Vite 8
+- Tailwind CSS 4 (plugin `@tailwindcss/vite`, không có file `tailwind.config`), icon `lucide-react`,
+  font Be Vietnam Pro (`@fontsource/be-vietnam-pro`, chạy offline).
 - Chưa dùng thư viện UI, router hay state management — hỏi trước khi thêm dependency mới.
 
 ## Quy ước code
@@ -26,7 +28,18 @@ Chạy `npm test`, `npm run build` và `npm run lint` pass trước khi báo "xo
 
 ## Giao diện
 
-Trang mới phải dùng lại các class của design system trong `src/index.css`, không tự viết CSS riêng:
+Phong cách kính mờ tông xanh ngọc, có giao diện tối. Cách tổ chức trong `src/index.css`:
+
+- Màu là **biến CSS** trong `:root` (`--ink`, `--glass`, `--primary`…); giao diện tối chỉ ghi đè biến
+  qua `[data-theme='dark']` (đặt trên `<html>` bởi `src/lib/theme.ts`). Không viết mã màu cứng trong JSX.
+- `@theme inline` biến các biến đó thành utility Tailwind: `bg-glass`, `text-ink`, `border-line`…
+- Class dùng chung (bên dưới) viết bằng `@apply` trong `@layer components`. Trang mới dùng lại chúng;
+  utility Tailwind chỉ dùng cho bố cục riêng của từng chỗ (sidebar, lưới…).
+- Kính mờ (`backdrop-blur`) chỉ cho sidebar, thanh trên và `.card` — không cho từng hàng bảng.
+- Icon lucide đi kèm chữ thì luôn `aria-hidden="true"`.
+- Sidebar cố định từ `lg` (1024px), dưới đó là ngăn kéo mở bằng nút ☰ (`src/App.tsx`).
+
+Trang mới phải dùng lại các class của design system, không tự viết CSS riêng:
 
 - Khung: `.card`, `.page-header`, `.form-grid` + `.field` (label bọc input).
 - Nút: `.btn` + `.btn-primary` / `.btn-secondary` / `.btn-danger` (nút `disabled` tự mờ đi).
