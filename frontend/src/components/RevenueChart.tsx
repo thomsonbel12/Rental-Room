@@ -48,30 +48,39 @@ function RevenueChart({ months, current }: { months: RevenueMonth[]; current: Pe
               </div>
             </>
           )}
-          {months.map((m) => {
+          {months.map((m, index) => {
             const total = m.collected + m.outstanding
             const label = `Tháng ${formatPeriod(m.period)}: đã thu ${formatVnd(m.collected)}, còn nợ ${formatVnd(m.outstanding)}`
+            // Nửa trái neo mép trái của cột, nửa phải neo mép phải: ô chú thích không tràn khỏi biểu đồ
+            const tipAnchor = index < months.length / 2 ? 'left-0' : 'right-0'
             return (
-              <div key={m.period} className="chart-column" tabIndex={0} aria-label={label}>
-                <div className="chart-tip" aria-hidden="true">
+              <div key={m.period} className="chart-column" tabIndex={0} role="img" aria-label={label}>
+                <div className={`chart-tip ${tipAnchor}`} aria-hidden="true">
                   <span className="block font-semibold">Tháng {formatPeriod(m.period)}</span>
                   <strong className="mt-1 block">{formatVnd(m.collected)}</strong>
                   <span className="text-ink-muted">đã thu</span>
                   <strong className="mt-1 block">{formatVnd(m.outstanding)}</strong>
                   <span className="text-ink-muted">còn nợ</span>
                 </div>
-                {m.period === current && total > 0 && (
-                  <span className="chart-total" aria-hidden="true">
-                    {compact.format(total)}
-                  </span>
-                )}
-                {m.outstanding > 0 && (
-                  <div className="chart-bar rounded-t bg-chart-outstanding" style={{ height: height(m.outstanding) }} />
-                )}
-                {m.collected > 0 && (
-                  <div
-                    className={`chart-bar bg-chart-paid ${m.outstanding > 0 ? '' : 'rounded-t'}`}
-                    style={{ height: height(m.collected) }} />
+                {/* Cả cột cao theo tổng; hai đoạn chia nhau theo tỷ lệ (flex-grow) bên trong.
+                    Nhãn tổng đặt tuyệt đối phía trên nên không chiếm chiều cao của cột. */}
+                {total > 0 && (
+                  <div className="chart-stack" style={{ height: height(total) }}>
+                    {m.period === current && (
+                      <span className="chart-total" aria-hidden="true">
+                        {compact.format(total)}
+                      </span>
+                    )}
+                    {m.outstanding > 0 && (
+                      <div className="chart-bar rounded-t bg-chart-outstanding" style={{ flexGrow: m.outstanding }} />
+                    )}
+                    {m.collected > 0 && (
+                      <div
+                        className={`chart-bar bg-chart-paid ${m.outstanding > 0 ? '' : 'rounded-t'}`}
+                        style={{ flexGrow: m.collected }}
+                      />
+                    )}
+                  </div>
                 )}
               </div>
             )

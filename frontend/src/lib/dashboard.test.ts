@@ -63,14 +63,12 @@ describe('summarizeRooms', () => {
     expect(summarizeRooms([], [])).toEqual({ total: 0, occupied: 0, vacant: 0, occupancyPercent: 0, vacantRent: 0 })
   })
 
-  it('counts rooms with an active contract as occupied and sums the rent of vacant rooms', () => {
+  // Theo tháng đang xem (giống Sơ đồ phòng): có dòng chỉ số của tháng = có người thuê tháng đó.
+  // Phòng 3 có thể đang có hợp đồng bắt đầu sau tháng này, nhưng tháng này vẫn là trống.
+  it('counts rooms with a reading row of the month as occupied and sums the rent of vacant rooms', () => {
     const rooms = [room(1, 'P1', 2_000_000), room(2, 'P2', 2_500_000), room(3, 'P3', 3_000_000)]
-    const contracts = [
-      contract({ id: 1, roomId: 1 }),
-      contract({ id: 2, roomId: 2 }),
-      contract({ id: 3, roomId: 3, status: 'ENDED', endDate: '2026-10-31' }),
-    ]
-    expect(summarizeRooms(rooms, contracts)).toEqual({
+    const readings = [reading(1, 100, 10), reading(2, null, null)]
+    expect(summarizeRooms(rooms, readings)).toEqual({
       total: 3,
       occupied: 2,
       vacant: 1,

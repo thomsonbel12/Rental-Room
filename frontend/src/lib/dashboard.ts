@@ -21,9 +21,12 @@ export function recentPeriods(period: Period, count: number): Period[] {
   return periods
 }
 
-/** Phòng "đang thuê" = có hợp đồng ACTIVE. */
-export function summarizeRooms(rooms: RoomResponse[], contracts: ContractResponse[]) {
-  const occupiedRoomIds = new Set(contracts.filter((c) => c.status === 'ACTIVE').map((c) => c.roomId))
+/**
+ * Phòng có người thuê **trong tháng đang xem** = có dòng chỉ số của tháng đó (cùng cách với Sơ đồ phòng),
+ * nên xem tháng cũ không bị lẫn hợp đồng mới ký sau tháng đó.
+ */
+export function summarizeRooms(rooms: RoomResponse[], readings: ReadingRow[]) {
+  const occupiedRoomIds = new Set(readings.map((r) => r.roomId))
   const vacantRooms = rooms.filter((r) => !occupiedRoomIds.has(r.id))
   const occupied = rooms.length - vacantRooms.length
   return {

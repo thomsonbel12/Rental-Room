@@ -16,6 +16,8 @@
 - **Task 3: xong** (`src/lib/dashboard.ts`, 11 test).
 - **Task 4: xong** (trang Tổng quan + `RevenueChart`, 7 test; FE 110/110). Màu biểu đồ qua validator dataviz: sáng `#0f8a62`/`#e8a33d` (CVD ΔE 15.7, tương phản cam 2.03 → có chú giải + bảng số liệu), tối `#1f9068`/`#c98a2a` (ALL PASS). Ruling: test số tiền so `textContent` vì `getByText` không khớp NBSP của `formatVnd` (giống test trang Phòng).
 - **Task 5: xong** (Tổng quan là trang mặc định; FE 112/112). Tiếp theo: review toàn nhánh (subagent), rồi Phần B.
+- **Review cuối (Opus): 0 Critical.** Đã sửa (RED→GREEN, FE 114/114): (1) ô số phòng đếm theo dòng chỉ số của tháng đang xem, khớp Sơ đồ phòng — test `counts rooms with a reading row of the month…`; (2) chú thích biểu đồ neo trái/phải, không tràn ngang ở 375px — `anchors tooltips to the inner side`; (3) nâng Minor→Important: cột tháng hiện tại bị vẽ thấp do nhãn tổng chiếm chỗ → cột cao theo tổng, nhãn đặt tuyệt đối — `gives months with equal totals the same column height`. Kèm `role="img"` cho cột.
+- Minor để sau: lỗi cũ không xoá khi đổi tháng; trang Tổng quan rỗng chưa chỉ đường tới trang Phòng/hoá đơn; phòng đổi người giữa tháng hiện "Trống"; "Nợ các tháng trước" chỉ 5 tháng; ô Hết hạn dự kiến cho chọn đúng ngày bắt đầu (backend từ chối); ô ngày trống hiện rỗng thay vì "—"; V7 sửa cả tên trong hoá đơn cũ (cố ý).
 - Phần B đã có quyết định (cuối file). Người dùng đã duyệt, cách chạy: Native. (Câu hỏi cũ:
   (1) plan đã đúng ý chưa, thêm/bớt khối nào ở Tổng quan, (2) cách chạy — đề xuất **Native**
   (superpowers:executing-plans, tự làm từng task + 1 subagent review cuối, model mạnh nhất).)

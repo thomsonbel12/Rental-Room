@@ -120,7 +120,7 @@ function DashboardBody({
   openRoom?: (roomId: number) => void
 }) {
   const invoices = data.invoicesByPeriod[period] ?? []
-  const roomStats = summarizeRooms(data.rooms, data.contracts)
+  const roomStats = summarizeRooms(data.rooms, data.readings)
   const money = summarizeMoney(invoices)
   const todo = buildTodo(data.readings, invoices)
   const board = roomBoard(data.rooms, data.readings, invoices)
@@ -133,7 +133,7 @@ function DashboardBody({
     <>
       <section aria-label="Số liệu tháng" className="stat-grid">
         <div className="stat">
-          <p className="stat-label">Phòng đang thuê</p>
+          <p className="stat-label">Phòng có người thuê</p>
           <p className="stat-value">
             {roomStats.occupied}/{roomStats.total}
           </p>
