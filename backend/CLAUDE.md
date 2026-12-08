@@ -127,8 +127,13 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 - `V17` thêm 3 cột nullable vào dòng cài đặt duy nhất `billing_settings`: `bank_name` ≤100, `bank_account_number` ≤30, `bank_account_holder` ≤100.
 - Endpoint riêng (không gộp vào `/api/settings/billing`, để lưu giá không xoá nhầm thông tin ngân hàng và ngược lại):
   `GET|PUT /api/settings/payment` — `{ bankName, bankAccountNumber, bankAccountHolder }` (đều có thể `null`).
-  Số tài khoản chỉ gồm chữ số và khoảng trắng (400 tiếng Việt). Service trim; ô trống / chỉ khoảng trắng lưu `null`.
+  `PUT` là **thay toàn bộ** 3 ô: ô không gửi (hoặc `null`) bị xoá — luôn gửi đủ 3 ô.
+  Số tài khoản chỉ gồm chữ số và khoảng trắng; tên ngân hàng / chủ tài khoản không chứa ký tự điều khiển (400 tiếng Việt).
+  Service bỏ khoảng trắng hai đầu kể cả NBSP / U+3000 (`strip()` không bỏ NBSP); rỗng lưu `null`.
   Không bắt buộc điền đủ 3 ô — frontend chỉ dùng khi đủ. Không có QR, không gọi dịch vụ ngoài.
+- `BillingSettings` có `@DynamicUpdate` (UPDATE chỉ ghi cột đã đổi): `/billing` và `/payment` lưu chồng lên nhau không làm mất cột của bên kia
+  (`SettingsServiceTest.savingPricesDoesNotOverwriteBankColumnsChangedMeanwhile`).
+- Biết trước, chưa sửa: body vi phạm nhiều ràng buộc cùng lúc thì `GlobalExceptionHandler` trả lỗi `findFirst` — thứ tự không cố định.
 
 ## Test
 

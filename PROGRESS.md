@@ -134,6 +134,10 @@ Spec: `docs/superpowers/specs/2026-12-09-bank-transfer-info-design.md`. Không �
   `<MÃ PHÒNG> T<MM>/<YYYY>`; tải thông tin chuyển khoản lỗi ở Chi tiết hoá đơn thì bỏ qua im lặng.
 - Ảnh chụp Cài đặt + Hoá đơn (desktop sáng, mobile tối) và Chi tiết hoá đơn có khối chuyển khoản (kể cả chế độ in), dùng giá trị giả rồi xoá:
   không lỗi console/HTTP, không tràn ngang.
+- Vòng sửa sau review: `@DynamicUpdate` cho `BillingSettings` (lưu giá / chuyển khoản chồng nhau không mất cột); bỏ NBSP / U+3000 hai đầu,
+  chặn ký tự điều khiển; Sao chép / In chờ tải xong thông tin chuyển khoản (lỗi → nhãn nhỏ, vẫn dùng được); nội dung chuyển khoản
+  `P101 T11 2026` (bỏ `/`, dấu); in bỏ lề sidebar (`.app-main`) và thẻ chuyển khoản gọn; placeholder + khoá ô khi lưu.
+  Backend 348 test, frontend 42 file / 381 test pass; build, lint sạch. Chưa sửa: thứ tự lỗi `findFirst` của `GlobalExceptionHandler` (có từ trước).
 
 ## Bước tiếp theo
 

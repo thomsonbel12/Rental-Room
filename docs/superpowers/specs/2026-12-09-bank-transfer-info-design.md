@@ -16,7 +16,10 @@ Không QR, không gọi dịch vụ ngoài, không thêm dependency, không đ�
   - `bankAccountNumber` ≤ 30 ký tự — "Số tài khoản tối đa 30 ký tự"; chỉ chữ số và khoảng trắng (`^[0-9 ]*$`) —
     "Số tài khoản chỉ gồm chữ số và khoảng trắng".
   - `bankAccountHolder` ≤ 100 ký tự — "Tên chủ tài khoản tối đa 100 ký tự".
-- Service: trim từng ô; chuỗi rỗng / chỉ khoảng trắng → lưu `null`. Không bắt buộc điền đủ cả 3 (lưu từng phần được);
+- Tên ngân hàng / chủ tài khoản không chứa ký tự điều khiển (`P{Cntrl}*`) — "Tên ngân hàng / Tên chủ tài khoản không được chứa ký tự điều khiển".
+- `PUT` thay **cả 3** ô (ô vắng mặt trong body bị xoá).
+- Service: bỏ khoảng trắng hai đầu, kể cả NBSP (U+00A0) và U+3000; rỗng → lưu `null`.
+- `BillingSettings` có `@DynamicUpdate`: UPDATE chỉ ghi cột đã đổi, nên lưu giá và lưu thông tin chuyển khoản cùng lúc không ghi đè nhau. Không bắt buộc điền đủ cả 3 (lưu từng phần được);
   frontend chỉ hiện khối chuyển khoản khi đủ 3.
 
 ## 2. Frontend — Cài đặt
@@ -34,13 +37,17 @@ Không QR, không gọi dịch vụ ngoài, không thêm dependency, không đ�
 
   ```
   Chuyển khoản: <bankName> - <bankAccountNumber> - <bankAccountHolder>
-  Nội dung: <ROOMCODE> T<MM>/<YYYY>
+  Nội dung: <ROOMCODE> T<MM> <YYYY>
   ```
 
+- Nội dung chuyển khoản chỉ gồm chữ không dấu, số và khoảng trắng (nhiều app ngân hàng bỏ `/`, `-`, dấu): mã phòng bỏ dấu, `đ` → `D`,
+  viết hoa, bỏ ký tự khác `A-Z0-9 `; vd `P101 T11 2026`.
 - `invoiceMessage(invoice, payment?)` nối hai dòng đó sau "Còn phải trả". Test so chuỗi chính xác: chưa thu + đủ 3 ô,
   đã thu (không có dòng chuyển khoản), thiếu một ô (không có).
 
 ## 4. Chi tiết hoá đơn / bản in
 
-- `InvoiceDetail` tải thêm `getPaymentSettings()` (lỗi → coi như chưa có, không chặn trang). Hoá đơn chưa thu + đủ 3 ô →
-  thẻ "Thông tin chuyển khoản" (có in) hiện đúng hai dòng `paymentLines`. Nút "Sao chép tin nhắn" truyền `payment` vào `invoiceMessage`.
+- `InvoiceDetail` tải thêm `getPaymentSettings()`. Đang tải: nút Sao chép tin nhắn / In bị khoá (title "Đang tải…").
+  Lỗi → coi như chưa có, vẫn sao chép / in được, cạnh các nút có nhãn `badge-muted` "Không tải được thông tin chuyển khoản". Hoá đơn chưa thu + đủ 3 ô →
+  thẻ "Thông tin chuyển khoản" (có in, `.transfer-card` gọn khi in) hiện đúng hai dòng `paymentLines`.
+- In: `.app-main` (khung nội dung cạnh sidebar trong `App`) bỏ `padding-left` khi in. Nút "Sao chép tin nhắn" truyền `payment` vào `invoiceMessage`.

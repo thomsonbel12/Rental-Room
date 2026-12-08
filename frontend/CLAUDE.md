@@ -230,6 +230,9 @@ Trang mới phải dùng lại các class của design system, không tự viế
   API `getPaymentSettings` / `updatePaymentSettings` (`GET|PUT /api/settings/payment`), ô trống gửi `null`. Số tài khoản có chữ khác số / khoảng trắng
   thì báo lỗi ngay trong nhãn và khoá nút Lưu (tên nhãn đổi theo lỗi — test tìm bằng `/^Số tài khoản/`).
 - `paymentLines(invoice, payment)` (`src/lib/invoiceMessage.ts`): hoá đơn UNPAID **và** đủ 3 ô → `Chuyển khoản: <ngân hàng> - <số TK> - <chủ TK>` và
-  `Nội dung: <MÃ PHÒNG> T<MM>/<YYYY>`; còn lại `[]`. `invoiceMessage(invoice, payment?)` nối sau "Còn phải trả".
-- Chi tiết hoá đơn tải thêm `getPaymentSettings()` (lỗi → bỏ qua, không chặn trang), hiện thẻ `role="region"` "Thông tin chuyển khoản" (có in)
-  với đúng hai dòng đó, và truyền `payment` cho "Sao chép tin nhắn". Không QR, không gọi dịch vụ ngoài.
+  `Nội dung: <MÃ PHÒNG> T<MM> <YYYY>` (chỉ chữ không dấu, số, khoảng trắng — app ngân hàng hay bỏ `/`); còn lại `[]`. `invoiceMessage(invoice, payment?)` nối sau "Còn phải trả".
+- Chi tiết hoá đơn tải thêm `getPaymentSettings()`: đang tải thì Sao chép tin nhắn / In khoá (title "Đang tải…"; test chờ nút bật bằng
+  `enabledCopyButton()`); lỗi thì vẫn dùng được, cạnh nút có `.badge badge-muted` "Không tải được thông tin chuyển khoản". Hiện thẻ `role="region"` "Thông tin chuyển khoản" (có in)
+  với đúng hai dòng đó (`.transfer-card`, khi in gọn lại), và truyền `payment` cho "Sao chép tin nhắn". Không QR, không gọi dịch vụ ngoài.
+- Ô nhập ở thẻ Cài đặt có placeholder ví dụ và bị khoá khi đang lưu.
+- In: khung nội dung trong `App` có class `.app-main`; `@media print` bỏ `padding-left` (chỗ của sidebar).
