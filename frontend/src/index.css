@@ -29,6 +29,7 @@
   --primary-hover: #17614a;
   --on-primary: #ffffff;
   --ring: #1f7a5c;
+  --link: #1f7a5c; /* chữ link: 5.1:1 trên kính sáng */
   --input-bg: rgb(255 255 255 / 0.9);
   --input-border: #6b8a80;
   --danger: #b42318;
@@ -59,6 +60,7 @@
     --primary-hover: #2a8c6b;
     --on-primary: #ffffff;
     --ring: #8fd1b5;
+    --link: #8fd1b5;
     --input-bg: rgb(13 29 24 / 0.7);
     --input-border: #6f9487;
     --danger: #fda29b;
@@ -85,6 +87,7 @@
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-ring: var(--ring);
+  --color-link: var(--link);
   --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
   --color-warning: var(--warning);
@@ -302,6 +305,39 @@
 
   .invoice-detail .table-responsive {
     @apply mb-4;
+  }
+
+  /* Nút trông như link (mã phòng mở trang Chi tiết phòng, "Sửa phí ở Cài đặt").
+     Dùng --link chứ không phải --primary: --primary làm chữ trên nền tối không đủ tương phản. */
+  .link-button {
+    @apply inline-flex cursor-pointer items-center rounded-md font-semibold text-link underline-offset-4 hover:underline;
+  }
+
+  /* Trên điện thoại ô bấm cao ≥ 44px; trong đoạn chữ thì không đội dòng lên */
+  @media (pointer: coarse) {
+    .link-button {
+      @apply min-h-11;
+    }
+  }
+
+  /* Các bước có thứ tự của một tháng: nhập chỉ số → tạm tính → hoá đơn */
+  .steps {
+    @apply flex flex-col gap-6;
+    counter-reset: step;
+  }
+
+  .steps > li {
+    @apply relative pl-11;
+    counter-increment: step;
+  }
+
+  .steps > li::before {
+    content: counter(step);
+    @apply absolute top-0 left-0 flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-on-primary;
+  }
+
+  .steps h3 {
+    @apply mb-2 min-h-8 text-base/8 font-semibold;
   }
 }
 

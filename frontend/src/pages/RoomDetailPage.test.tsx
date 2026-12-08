@@ -1,0 +1,260 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formatVnd as rawFormatVnd } from '../lib/format'
+import RoomDetailPage from './RoomDetailPage'
+import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
+
+// Testing Library chuẩn hoá khoảng trắng (kể cả nbsp) trong text của DOM
+const formatVnd = (n: number) => rawFormatVnd(n).replace(/\s/g, ' ')
+
+const NOV = '2026-11'
+const room = { id: 1, code: 'P101', monthlyRent: 2_000_000, note: null }
+const otherRoom = { id: 2, code: 'P102', monthlyRent: 1_800_000, note: null }
+const activeContract = {
+  id: 3,
+  roomId: 1,
+  roomCode: 'P101',
+  tenantId: 4,
+  tenantName: 'Nguyễn Văn A',
+  startDate: '2026-10-01',
+  endDate: null,
+  monthlyRent: 2_500_000,
+  deposit: 2_000_000,
+  startElectricity: 50,
+  startWater: 5,
+  status: 'ACTIVE',
+}
+const settings = { electricityPrice: 3500, waterPrice: 15000, fixedFees: [{ name: 'Rác', amount: 20000 }] }
+
+function readingRow(overrides = {}) {
+  return {
+    roomId: 1,
+    roomCode: 'P101',
+    tenantName: 'Nguyễn Văn A',
+    previousElectricity: 100,
+    previousWater: 10,
+    electricity: null,
+    water: null,
+    locked: false,
+    ...overrides,
+  }
+}
+
+function summary(id: number, period: string, status = 'UNPAID', total = 2_770_000) {
+  return { id, roomId: 1, roomCode: 'P101', tenantName: 'Nguyễn Văn A', period, total, status }
+}
+
+// Mọi API trang phòng cần; từng test ghi đè route mình quan tâm
+function mockRoomApi(routes: Record<string, (url: string, init: RequestInit) => Response | Promise<Response>> = {}) {
+  return mockApi({
+    'GET /api/rooms': () => jsonResponse([room, otherRoom]),
+    'GET /api/contracts': () => jsonResponse([activeContract]),
+    'GET /api/settings/billing': () => jsonResponse(settings),
+    [`GET /api/readings?period=${NOV}`]: () =>
+      jsonResponse([readingRow(), readingRow({ roomId: 2, roomCode: 'P102', previousElectricity: 7 })]),
+    'GET /api/invoices/room/1': () => jsonResponse([]),
+    ...routes,
+  })
+}
+
+function renderPage() {
+  return render(<RoomDetailPage roomId={1} initialPeriod={NOV} onBack={vi.fn()} onOpenSettings={vi.fn()} />)
+}
+
+async function typeReadings(electricity: string, water: string) {
+  await userEvent.type(await screen.findByLabelText('Chỉ số điện mới'), electricity)
+  await userEvent.type(screen.getByLabelText('Chỉ số nước mới'), water)
+}
+
+describe('RoomDetailPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('shows the active tenant and contract info', async () => {
+    mockRoomApi()
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'Phòng P101' })).toBeInTheDocument()
+    expect(screen.getByText('Đang thuê')).toBeInTheDocument()
+    expect(screen.getAllByText('Nguyễn Văn A').length).toBeGreaterThan(0)
+    expect(screen.getByText('01/10/2026')).toBeInTheDocument()
+  })
+
+  it('shows a vacant room', async () => {
+    mockRoomApi({
+      'GET /api/contracts': () => jsonResponse([]),
+      [`GET /api/readings?period=${NOV}`]: () => jsonResponse([]),
+    })
+    renderPage()
+
+    expect(await screen.findByText('Trống')).toBeInTheDocument()
+    expect(screen.getByText('Phòng đang trống. Tạo hợp đồng ở trang Hợp đồng.')).toBeInTheDocument()
+  })
+
+  it('hides the monthly steps when the room has no contract that month', async () => {
+    mockRoomApi({ [`GET /api/readings?period=${NOV}`]: () => jsonResponse([readingRow({ roomId: 2 })]) })
+    renderPage()
+
+    expect(
+      await screen.findByText('Tháng này phòng không có hợp đồng, không cần nhập chỉ số'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lập hoá đơn' })).not.toBeInTheDocument()
+  })
+
+  it('saves readings for this room', async () => {
+    const fetchMock = mockRoomApi({
+      [`PUT /api/readings/1/${NOV}`]: () =>
+        jsonResponse({ row: readingRow({ electricity: 150, water: 15 }), warnings: [] }),
+    })
+    renderPage()
+
+    await typeReadings('150', '15')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu chỉ số' }))
+
+    expect(await screen.findByText('Đã lưu chỉ số')).toBeInTheDocument()
+    expect(sentBody(fetchMock, 'PUT', `/api/readings/1/${NOV}`)).toEqual({ electricity: 150, water: 15 })
+  })
+
+  it('rejects decimal readings without calling the API', async () => {
+    const fetchMock = mockRoomApi()
+    renderPage()
+
+    await typeReadings('150.5', '15')
+
+    expect(screen.getByText('Chỉ số phải là số nguyên không âm')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu chỉ số' }))
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('shows the estimate from the typed readings', async () => {
+    mockRoomApi()
+    renderPage()
+
+    await typeReadings('150', '15')
+
+    const estimate = screen.getByRole('table', { name: 'Tạm tính' })
+    expect(within(estimate).getByText(formatVnd(175000))).toBeInTheDocument()
+    expect(within(estimate).getByText(formatVnd(75000))).toBeInTheDocument()
+    expect(within(estimate).getByText('Rác')).toBeInTheDocument()
+    // tiền phòng lấy theo hợp đồng (2.500.000), không theo giá phòng (2.000.000)
+    expect(within(estimate).getByText(formatVnd(2_500_000))).toBeInTheDocument()
+    expect(within(estimate).getByText(formatVnd(2_770_000))).toBeInTheDocument()
+  })
+
+  it('explains a reading lower than the previous one', async () => {
+    mockRoomApi()
+    renderPage()
+
+    await typeReadings('90', '15')
+
+    expect(screen.getByText('Chỉ số mới phải lớn hơn hoặc bằng chỉ số cũ')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Tạm tính' })).not.toBeInTheDocument()
+  })
+
+  it('ignores a save that finishes after the month changed', async () => {
+    let finishSave: (r: Response) => void = () => {}
+    mockRoomApi({
+      [`PUT /api/readings/1/${NOV}`]: () => new Promise<Response>((resolve) => (finishSave = resolve)),
+      'GET /api/readings?period=2026-10': () =>
+        jsonResponse([readingRow({ previousElectricity: 80, previousWater: 8 })]),
+    })
+    renderPage()
+
+    await typeReadings('150', '15')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu chỉ số' }))
+    fireEvent.change(screen.getByLabelText('Tháng'), { target: { value: '2026-10' } })
+    expect(await screen.findByText('Chỉ số cũ: điện 80, nước 8')).toBeInTheDocument()
+
+    finishSave(jsonResponse({ row: readingRow({ electricity: 150, water: 15 }), warnings: [] }))
+
+    // kết quả lưu của tháng 11 không được đè lên màn hình tháng 10
+    await waitFor(() => expect(screen.getByText('Chỉ số cũ: điện 80, nước 8')).toBeInTheDocument())
+    expect(screen.queryByText('Chỉ số cũ: điện 100, nước 10')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Chỉ số điện mới')).toHaveValue(null)
+  })
+
+  it('locks inputs when the month already has an invoice', async () => {
+    mockRoomApi({
+      [`GET /api/readings?period=${NOV}`]: () =>
+        jsonResponse([readingRow({ electricity: 150, water: 15, locked: true })]),
+    })
+    renderPage()
+
+    expect(await screen.findByLabelText('Chỉ số điện mới')).toBeDisabled()
+    expect(screen.getByLabelText('Chỉ số nước mới')).toBeDisabled()
+    expect(screen.getByText('Đã có hoá đơn tháng này, không sửa được chỉ số')).toBeInTheDocument()
+  })
+
+  it('generates the invoice for this room only and shows why it was skipped', async () => {
+    let historyCalls = 0
+    const fetchMock = mockRoomApi({
+      [`GET /api/readings?period=${NOV}`]: () => jsonResponse([readingRow({ electricity: 150, water: 15 })]),
+      'GET /api/invoices/room/1': () => {
+        historyCalls += 1
+        return jsonResponse([])
+      },
+      'POST /api/invoices/generate': () =>
+        jsonResponse({ created: [], skipped: [{ roomCode: 'P101', reason: 'Đã có hoá đơn' }] }),
+    })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Lập hoá đơn' }))
+
+    expect(await screen.findByText('Đã có hoá đơn')).toBeInTheDocument()
+    expect(sentBody(fetchMock, 'POST', '/api/invoices/generate')).toEqual({ period: NOV, roomId: 1 })
+    await waitFor(() => expect(historyCalls).toBe(2))
+  })
+
+  it('disables "Lập hoá đơn" until the readings of the month are saved', async () => {
+    mockRoomApi()
+    renderPage()
+
+    expect(await screen.findByRole('button', { name: 'Lập hoá đơn' })).toBeDisabled()
+    expect(screen.getByText('Lưu chỉ số trước khi lập hoá đơn')).toBeInTheDocument()
+  })
+
+  it('pays after confirmation and updates the status everywhere', async () => {
+    const fetchMock = mockRoomApi({
+      [`GET /api/readings?period=${NOV}`]: () =>
+        jsonResponse([readingRow({ electricity: 150, water: 15, locked: true })]),
+      'GET /api/invoices/room/1': () => jsonResponse([summary(7, NOV)]),
+      'POST /api/invoices/7/pay': () => jsonResponse({ ...summary(7, NOV), status: 'PAID' }),
+    })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    renderPage()
+
+    const payButton = await screen.findByRole('button', { name: 'Thu tiền' })
+    await userEvent.click(payButton)
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/invoices/7/pay')).toBe(false)
+
+    await userEvent.click(payButton)
+    expect(confirm).toHaveBeenLastCalledWith(`Xác nhận đã thu ${rawFormatVnd(2_770_000)} của phòng P101 tháng 11/2026?`)
+    await waitFor(() => expect(screen.getAllByText('Đã thu')).toHaveLength(2))
+    expect(screen.queryByText('Chưa thu')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Thu tiền' })).not.toBeInTheDocument()
+  })
+
+  it('lists invoice history newest first with matching cell labels', async () => {
+    mockRoomApi({
+      'GET /api/invoices/room/1': () =>
+        jsonResponse([summary(8, '2026-11', 'UNPAID'), summary(6, '2026-10', 'PAID', 2_600_000)]),
+    })
+    renderPage()
+
+    const history = await screen.findByRole('table', { name: 'Lịch sử hoá đơn' })
+    const rows = within(history).getAllByRole('row').slice(1)
+    expect(rows.map((r) => within(r).getAllByRole('cell')[0].textContent)).toEqual(['11/2026', '10/2026'])
+    const { labels, headers } = cellLabelsMatchHeaders(history)
+    expect(labels).toEqual(headers)
+  })
+
+  it('shows an empty history message', async () => {
+    mockRoomApi()
+    renderPage()
+
+    expect(await screen.findByText('Phòng chưa có hoá đơn nào')).toBeInTheDocument()
+  })
+})
