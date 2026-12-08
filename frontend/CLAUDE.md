@@ -61,8 +61,20 @@ Trang mới phải dùng lại các class của design system, không tự viế
 
 - Khung: `.card`, `.page-header`, `.form-grid` + `.field` (label bọc input).
 - Nút: `.btn` + `.btn-primary` / `.btn-secondary` / `.btn-danger` (nút `disabled` tự mờ đi).
+- Nút chỉ có icon trong bảng (Xoá, Trả cọc, Kết thúc, Xe...): `<IconButton label=... danger? onClick>` (`src/components/IconButton.tsx`,
+  class `.btn-icon` / `.btn-icon-danger`) — luôn có `aria-label` + `title`, icon lucide `aria-hidden`. Xoá = `Trash2` + `danger`,
+  label kèm tên đối tượng (vd `Xoá phòng P101`) — test tìm nút theo label này. Vẫn hỏi `window.confirm` trước khi xoá.
 - Thông báo: `.alert-error`, `.alert-warning`, `.alert-success`; nhãn trạng thái: `.badge` + biến thể (`.badge-success`, `.badge-muted`).
-- Bảng danh sách có sắp xếp / sửa trên dòng: `<DataTable>` (`src/components/DataTable.tsx`, cột khai báo bằng `columnsFor<T>()` trong `src/lib/dataTable.ts`; `meta.className` cho `num`/`actions`). Sửa trên dòng: trạng thái đang sửa đi qua **React context** tới component ô (TanStack ghi nhớ ô, closure trong khai báo cột sẽ bị cũ) — xem `RoomsPage`.
+- Bảng danh sách có sắp xếp: `<DataTable>` (`src/components/DataTable.tsx`, cột khai báo bằng `columnsFor<T>()` trong `src/lib/dataTable.ts`; `meta.className` cho `num`/`actions`). Thao tác trong ô (Xoá, mở trang phòng) đi qua **React context** tới component ô (TanStack ghi nhớ ô, closure trong khai báo cột sẽ bị cũ) — xem `RoomsPage`.
+- **Bấm dòng để sửa** (Phòng, Người thuê, danh mục Nội thất, xe trong hộp thoại Xe): không có nút "Sửa" và không sửa ngay trên dòng.
+  `DataTable` nhận `rowClick={{ open, label }}`; bảng / danh sách tự viết dùng `clickableRow(open, label)` (`src/lib/rowClick.ts`):
+  dòng có `tabIndex=0`, Enter / Space mở, `aria-label` kiểu `Sửa phòng P101` (test: `getByRole('row', { name })`), class `.row-clickable`
+  (con trỏ tay, nền `--row-hover`, viền focus thụt vào). Bấm vào nút / link / ô nhập bên trong dòng **không** mở.
+- Khung sửa: `<EditDrawer title onClose onSave saveDisabled?>` (`src/components/EditDrawer.tsx`) — trượt từ phải, rộng 26rem
+  (dưới 640px phủ toàn màn hình), nền `--surface` + `shadow-pop`, không trượt khi `prefers-reduced-motion`. Bên trong là các `.field`
+  giống form Thêm của trang; cuối khung có Lưu / Huỷ. `onSave` gọi API, tải lại bảng rồi đóng khung; nếu nó ném lỗi thì `message`
+  hiện trong khung (`role="alert"`). Hành vi bàn phím dùng chung với `Modal` qua `useDialogFocus` (focus ô đầu, bẫy Tab, Escape đóng,
+  focus trả về dòng đã mở); lịch / chọn tháng mở trong khung được vẽ vào chính khung.
 - Bảng thường: `<div className="table-wrap">` bọc `<table className="table-responsive">` (khung viền + cuộn ngang ở div, bảng luôn rộng 100%), **mỗi `<td>` có `data-label`** trùng chữ tiêu đề cột (điện thoại hiện bảng dạng thẻ nhờ nó); số tiền/chỉ số thêm `.num`.
 - Link dạng nút: `.link-button` (mã phòng, "Sửa phí ở Cài đặt"); các bước có thứ tự: `<ol className="steps">`.
 - Danh sách rỗng: `<p className="empty-state">` với câu hướng dẫn, thay cho bảng trống. Danh sách phí (Tên phí / Số tiền / Xoá): dùng `<FeeListEditor>` + helper trong `src/lib/fees.ts`.
@@ -84,9 +96,9 @@ Trang mới phải dùng lại các class của design system, không tự viế
   (`getVehicleFees(roomId, period)` → `GET /api/rooms/{id}/vehicle-fees?period=`, tải cùng lúc với chỉ số) rồi truyền
   `estimateBill({ ..., vehicleFees })` — **không** tự tính lại ở frontend (quy tắc "phòng nào thu" nằm ở backend).
   Hai xe có thể trùng tên dòng ("Gửi xe đạp"), nên key của dòng phí kèm vị trí.
-- Xe của người thuê: cột "Xe" ở trang Người thuê có nút `Xe (n)` (`TenantResponse.vehicleCount`) mở `<VehiclesDialog>`
+- Xe của người thuê: cột "Xe" ở trang Người thuê có nút icon xe + số xe (`TenantResponse.vehicleCount`, aria-label `Xe của TÊN`) mở `<VehiclesDialog>`
   (`src/components/VehiclesDialog.tsx`, API `src/api/vehicles.ts`): bảng xe + form thêm / sửa (loại, biển số,
-  phí gửi bằng `MoneyInput`, ghi chú), xoá có xác nhận. Thêm / xoá xe gọi `onCountChange` để bảng cập nhật số xe.
+  phí gửi bằng `MoneyInput`, ghi chú); bấm dòng xe nạp xe vào form (dòng được tô `.row-selected`), xoá bằng icon có xác nhận. Thêm / xoá xe gọi `onCountChange` để bảng cập nhật số xe.
 - Nội thất: danh mục chung ở Cài đặt (`AmenityCatalogCard`, `/api/amenities`), mỗi phòng chọn từ danh mục
   (`RoomAmenitiesCard`, `GET|PUT /api/rooms/{id}/amenities`, thay cả danh sách). Nội thất **không** kèm tiền — thu thêm thì dùng phí riêng.
   Nhãn tình trạng trong `src/lib/amenities.ts`.
@@ -95,6 +107,7 @@ Trang mới phải dùng lại các class của design system, không tự viế
   có Thêm người ở, Dọn đi, Chuyển giao (cho người ở cùng đang ở) và hoàn tác thay đổi gần nhất (`undoableChange`).
   Chỉ gợi ý người chưa ở theo hợp đồng còn hiệu lực nào (`GET /api/contracts/living`); backend là chốt chặn thật
   (409 nếu người đó đang ở phòng khác).
+- Nút Kết thúc / Trả cọc / Bỏ đánh dấu ở trang Hợp đồng là `IconButton` (label kèm mã phòng, vd `Kết thúc hợp đồng P101`).
 - Trả cọc: trên trang Hợp đồng, cột "Cọc" của hợp đồng **đã kết thúc** hiện `Chưa trả cọc` + nút "Trả cọc"
   (hộp thoại chọn một người từng ở — mặc định người đứng tên cuối cùng — và ngày trả) hoặc `Đã trả cọc` + tên, ngày
   + "Bỏ đánh dấu" (`ContractResponse.depositRefundedToName` / `depositRefundedDate`, API `POST|DELETE /api/contracts/{id}/deposit-refund`).
