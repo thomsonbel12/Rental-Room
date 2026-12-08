@@ -101,7 +101,7 @@ describe('ContractsPage', () => {
 
     await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
 
-    expect(screen.getByLabelText('Tiền phòng')).toHaveValue(2500000)
+    expect(screen.getByLabelText('Tiền phòng')).toHaveValue('2.500.000')
   })
 
   it('gives every cell a data-label equal to its column header', async () => {

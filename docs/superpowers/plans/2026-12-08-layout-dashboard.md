@@ -276,3 +276,6 @@ Mỗi dòng: quyết định — lý do — giá phải trả nếu sai.
 - B6: một người **không** được ở cùng trong hai hợp đồng ACTIVE (409); người ở cùng chọn lúc tạo, chưa sửa sau — tránh trùng chỗ ở — sửa người ở cùng sau khi tạo để lần sau.
 - B7: làm **tạm trú + quê quán + biển số xe** (thêm field người thuê) và **thu chi** (khoản chi + lãi/lỗ trên Tổng quan); để sau: cọc giữ chỗ, xuất ảnh/PDF (đã có In → PDF của trình duyệt), nhiều dãy trọ.
 - Thứ tự: Task 2 → 3 → 4 → 5, rồi B5 → B1 → B2 → B4 → B3 → B6 → B7. Mỗi mục B được viết task chi tiết (test trước) ngay trước khi làm.
+
+### Tiến độ Phần B
+- **B5: xong** — `MoneyInput` (5 test, có kiểm tra đột biến cho vị trí con trỏ) dùng cho Tiền phòng (Phòng, Hợp đồng), Tiền cọc, Đơn giá điện/nước, Số tiền phí. Ruling: test cũ "số thập phân/âm" viết lại thành "chỉ nhận chữ số, ô trống thì khoá Lưu" vì không còn gõ được số âm/thập phân.

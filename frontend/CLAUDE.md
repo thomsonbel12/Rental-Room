@@ -25,6 +25,8 @@ Chạy `npm test`, `npm run build` và `npm run lint` pass trước khi báo "xo
   (`RoomResponse`, `CreateRoomRequest`...).
 - Khi API trả lỗi, hiển thị trường `message` (tiếng Việt) từ body cho người dùng.
 - Hiển thị tiền: `new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })`.
+- Ô **nhập** tiền: dùng `<MoneyInput value={digits} onChange={setDigits} />` (`src/components/MoneyInput.tsx`) — hiện `2.500.000`,
+  giá trị là chuỗi chỉ gồm chữ số nên trang vẫn gửi `Number(value)`. Không dùng `<input type="number">` cho tiền.
 
 ## Giao diện
 

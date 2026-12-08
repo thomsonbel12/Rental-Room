@@ -5,6 +5,7 @@ import type { RoomResponse } from '../api/types'
 import RoomLink from '../components/RoomLink'
 import { formatVnd } from '../lib/format'
 import type { OpenRoom } from '../navigation'
+import MoneyInput from '../components/MoneyInput'
 
 function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [rooms, setRooms] = useState<RoomResponse[] | null>(null)
@@ -88,14 +89,7 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         </label>
         <label className="field">
           Tiền phòng
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={monthlyRent}
-            onChange={(e) => setMonthlyRent(e.target.value)}
-            required
-          />
+          <MoneyInput value={monthlyRent} onChange={setMonthlyRent} required />
         </label>
         <label className="field">
           Ghi chú

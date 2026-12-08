@@ -24,8 +24,8 @@ describe('SettingsPage', () => {
       'PUT /api/settings/billing': () => jsonResponse({}),
     })
     render(<SettingsPage />)
-    expect(await screen.findByLabelText(/^Đơn giá điện/)).toHaveValue(3500)
-    expect(screen.getByLabelText(/^Đơn giá nước/)).toHaveValue(15000)
+    expect(await screen.findByLabelText(/^Đơn giá điện/)).toHaveValue('3.500')
+    expect(screen.getByLabelText(/^Đơn giá nước/)).toHaveValue('15.000')
 
     // sửa đơn giá điện
     await userEvent.clear(screen.getByLabelText(/^Đơn giá điện/))
@@ -73,23 +73,19 @@ describe('SettingsPage', () => {
     expect(screen.queryByText('Đã lưu cài đặt')).not.toBeInTheDocument()
   })
 
-  it('disables saving and shows a message for decimal or negative values', async () => {
+  // Ô tiền chỉ nhận chữ số (MoneyInput): dấu trừ, dấu phẩy bị bỏ qua; ô trống thì báo lỗi và khoá nút Lưu
+  it('accepts digits only in money fields and disables saving when one is empty', async () => {
     const fetchMock = mockApi({ 'GET /api/settings/billing': () => jsonResponse(settings) })
     render(<SettingsPage />)
     const electricity = await screen.findByLabelText(/^Đơn giá điện/)
 
     await userEvent.clear(electricity)
-    await userEvent.type(electricity, '35.5')
-    expect(screen.getByText('Giá trị phải là số nguyên không âm')).toHaveClass('alert-error')
-    expect(screen.getByRole('button', { name: 'Lưu cài đặt' })).toBeDisabled()
-
-    await userEvent.clear(electricity)
-    await userEvent.type(electricity, '3500')
+    await userEvent.type(electricity, '-3,5')
+    expect(electricity).toHaveValue('35')
     expect(screen.getByRole('button', { name: 'Lưu cài đặt' })).toBeEnabled()
 
-    await userEvent.type(screen.getAllByLabelText(/^Số tiền/)[0], '-')
     await userEvent.clear(screen.getAllByLabelText(/^Số tiền/)[0])
-    await userEvent.type(screen.getAllByLabelText(/^Số tiền/)[0], '-5')
+    expect(screen.getByText('Giá trị phải là số nguyên không âm')).toHaveClass('alert-error')
     expect(screen.getByRole('button', { name: 'Lưu cài đặt' })).toBeDisabled()
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
   })

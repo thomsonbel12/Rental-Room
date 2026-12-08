@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getBillingSettings, updateBillingSettings } from '../api/settings'
+import MoneyInput from '../components/MoneyInput'
 
 const MAX_FEES = 10
 
@@ -101,24 +102,12 @@ function SettingsPage() {
           <div className="form-grid">
             <label className="field">
               Đơn giá điện (đ/kWh)
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={electricityPrice}
-                onChange={(e) => edit(() => setElectricityPrice(e.target.value))}
-              />
+              <MoneyInput value={electricityPrice} onChange={(v) => edit(() => setElectricityPrice(v))} />
               {electricityInvalid && <span className="alert-error">{INVALID_MESSAGE}</span>}
             </label>
             <label className="field">
               Đơn giá nước (đ/m³)
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={waterPrice}
-                onChange={(e) => edit(() => setWaterPrice(e.target.value))}
-              />
+              <MoneyInput value={waterPrice} onChange={(v) => edit(() => setWaterPrice(v))} />
               {waterInvalid && <span className="alert-error">{INVALID_MESSAGE}</span>}
             </label>
           </div>
@@ -137,13 +126,7 @@ function SettingsPage() {
                 </label>
                 <label className="field">
                   Số tiền
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={fee.amount}
-                    onChange={(e) => updateFee(index, { amount: e.target.value })}
-                  />
+                  <MoneyInput value={fee.amount} onChange={(v) => updateFee(index, { amount: v })} />
                   {!isValidAmount(fee.amount) && (
                     <span className="alert-error">{INVALID_MESSAGE}</span>
                   )}

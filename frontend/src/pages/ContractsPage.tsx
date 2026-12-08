@@ -12,6 +12,7 @@ import type {
 import RoomLink from '../components/RoomLink'
 import { formatDate, formatVnd } from '../lib/format'
 import type { OpenRoom } from '../navigation'
+import MoneyInput from '../components/MoneyInput'
 
 const statusLabels: Record<ContractStatus, string> = {
   ACTIVE: 'Đang hiệu lực',
@@ -161,25 +162,11 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         </label>
         <label className="field">
           Tiền phòng
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={monthlyRent}
-            onChange={(e) => setMonthlyRent(e.target.value)}
-            required
-          />
+          <MoneyInput value={monthlyRent} onChange={setMonthlyRent} required />
         </label>
         <label className="field">
           Tiền cọc
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={deposit}
-            onChange={(e) => setDeposit(e.target.value)}
-            required
-          />
+          <MoneyInput value={deposit} onChange={setDeposit} required />
         </label>
         <label className="field">
           Chỉ số điện lúc nhận phòng
