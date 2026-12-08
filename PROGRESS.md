@@ -100,6 +100,21 @@ Spec: `docs/superpowers/specs/2026-12-09-maintenance-requests-design.md`.
 - DB dev đã lên V16; bản sao trước khi nâng: `backend/data/rental-room.before-V16.mv.db`.
 - Để sau: ảnh hỏng hóc, người báo là người thuê, tìm phiếu ở GlobalSearch, đồng bộ mô tả khoản chi khi sửa tên phiếu đã xong.
 
+## Đợt 7 — Nhắc việc & gửi hoá đơn: XONG
+
+Spec: `docs/superpowers/specs/2026-12-09-reminders-invoice-share-design.md`. Chỉ frontend, không đổi quy tắc tính tiền.
+
+| Việc | Commit |
+|---|---|
+| Spec + `residencesToRenew`, `invoiceMessage` (hàm thuần + test) | `39d5d46` |
+| Nhóm "Tạm trú cần gia hạn" ở Tổng quan, nút "Sao chép tin nhắn" ở Chi tiết hoá đơn, phiếu sửa chữa chưa xong trong Tìm kiếm chung (mở đúng phiếu) | `3ba506e` |
+
+- Frontend: 41 file test, 360 test pass; build, lint sạch. Ảnh chụp Tổng quan + Hoá đơn (desktop sáng, mobile 390px tối) và Chi tiết hoá đơn
+  sau khi bấm sao chép: không lỗi console/HTTP, không tràn ngang.
+- Quyết định: người chưa đăng ký tạm trú **có** vào nhóm (xếp sau người có ngày); hoá đơn không có thu một phần nên "Còn phải trả" = tổng khi chưa thu;
+  chưa có thông tin ngân hàng trong Cài đặt nên tin nhắn không có dòng chuyển khoản.
+- Để sau: thông tin chuyển khoản / QR trong Cài đặt rồi thêm vào tin nhắn.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.
