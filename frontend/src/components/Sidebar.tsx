@@ -30,7 +30,7 @@ function Sidebar({ current, onNavigate, onClose, closeButtonRef, footer }: Sideb
     <div className="flex h-full flex-col gap-4 p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-lg font-bold">
-          <House aria-hidden="true" className="size-6 text-primary" />
+          <House aria-hidden="true" className="size-6 text-link" />
           Quản lý phòng trọ
         </span>
         <button

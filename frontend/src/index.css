@@ -373,8 +373,9 @@
     @apply cursor-not-allowed opacity-50;
   }
 
+  /* Nút chính bị khoá: nền đặc nhạt + chữ phụ (không dùng opacity trên nền kính — chữ trắng chỉ còn ~2:1) */
   .btn-primary:disabled {
-    @apply bg-primary;
+    @apply border border-line bg-glass-strong text-ink-muted opacity-100;
   }
 
   .btn-secondary:disabled,
