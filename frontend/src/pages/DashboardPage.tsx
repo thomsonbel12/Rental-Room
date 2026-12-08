@@ -1,4 +1,15 @@
-import { CircleAlert, CircleCheck, CircleDashed, FilePlus } from 'lucide-react'
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  DoorOpen,
+  FilePlus,
+  Hourglass,
+  ReceiptText,
+  Scale,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { listContracts } from '../api/contracts'
 import { listExpenses } from '../api/expenses'
@@ -138,50 +149,45 @@ function DashboardBody({
   return (
     <>
       <section aria-label="Số liệu tháng" className="stat-grid">
-        <div className="stat">
-          <p className="stat-label">Phòng có người thuê</p>
-          <p className="stat-value">
-            {roomStats.occupied}/{roomStats.total}
-          </p>
-          <div
-            className="meter"
-            role="meter"
-            aria-label="Tỷ lệ lấp đầy"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={roomStats.occupancyPercent}
-          >
-            <span style={{ width: `${roomStats.occupancyPercent}%` }} />
-          </div>
+        <Stat
+          label="Phòng có người thuê"
+          icon={DoorOpen}
+          tone="blue"
+          value={`${roomStats.occupied}/${roomStats.total}`}
+          extra={
+            <div
+              className="meter"
+              role="meter"
+              aria-label="Tỷ lệ lấp đầy"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={roomStats.occupancyPercent}
+            >
+              <span style={{ width: `${roomStats.occupancyPercent}%` }} />
+            </div>
+          }
+        >
           <p className="stat-note">Lấp đầy {roomStats.occupancyPercent}%</p>
           {roomStats.vacant > 0 && (
             <p className="stat-note">Phòng trống bỏ lỡ {formatVnd(roomStats.vacantRent)}/tháng</p>
           )}
-        </div>
-        <div className="stat">
-          <p className="stat-label">Đã lập hoá đơn</p>
-          <p className="stat-value">{formatVnd(money.billed)}</p>
+        </Stat>
+        <Stat label="Đã lập hoá đơn" icon={ReceiptText} tone="teal" value={formatVnd(money.billed)}>
           <p className="stat-note">
             {invoices.length} hoá đơn tháng {formatPeriod(period)}
           </p>
-        </div>
-        <div className="stat">
-          <p className="stat-label">Đã thu</p>
-          <p className="stat-value">{formatVnd(money.collected)}</p>
+        </Stat>
+        <Stat label="Đã thu" icon={Wallet} tone="green" value={formatVnd(money.collected)}>
           <p className="stat-note">{money.collectedPercent}% số tiền đã lập</p>
-        </div>
-        <div className="stat">
-          <p className="stat-label">Còn phải thu</p>
-          <p className="stat-value">{formatVnd(money.outstanding)}</p>
+        </Stat>
+        <Stat label="Còn phải thu" icon={Hourglass} tone="amber" value={formatVnd(money.outstanding)}>
           <p className="stat-note">{todo.unpaid.length} hoá đơn chưa thu</p>
-        </div>
-        <div className="stat">
-          <p className="stat-label">Lãi / lỗ</p>
-          <p className="stat-value">{formatVnd(result.profit)}</p>
+        </Stat>
+        <Stat label="Lãi / lỗ" icon={Scale} tone="neutral" value={formatVnd(result.profit)}>
           <p className="stat-note">
             Tiền đã thu của hoá đơn tháng {formatPeriod(period)} trừ chi trong tháng {formatVnd(result.spent)}
           </p>
-        </div>
+        </Stat>
       </section>
 
       <div className="dashboard-grid">
@@ -336,6 +342,40 @@ function DashboardBody({
         )}
       </section>
     </>
+  )
+}
+
+// Một ô số liệu: nhãn + icon (trang trí, màu theo `tone`), số lớn, phần thêm (vd thanh tỷ lệ), ghi chú ở chân ô
+function Stat({
+  label,
+  icon: Icon,
+  tone,
+  value,
+  extra,
+  children,
+}: {
+  label: string
+  icon: LucideIcon
+  tone: 'blue' | 'teal' | 'green' | 'amber' | 'neutral'
+  value: string
+  extra?: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <div className="stat">
+      <div className="stat-head">
+        <p className="stat-label">{label}</p>
+        <span className={`stat-icon stat-icon-${tone}`}>
+          <Icon aria-hidden="true" />
+        </span>
+      </div>
+      <div className="stat-main">
+        <p className="stat-value">{value}</p>
+      </div>
+      {/* Luôn có (kể cả rỗng) để ô đủ 4 phần, thẳng hàng với các ô bên cạnh — xem .stat trong index.css */}
+      <div className="stat-extra">{extra}</div>
+      <div className="stat-foot">{children}</div>
+    </div>
   )
 }
 

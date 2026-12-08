@@ -113,7 +113,12 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Biểu đồ `src/components/RevenueChart.tsx` vẽ bằng HTML/CSS, màu `--chart-paid` / `--chart-outstanding`
   (đã kiểm bằng validator của skill dataviz cho cả sáng và tối); luôn kèm chú giải và bảng số liệu ("Xem bảng số liệu").
 - `.stat-grid` dành cho đúng 5 ô: điện thoại 2 cột (ô cuối trải hàng), từ 640px 3 + 2, từ 1280px 5 ô một hàng.
-  Cỡ số trong `.stat-value` co theo bề ngang ô (`cqi`) nên số tiền dài không tràn.
+  Cỡ số trong `.stat-value` co theo bề ngang ô (`cqi`, container là `.stat-main`) nên số tiền dài không tràn.
+- Mỗi ô dựng bằng component `Stat` trong `DashboardPage.tsx`, luôn đủ 4 phần `.stat-head` (nhãn + `.stat-icon`) /
+  `.stat-main` / `.stat-extra` (có thể rỗng) / `.stat-foot` (ghi chú); `.stat` dùng `subgrid` nên số và vạch chân
+  các ô cùng hàng thẳng nhau. Màu icon: `.stat-icon-blue|teal|green|amber|neutral` (biến `--tone-blue(-bg)`,
+  `--tone-teal(-bg)`, còn lại dùng `--success`, `--warning`, `--ink-muted`); icon luôn `aria-hidden`.
+- Tiêu đề `h2` trong `.card` tự có vạch màu `--link` phía trước (`.card h2::before`, ẩn khi in) — không thêm tay.
 - Class riêng: `.stat-grid` + `.stat` (`.stat-label`, `.stat-value`, `.stat-note`), `.meter`, `.dashboard-grid`,
   `.todo-group`, `.room-board` + `.room-tile-<trạng thái>`, `.chart-*`, `.badge-warning`.
 - Test: số tiền định dạng có NBSP trước ₫ — `getByText(formatVnd(...))` không khớp, hãy so `textContent`.
