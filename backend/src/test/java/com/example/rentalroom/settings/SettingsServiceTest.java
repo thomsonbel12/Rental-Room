@@ -6,6 +6,8 @@ import com.example.rentalroom.billing.FeeItem;
 import com.example.rentalroom.settings.dto.BillingSettingsRequest;
 import com.example.rentalroom.settings.dto.BillingSettingsResponse;
 import com.example.rentalroom.settings.dto.FixedFeeRequest;
+import com.example.rentalroom.settings.dto.PaymentSettingsRequest;
+import com.example.rentalroom.settings.dto.PaymentSettingsResponse;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,5 +54,28 @@ class SettingsServiceTest {
         settingsService.update(new BillingSettingsRequest(3500, 20000, List.of()));
 
         assertThat(settingsService.get().fixedFees()).isEmpty();
+    }
+
+    @Test
+    void paymentSettingsAreEmptyByDefault() {
+        assertThat(settingsService.getPayment()).isEqualTo(new PaymentSettingsResponse(null, null, null));
+    }
+
+    @Test
+    void updatePaymentTrimsValuesAndStoresBlankAsNull() {
+        settingsService.updatePayment(new PaymentSettingsRequest("  Ngân hàng Thử ", " 0000 1111 ", "   "));
+
+        assertThat(settingsService.getPayment())
+                .isEqualTo(new PaymentSettingsResponse("Ngân hàng Thử", "0000 1111", null));
+    }
+
+    @Test
+    void updatingPricesKeepsPaymentSettings() {
+        settingsService.updatePayment(new PaymentSettingsRequest("Ngân hàng Thử", "0000", "CHU TRO THU"));
+
+        settingsService.update(new BillingSettingsRequest(3500, 20000, List.of()));
+
+        assertThat(settingsService.getPayment())
+                .isEqualTo(new PaymentSettingsResponse("Ngân hàng Thử", "0000", "CHU TRO THU"));
     }
 }

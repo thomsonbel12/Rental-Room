@@ -21,6 +21,15 @@ public class BillingSettings {
     @Column(name = "water_price", nullable = false)
     private long waterPrice;
 
+    @Column(name = "bank_name", length = 100)
+    private String bankName;
+
+    @Column(name = "bank_account_number", length = 30)
+    private String bankAccountNumber;
+
+    @Column(name = "bank_account_holder", length = 100)
+    private String bankAccountHolder;
+
     protected BillingSettings() {
         // required by JPA
     }
@@ -36,5 +45,24 @@ public class BillingSettings {
     public void update(long electricityPrice, long waterPrice) {
         this.electricityPrice = electricityPrice;
         this.waterPrice = waterPrice;
+    }
+
+    public String getBankName() {
+        return bankName;
+    }
+
+    public String getBankAccountNumber() {
+        return bankAccountNumber;
+    }
+
+    public String getBankAccountHolder() {
+        return bankAccountHolder;
+    }
+
+    /** Values must already be trimmed; null means "not set". */
+    public void updatePayment(String bankName, String bankAccountNumber, String bankAccountHolder) {
+        this.bankName = bankName;
+        this.bankAccountNumber = bankAccountNumber;
+        this.bankAccountHolder = bankAccountHolder;
     }
 }

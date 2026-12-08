@@ -4,6 +4,8 @@ import com.example.rentalroom.billing.FeeItem;
 import com.example.rentalroom.settings.dto.BillingSettingsRequest;
 import com.example.rentalroom.settings.dto.BillingSettingsResponse;
 import com.example.rentalroom.settings.dto.FixedFeeRequest;
+import com.example.rentalroom.settings.dto.PaymentSettingsRequest;
+import com.example.rentalroom.settings.dto.PaymentSettingsResponse;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
@@ -39,6 +41,31 @@ public class SettingsService {
         fixedFeeRepository.saveAll(newFees);
 
         return toResponse(settings);
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentSettingsResponse getPayment() {
+        return toPaymentResponse(loadSettings());
+    }
+
+    /** Replaces the bank transfer info; values are trimmed and blank ones stored as null. */
+    @Transactional
+    public PaymentSettingsResponse updatePayment(PaymentSettingsRequest request) {
+        BillingSettings settings = loadSettings();
+        settings.updatePayment(
+                blankToNull(request.bankName()),
+                blankToNull(request.bankAccountNumber()),
+                blankToNull(request.bankAccountHolder()));
+        return toPaymentResponse(settings);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static PaymentSettingsResponse toPaymentResponse(BillingSettings settings) {
+        return new PaymentSettingsResponse(
+                settings.getBankName(), settings.getBankAccountNumber(), settings.getBankAccountHolder());
     }
 
     private BillingSettings loadSettings() {

@@ -1,5 +1,7 @@
 package com.example.rentalroom.settings;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -9,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.rentalroom.billing.FeeItem;
 import com.example.rentalroom.common.GlobalExceptionHandler;
 import com.example.rentalroom.settings.dto.BillingSettingsResponse;
+import com.example.rentalroom.settings.dto.PaymentSettingsRequest;
+import com.example.rentalroom.settings.dto.PaymentSettingsResponse;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -91,5 +95,67 @@ class SettingsControllerTest {
         putSettings("{\"electricityPrice\":3500,\"waterPrice\":20000,\"fixedFees\":[" + fees + "]}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Tối đa 10 khoản phí cố định"));
+    }
+
+    private ResultActions putPayment(String body) throws Exception {
+        return mockMvc.perform(put("/api/settings/payment")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    @Test
+    void returnsPaymentSettings() throws Exception {
+        when(settingsService.getPayment()).thenReturn(new PaymentSettingsResponse("Ngân hàng Thử", "0000 1111", null));
+
+        mockMvc.perform(get("/api/settings/payment"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bankName").value("Ngân hàng Thử"))
+                .andExpect(jsonPath("$.bankAccountNumber").value("0000 1111"))
+                .andExpect(jsonPath("$.bankAccountHolder").isEmpty());
+    }
+
+    @Test
+    void updatesPaymentSettings() throws Exception {
+        when(settingsService.updatePayment(any())).thenReturn(new PaymentSettingsResponse("A", "123", "B"));
+
+        putPayment("{\"bankName\":\"A\",\"bankAccountNumber\":\"123\",\"bankAccountHolder\":\"B\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bankAccountHolder").value("B"));
+        verify(settingsService).updatePayment(new PaymentSettingsRequest("A", "123", "B"));
+    }
+
+    @Test
+    void acceptsEmptyPaymentSettings() throws Exception {
+        when(settingsService.updatePayment(any())).thenReturn(new PaymentSettingsResponse(null, null, null));
+
+        putPayment("{}").andExpect(status().isOk());
+    }
+
+    @Test
+    void rejectsAccountNumberWithLetters() throws Exception {
+        putPayment("{\"bankAccountNumber\":\"12a4\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Số tài khoản chỉ gồm chữ số và khoảng trắng"));
+    }
+
+    @Test
+    void rejectsTooLongAccountNumber() throws Exception {
+        putPayment("{\"bankAccountNumber\":\"" + "1".repeat(31) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Số tài khoản tối đa 30 ký tự"));
+    }
+
+    @Test
+    void rejectsTooLongBankName() throws Exception {
+        putPayment("{\"bankName\":\"" + "a".repeat(101) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Tên ngân hàng tối đa 100 ký tự"));
+    }
+
+    @Test
+    void rejectsTooLongAccountHolder() throws Exception {
+        putPayment("{\"bankAccountHolder\":\"" + "a".repeat(101) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Tên chủ tài khoản tối đa 100 ký tự"));
     }
 }
