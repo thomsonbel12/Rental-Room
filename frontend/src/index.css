@@ -15,23 +15,32 @@
 
 /* 2. Token màu -------------------------------------------------------- */
 :root {
-  --bg: #e8f3ee;
-  --blob-1: #b5decd;
-  --blob-2: #cde7ee;
-  --glass: rgb(255 255 255 / 0.62); /* sidebar, thanh trên */
-  --glass-strong: rgb(255 255 255 / 0.82); /* card: gần đặc để bảng số dễ đọc */
-  --glass-border: rgb(255 255 255 / 0.75);
+  /* Nền phía sau lớp kính: màu nền + ba vệt màu (xanh ngọc, xanh dương dịu, xanh bạc hà).
+     Kính chỉ "thấy được" khi phía sau có màu để làm mờ. */
+  --bg: #e4efea;
+  --blob-1: #8fd3b7;
+  --blob-2: #a2c8ea;
+  --blob-3: #b8e2d2;
+  /* Ba độ đặc của kính: thanh (sidebar, thanh trên) < thẻ < bề mặt dày (bảng, nút phụ).
+     Hộp nổi (hộp thoại, lịch, chọn tháng) dùng --surface đặc hẳn. */
+  --glass: rgb(255 255 255 / 0.45); /* sidebar, thanh trên */
+  --glass-card: rgb(255 255 255 / 0.55); /* .card, .stat */
+  --glass-strong: rgb(255 255 255 / 0.8); /* khung bảng, hàng bảng (điện thoại), nút phụ */
+  --glass-border: rgb(255 255 255 / 0.6);
+  --glass-highlight: rgb(255 255 255 / 0.7); /* viền sáng mảnh ở mép trên của kính */
   --surface: #fbfdfc; /* hộp nổi (lịch, chọn tháng): nền đặc, không trong suốt */
-  --shadow: 0 8px 32px rgb(22 48 42 / 0.1);
+  --shadow:
+    inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(22 48 42 / 0.05), 0 12px 32px -12px rgb(22 48 42 / 0.18);
+  --shadow-popover: 0 2px 6px rgb(22 48 42 / 0.08), 0 20px 48px -12px rgb(22 48 42 / 0.3); /* hộp nổi */
   --backdrop: rgb(22 48 42 / 0.4); /* nền mờ phía sau hộp thoại */
   --ink: #16302a;
-  --ink-muted: #4d6660;
+  --ink-muted: #445e58; /* ≥ 5.2:1 trên mọi lớp kính, kể cả chỗ vệt xanh dương đậm nhất */
   --line: rgb(22 48 42 / 0.12);
   --primary: #1f7a5c;
   --primary-hover: #17614a;
   --on-primary: #ffffff;
-  --ring: #1f7a5c;
-  --link: #1f7a5c; /* chữ link: 5.1:1 trên kính sáng */
+  --ring: #176a4f;
+  --link: #176a4f; /* chữ link: ≥ 4.8:1 trên mọi lớp kính */
   --input-bg: rgb(255 255 255 / 0.9);
   --input-border: #6b8a80;
   --danger: #b42318;
@@ -51,14 +60,18 @@
    giá trị sáng ở trên — hoá đơn in ra luôn nền trắng chữ đậm, dù đang bật giao diện tối. */
 @media screen {
   [data-theme='dark'] {
-    --bg: #0d1d18;
-    --blob-1: #174a3b;
-    --blob-2: #12344a;
-    --glass: rgb(22 44 37 / 0.55);
-    --glass-strong: rgb(18 38 32 / 0.82);
+    --bg: #0b1a16;
+    --blob-1: #1d5f4a;
+    --blob-2: #1b4670;
+    --blob-3: #14493f;
+    --glass: rgb(16 36 30 / 0.45);
+    --glass-card: rgb(18 40 33 / 0.55);
+    --glass-strong: rgb(14 32 27 / 0.82);
     --glass-border: rgb(255 255 255 / 0.1);
+    --glass-highlight: rgb(255 255 255 / 0.07);
     --surface: #13261f;
-    --shadow: 0 8px 32px rgb(0 0 0 / 0.35);
+    --shadow: inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(0 0 0 / 0.2), 0 12px 32px -12px rgb(0 0 0 / 0.5);
+    --shadow-popover: 0 2px 6px rgb(0 0 0 / 0.3), 0 20px 48px -12px rgb(0 0 0 / 0.6);
     --backdrop: rgb(0 0 0 / 0.6);
     --ink: #e3f1eb;
     --ink-muted: #9db8ae;
@@ -87,6 +100,7 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-glass: var(--glass);
+  --color-glass-card: var(--glass-card);
   --color-glass-strong: var(--glass-strong);
   --color-glass-border: var(--glass-border);
   --color-surface: var(--surface);
@@ -107,6 +121,7 @@
   --color-chart-paid: var(--chart-paid);
   --color-chart-outstanding: var(--chart-outstanding);
   --shadow-glass: var(--shadow);
+  --shadow-pop: var(--shadow-popover);
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
 }
 
@@ -117,16 +132,17 @@
     min-height: 100dvh;
   }
 
-  /* Nền: hai vệt màu mờ phía sau lớp kính. Lớp cố định riêng vì iOS không hỗ trợ
-     background-attachment: fixed */
+  /* Nền: ba vệt màu lớn phía sau lớp kính (không dùng ảnh). Lớp cố định riêng vì iOS
+     không hỗ trợ background-attachment: fixed */
   body::before {
     content: '';
     position: fixed;
     inset: 0;
     z-index: -1;
     background:
-      radial-gradient(40rem 30rem at 10% 0%, var(--blob-1), transparent 70%),
-      radial-gradient(36rem 28rem at 95% 85%, var(--blob-2), transparent 70%),
+      radial-gradient(48rem 36rem at 0% 0%, var(--blob-1), transparent 70%),
+      radial-gradient(44rem 34rem at 100% 20%, var(--blob-2), transparent 70%),
+      radial-gradient(46rem 32rem at 40% 100%, var(--blob-3), transparent 70%),
       var(--bg);
   }
 
@@ -163,8 +179,14 @@
     @apply mb-6 flex flex-wrap items-center justify-between gap-3;
   }
 
+  /* Kính: nền trong (--glass-card), làm mờ + tăng độ bão hoà màu phía sau, viền sáng mảnh */
   .card {
-    @apply mb-4 rounded-2xl border border-glass-border bg-glass-strong p-4 shadow-glass backdrop-blur-md sm:p-5;
+    @apply mb-4 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-xl backdrop-saturate-150 sm:p-5;
+  }
+
+  /* Sidebar và thanh trên (điện thoại): kính trong hơn thẻ */
+  .glass-panel {
+    @apply border-glass-border bg-glass shadow-glass backdrop-blur-xl backdrop-saturate-150;
   }
 
   /* 1 cột trên điện thoại, nhiều cột từ 640px */
@@ -271,7 +293,7 @@
 
   /* Trang chưa có dữ liệu: một câu hướng dẫn thay cho bảng trống */
   .empty-state {
-    @apply mb-4 rounded-2xl border border-dashed border-line px-4 py-10 text-center text-ink-muted;
+    @apply mb-4 rounded-2xl border border-dashed border-line bg-glass-card px-4 py-10 text-center text-ink-muted;
   }
 
   .table-wrap {
@@ -351,12 +373,24 @@
   }
 
   /* 7b. Trang Tổng quan */
+  /* 5 ô số liệu, không bao giờ để một ô lẻ loi:
+     điện thoại 2 cột (ô cuối trải cả hàng) → từ 640px 3 + 2 (lưới 6 cột) → từ 1280px 5 ô một hàng. */
   .stat-grid {
-    @apply mb-4 grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))];
+    @apply mb-4 grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-4 xl:grid-cols-5;
   }
 
   .stat {
-    @apply rounded-2xl border border-glass-border bg-glass-strong p-4 shadow-glass backdrop-blur-md sm:p-5;
+    @apply min-w-0 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-xl backdrop-saturate-150 sm:col-span-2 sm:p-5 xl:col-span-1;
+    /* Cỡ chữ số tiền co theo bề ngang ô (cqi), để số dài không tràn khỏi ô hẹp */
+    container-type: inline-size;
+  }
+
+  .stat:last-child:nth-child(odd) {
+    @apply max-sm:col-span-2;
+  }
+
+  .stat:nth-child(n + 4) {
+    @apply sm:col-span-3 xl:col-span-1;
   }
 
   .stat-label {
@@ -364,7 +398,9 @@
   }
 
   .stat-value {
-    @apply mb-1 text-2xl font-semibold;
+    @apply mb-1 font-semibold whitespace-nowrap tabular-nums;
+    font-size: clamp(1rem, 14cqi, 1.75rem);
+    line-height: 1.25;
   }
 
   .stat-note {
@@ -467,7 +503,7 @@
 
   /* Ô chú thích hiện khi rê chuột hoặc focus bằng bàn phím */
   .chart-tip {
-    @apply pointer-events-none invisible absolute bottom-full z-10 mb-2 w-max rounded-lg border border-line bg-bg px-3 py-2 text-left text-sm text-ink shadow-glass;
+    @apply pointer-events-none invisible absolute bottom-full z-10 mb-2 w-max rounded-lg border border-line bg-surface px-3 py-2 text-left text-sm text-ink shadow-pop;
   }
 
   .chart-column:hover .chart-tip,
@@ -727,16 +763,38 @@
 @supports not (backdrop-filter: blur(1px)) {
   :root {
     --glass: var(--glass-strong);
+    --glass-card: var(--glass-strong);
   }
 }
 
+/* Đặt sau khối biến ở mục 2 nên thắng cả giao diện tối; var(--surface) lấy đúng màu đặc của theme đang bật */
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --glass: var(--glass-strong);
+    --glass: var(--surface);
+    --glass-card: var(--surface);
+    --glass-strong: var(--surface);
   }
 
   * {
     backdrop-filter: none !important;
+  }
+}
+
+/* Chế độ tương phản cao (Windows): trình duyệt tự tô màu hệ thống; bỏ nền vệt màu và kính,
+   giữ viền để các khung vẫn tách bạch */
+@media (forced-colors: active) {
+  body::before {
+    display: none;
+  }
+
+  * {
+    backdrop-filter: none !important;
+  }
+
+  .card,
+  .stat,
+  .glass-panel {
+    border: 1px solid CanvasText;
   }
 }
 
@@ -778,6 +836,8 @@
   }
 
   .card,
+  .stat,
+  .empty-state,
   .table-responsive tr {
     background: #fff;
     border-color: #000;
@@ -879,7 +939,7 @@
   }
 
   .modal {
-    @apply flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl border border-line bg-surface p-4 text-ink shadow-glass sm:p-5;
+    @apply flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl border border-line bg-surface p-4 text-ink shadow-pop sm:p-5;
   }
 
   /* Hộp có bảng nhiều cột (Modal wide, vd VehiclesDialog): rộng hơn để cột thao tác không bị đẩy ra ngoài */
@@ -916,9 +976,10 @@
     @apply m-0 flex list-none flex-col divide-y divide-line p-0;
   }
 
-  /* Vẽ bằng portal vào <body> (hoặc vào .modal chứa ô nhập); top/left do Popover.tsx tính từ vị trí neo */
+  /* Vẽ bằng portal vào <body> (hoặc vào .modal chứa ô nhập); top/left do Popover.tsx tính từ vị trí neo
+     và luôn giữ trong màn hình. Nền đặc (--surface), không phải kính. */
   .popover {
-    @apply fixed z-50 rounded-xl border border-line bg-surface p-3 text-ink shadow-glass;
+    @apply fixed z-50 max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-auto rounded-xl border border-line bg-surface p-3 text-ink shadow-pop;
   }
 
   .month-input-button {

@@ -64,7 +64,7 @@ function App() {
 
   return (
     <>
-      <header className="no-print sticky top-0 z-20 flex items-center gap-2 border-b border-glass-border bg-glass px-2 py-2 backdrop-blur-xl lg:hidden">
+      <header className="no-print sticky top-0 z-20 glass-panel flex items-center gap-2 border-b px-2 py-2 lg:hidden">
         <button
           ref={menuButtonRef}
           type="button"
@@ -94,7 +94,7 @@ function App() {
           drawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         }`}
       >
-        <div className="h-full rounded-3xl border border-glass-border bg-glass shadow-glass backdrop-blur-xl">
+        <div className="glass-panel h-full rounded-3xl border">
           <Sidebar
             current={roomDetail ? 'rooms' : page}
             onNavigate={navigate}

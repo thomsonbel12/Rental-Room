@@ -41,7 +41,18 @@ Phong cách kính mờ tông xanh ngọc, có giao diện tối. Cách tổ ch�
 - `@theme inline` biến các biến đó thành utility Tailwind: `bg-glass`, `text-ink`, `border-line`…
 - Class dùng chung (bên dưới) viết bằng `@apply` trong `@layer components`. Trang mới dùng lại chúng;
   utility Tailwind chỉ dùng cho bố cục riêng của từng chỗ (sidebar, lưới…).
-- Kính mờ (`backdrop-blur`) chỉ cho sidebar, thanh trên và `.card` — không cho từng hàng bảng.
+- Nền app: `body::before` cố định, ba vệt màu `--blob-1` (xanh ngọc) / `--blob-2` (xanh dương dịu) / `--blob-3` (bạc hà)
+  trên `--bg` — có màu phía sau thì kính mới thấy được. Không dùng ảnh nền.
+- Ba độ đặc của kính: `--glass` (sidebar + thanh trên, class `.glass-panel`, 0.45) < `--glass-card` (`.card`, `.stat`, 0.55)
+  < `--glass-strong` (khung bảng, hàng bảng trên điện thoại, nút phụ, 0.8). Hộp nổi (hộp thoại, lịch, chọn tháng, chú thích
+  biểu đồ) dùng `--surface` đặc + bóng `shadow-pop` (`--shadow-popover`). `--shadow` (`shadow-glass`) có sẵn viền sáng
+  mép trên (`--glass-highlight`).
+- Kính mờ (`backdrop-blur-xl backdrop-saturate-150`) chỉ cho `.glass-panel`, `.card`, `.stat` — không cho từng hàng bảng.
+- Chữ đặt thẳng trên kính phải ≥ 4.5:1 ở chỗ vệt màu đậm nhất (đã tính: `--ink-muted` ≥ 5.2:1, `--link` ≥ 4.8:1 bản sáng;
+  bản tối ≥ 5.1:1). Chữ phụ (`text-ink-muted`) không đặt thẳng lên nền vệt màu — để trong thẻ (`.empty-state` cũng có nền kính).
+- `prefers-reduced-transparency` → mọi lớp kính thành `--surface` đặc, bỏ blur; `forced-colors` → bỏ nền vệt màu và blur;
+  in → nền trắng (biến tối chỉ áp cho `screen`).
+- `Popover` tự đặt chỗ bằng `placeBox` (`src/lib/popover.ts`): neo ở nửa phải màn hình thì canh mép phải, luôn kẹp trong màn hình.
 - Icon lucide đi kèm chữ thì luôn `aria-hidden="true"`.
 - Sidebar cố định từ `lg` (1024px), dưới đó là ngăn kéo mở bằng nút ☰ (`src/App.tsx`).
 - Nội dung trải hết bề ngang bên cạnh sidebar (không giới hạn max-width), padding đều hai bên.
@@ -101,6 +112,8 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Trạng thái ở Sơ đồ phòng dựa vào **dòng chỉ số của tháng** (có dòng = có người thuê trong tháng), không dựa vào hợp đồng hiện tại.
 - Biểu đồ `src/components/RevenueChart.tsx` vẽ bằng HTML/CSS, màu `--chart-paid` / `--chart-outstanding`
   (đã kiểm bằng validator của skill dataviz cho cả sáng và tối); luôn kèm chú giải và bảng số liệu ("Xem bảng số liệu").
+- `.stat-grid` dành cho đúng 5 ô: điện thoại 2 cột (ô cuối trải hàng), từ 640px 3 + 2, từ 1280px 5 ô một hàng.
+  Cỡ số trong `.stat-value` co theo bề ngang ô (`cqi`) nên số tiền dài không tràn.
 - Class riêng: `.stat-grid` + `.stat` (`.stat-label`, `.stat-value`, `.stat-note`), `.meter`, `.dashboard-grid`,
   `.todo-group`, `.room-board` + `.room-tile-<trạng thái>`, `.chart-*`, `.badge-warning`.
 - Test: số tiền định dạng có NBSP trước ₫ — `getByText(formatVnd(...))` không khớp, hãy so `textContent`.

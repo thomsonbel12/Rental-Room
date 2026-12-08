@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { placeBox } from '../lib/popover'
 
 // Phần tử Tab tới được trong hộp (bỏ tabindex="-1", vd các ngày không được chọn của lịch)
 const TABBABLE = 'button, input, select, textarea, [tabindex]'
@@ -48,22 +49,15 @@ export default function Popover({
     onCloseRef.current = onClose
   })
 
-  // Đặt hộp dưới neo; nếu bên dưới không đủ chỗ mà bên trên đủ thì lật lên trên.
-  // Không cho tràn mép phải màn hình.
+  // Đặt hộp cạnh neo và giữ trong màn hình (quy tắc ở placeBox, src/lib/popover.ts)
   useLayoutEffect(() => {
     if (!open) return
     function place() {
       const anchor = markerRef.current?.parentElement
       const box = ref.current
       if (!anchor || !box) return
-      const gap = 4
       const a = anchor.getBoundingClientRect()
-      const height = box.offsetHeight
-      const width = box.offsetWidth
-      let top = a.bottom + gap
-      if (top + height > window.innerHeight && a.top - gap - height >= 0) top = a.top - gap - height
-      const left = Math.max(gap, Math.min(a.left, window.innerWidth - width - gap))
-      setPosition({ top, left })
+      setPosition(placeBox(a, box.offsetWidth, box.offsetHeight, window.innerWidth, window.innerHeight))
     }
     place()
     window.addEventListener('resize', place)
