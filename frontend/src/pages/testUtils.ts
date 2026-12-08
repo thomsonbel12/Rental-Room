@@ -1,3 +1,5 @@
+import { screen, within } from '@testing-library/react'
+import type userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 
 export function jsonResponse(body: unknown, status = 200) {
@@ -35,4 +37,27 @@ export function sentBody(fetchMock: ReturnType<typeof mockApi>, method: string, 
   const call = fetchMock.mock.calls.find(([u, init]) => u === url && init?.method === method)
   const body = call?.[1]?.body
   return typeof body === 'string' ? JSON.parse(body) : undefined
+}
+
+type UserEvent = ReturnType<typeof userEvent.setup>
+
+// Mở MonthInput, bấm Năm trước/Năm sau tới đúng năm rồi bấm tháng. period dạng 'YYYY-MM'.
+export async function pickMonth(user: UserEvent, trigger: HTMLElement, period: string) {
+  const [year, month] = period.split('-').map(Number)
+  await user.click(trigger)
+  const dialog = screen.getByRole('dialog', { name: 'Chọn tháng' })
+  let shown = Number(dialog.querySelector('strong')?.textContent)
+  while (shown !== year) {
+    const name = shown > year ? 'Năm trước' : 'Năm sau'
+    await user.click(within(dialog).getByRole('button', { name }))
+    shown += shown > year ? -1 : 1
+  }
+  await user.click(within(dialog).getByRole('button', { name: `Tháng ${month}/${year}` }))
+}
+
+// Xoá ô DateInput rồi gõ ngày dạng dd/mm/yyyy. iso dạng 'YYYY-MM-DD'.
+export async function typeDate(user: UserEvent, input: HTMLElement, iso: string) {
+  const [year, month, day] = iso.split('-')
+  await user.clear(input)
+  await user.type(input, `${day}/${month}/${year}`)
 }

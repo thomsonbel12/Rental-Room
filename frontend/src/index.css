@@ -837,4 +837,24 @@
   .popover {
     @apply absolute top-full left-0 z-50 mt-1 rounded-xl border border-glass-border bg-glass-strong p-3 text-ink shadow-glass backdrop-blur-md;
   }
+
+  .month-input-button {
+    @apply inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-transparent px-3 py-2 text-ink;
+  }
+
+  .month-picker-header {
+    @apply mb-2 flex items-center justify-between gap-2;
+  }
+
+  .month-picker-grid {
+    @apply grid grid-cols-4 gap-1;
+  }
+
+  .month-picker-month {
+    @apply cursor-pointer rounded-lg border border-line bg-transparent px-2 py-1.5 text-ink;
+  }
+
+  .month-picker-month[aria-pressed='true'] {
+    @apply border-transparent bg-ink text-white;
+  }
 }
