@@ -56,9 +56,12 @@ public class ContractService {
             throw BusinessException.conflict("Ngày bắt đầu phải sau ngày kết thúc hợp đồng trước của phòng "
                     + room.getCode() + " (" + latestEndDate.format(DATE_FORMAT) + ")");
         }
+        if (request.expectedEndDate() != null && !request.expectedEndDate().isAfter(request.startDate())) {
+            throw BusinessException.badRequest("Ngày hết hạn dự kiến phải sau ngày bắt đầu");
+        }
         long monthlyRent = request.monthlyRent() != null ? request.monthlyRent() : room.getMonthlyRent();
         Contract contract = contractRepository.save(new Contract(room, tenant, request.startDate(), monthlyRent,
-                request.deposit(), request.startElectricity(), request.startWater()));
+                request.deposit(), request.startElectricity(), request.startWater(), request.expectedEndDate()));
         return toResponse(contract);
     }
 
@@ -91,6 +94,6 @@ public class ContractService {
         return new ContractResponse(contract.getId(), room.getId(), room.getCode(), tenant.getId(),
                 tenant.getFullName(), contract.getStartDate(), contract.getEndDate(), contract.getMonthlyRent(),
                 contract.getDeposit(), contract.getStartElectricity(), contract.getStartWater(),
-                contract.getStatus());
+                contract.getStatus(), contract.getExpectedEndDate());
     }
 }

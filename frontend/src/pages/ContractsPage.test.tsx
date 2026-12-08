@@ -21,6 +21,13 @@ const activeContract = {
   status: 'ACTIVE',
 }
 
+// Các ô số bắt buộc của form tạo hợp đồng (tiền phòng tự điền khi chọn phòng)
+async function fillRequiredNumbers() {
+  for (const label of ['Tiền cọc', 'Chỉ số điện lúc nhận phòng', 'Chỉ số nước lúc nhận phòng']) {
+    await userEvent.type(screen.getByLabelText(label), '0')
+  }
+}
+
 describe('ContractsPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -37,6 +44,47 @@ describe('ContractsPage', () => {
 
     expect(await screen.findByText('Chưa có hợp đồng nào.')).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('sends the expected end date, or null when it is left empty', async () => {
+    const fetchMock = mockApi({
+      'GET /api/contracts': () => jsonResponse([]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'POST /api/contracts': () => jsonResponse(activeContract, 201),
+    })
+    render(<ContractsPage />)
+    await screen.findByRole('option', { name: 'P101' })
+    await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
+    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'An')
+    await fillRequiredNumbers()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
+    await waitFor(() =>
+      expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ expectedEndDate: null }),
+    )
+
+    fetchMock.mockClear()
+    await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
+    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'An')
+    await fillRequiredNumbers()
+    await userEvent.type(screen.getByLabelText('Hết hạn dự kiến'), '2027-11-30')
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
+    await waitFor(() =>
+      expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ expectedEndDate: '2027-11-30' }),
+    )
+  })
+
+  it('shows the expected end date column', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([{ ...activeContract, expectedEndDate: '2027-11-30' }]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+    })
+    render(<ContractsPage />)
+
+    expect(await screen.findByRole('columnheader', { name: 'Hết hạn dự kiến' })).toBeInTheDocument()
+    expect(screen.getByText('30/11/2027')).toBeInTheDocument()
   })
 
   it('has start electricity/water inputs and prefills rent from the chosen room', async () => {

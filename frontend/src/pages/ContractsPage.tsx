@@ -37,6 +37,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [roomId, setRoomId] = useState('')
   const [tenantId, setTenantId] = useState('')
   const [startDate, setStartDate] = useState(today())
+  const [expectedEndDate, setExpectedEndDate] = useState('')
   const [monthlyRent, setMonthlyRent] = useState('')
   const [deposit, setDeposit] = useState('')
   const [startElectricity, setStartElectricity] = useState('')
@@ -78,6 +79,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         deposit: Number(deposit),
         startElectricity: Number(startElectricity),
         startWater: Number(startWater),
+        expectedEndDate: expectedEndDate || null,
       })
       await reload()
       setRoomId('')
@@ -86,6 +88,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
       setDeposit('')
       setStartElectricity('')
       setStartWater('')
+      setExpectedEndDate('')
       setError('')
     } catch (e) {
       setError((e as Error).message)
@@ -145,6 +148,15 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
             required
+          />
+        </label>
+        <label className="field">
+          Hết hạn dự kiến
+          <input
+            type="date"
+            min={startDate}
+            value={expectedEndDate}
+            onChange={(e) => setExpectedEndDate(e.target.value)}
           />
         </label>
         <label className="field">
@@ -222,6 +234,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                 <th>Phòng</th>
                 <th>Người thuê</th>
                 <th>Ngày bắt đầu</th>
+                <th>Hết hạn dự kiến</th>
                 <th>Ngày kết thúc</th>
                 <th>Tiền phòng</th>
                 <th>Tiền cọc</th>
@@ -239,6 +252,9 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                   </td>
                   <td data-label="Người thuê">{contract.tenantName}</td>
                   <td data-label="Ngày bắt đầu">{formatDate(contract.startDate)}</td>
+                  <td data-label="Hết hạn dự kiến">
+                    {contract.expectedEndDate ? formatDate(contract.expectedEndDate) : ''}
+                  </td>
                   <td data-label="Ngày kết thúc">{contract.endDate ? formatDate(contract.endDate) : ''}</td>
                   <td data-label="Tiền phòng" className="num">
                     {formatVnd(contract.monthlyRent)}

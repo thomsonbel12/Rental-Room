@@ -48,6 +48,7 @@ export interface ContractResponse {
   startElectricity: number
   startWater: number
   status: ContractStatus
+  expectedEndDate: string | null // ngày hết hạn dự kiến, tuỳ chọn
 }
 
 export interface CreateContractRequest {
@@ -58,6 +59,7 @@ export interface CreateContractRequest {
   deposit: number
   startElectricity: number
   startWater: number
+  expectedEndDate: string | null
 }
 
 export interface EndContractRequest {

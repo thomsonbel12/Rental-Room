@@ -36,7 +36,7 @@ class ContractControllerTest {
 
     private ContractResponse sampleResponse(ContractStatus status) {
         return new ContractResponse(10L, 1L, "P101", 2L, "Nguyễn Văn A", LocalDate.of(2026, 12, 1), null,
-                2_500_000, 1_000_000, 120, 45, status);
+                2_500_000, 1_000_000, 120, 45, status, null);
     }
 
     @Test

@@ -12,9 +12,10 @@
 
 - Nhánh `fe-innovation`, HEAD `ba44345` (chữ hoa mã phòng/tên người — đã xong, BE 128/128, FE 87/87).
 - **Task 1: xong** (commit ngay sau `ba44345`, FE 90/90). Ruling: quy tắc `td.actions > * + *` đã có sẵn từ trước — nút dính trong ảnh là `.form-actions` ở Cài đặt (sửa bằng gap-3 + mt-5).
-- Task 2–5 chưa làm. Trước Task 2: hỏi lại người dùng
+- **Task 2: xong** (FE 92/92, BE 130/130). Ruling: `CreateContractRequest` có thêm constructor 7 tham số (expectedEndDate = null) vì field là tuỳ chọn; còn constructor entity `Contract` thì sửa các chỗ gọi trong test (thêm `null`).
+- Task 3–5 chưa làm; Phần B đã có quyết định (cuối file). Người dùng đã duyệt, cách chạy: Native. (Câu hỏi cũ:
   (1) plan đã đúng ý chưa, thêm/bớt khối nào ở Tổng quan, (2) cách chạy — đề xuất **Native**
-  (superpowers:executing-plans, tự làm từng task + 1 subagent review cuối, model mạnh nhất).
+  (superpowers:executing-plans, tự làm từng task + 1 subagent review cuối, model mạnh nhất).)
 - Ledger khi chạy: `.superpowers/sdd/2026-12-08-layout-dashboard/progress.md`.
 - Skill dataviz (validator màu): `C:/Users/lam.nsh/AppData/Local/Temp/claude/bundled-skills/2.1.337/d898023bbb6a2e9d31bf28d3ec288757/dataviz/scripts/validate_palette.js`
   (thư mục tạm, có thể mất — khi đó gọi lại skill `dataviz`).
@@ -199,3 +200,74 @@ Màu: thêm `--chart-paid`, `--chart-outstanding`, `--tile-*` cho sáng & tối;
 ### Sau Task 5
 
 Review toàn nhánh bằng subagent (model mạnh nhất) theo Review Focus; sửa Critical/Important một lượt (TDD); báo cáo ngắn + danh sách việc cần người dùng tự xem (1920px, 375px, giao diện tối).
+
+---
+
+## Phần B — Yêu cầu bổ sung (2026-12-08), CHƯA lên task chi tiết
+
+Người dùng yêu cầu thêm sau Task 1. Mỗi mục cần người dùng trả lời các câu **Hỏi** trước khi viết task
+(bước, test, interface) theo writing-plans. Thứ tự đề xuất: B1 → B2 → B5 → B4 → B3 → B6, xen sau Task 2
+(vì B3/B4/B6 cũng đổi hợp đồng/hoá đơn ở backend). Có thể tách thành plan riêng nếu quá dài.
+
+### B1. Bảng dữ liệu bằng thư viện, sửa trực tiếp trên bảng
+- Bấm "Sửa" → các ô của dòng đó thành ô nhập ngay trong bảng (Lưu / Huỷ trên dòng), bỏ kiểu đổ dữ liệu lên form phía trên.
+  Áp dụng cho Phòng, Người thuê (Hợp đồng chỉ có thao tác kết thúc nên giữ nguyên).
+- **Hỏi — thư viện nào** (CLAUDE.md: hỏi trước khi thêm dependency):
+  - *TanStack Table* (đề xuất): headless, nhẹ, giữ nguyên markup/CSS hiện có (kể cả dạng thẻ trên điện thoại);
+    sửa trên dòng tự viết (đơn giản). Có sẵn sắp xếp, lọc, phân trang.
+  - *AG Grid Community*: sửa ô, sắp xếp, lọc có sẵn; nặng (~1 MB), giao diện riêng phải chỉnh theme kính mờ,
+    không có dạng thẻ trên điện thoại.
+- Test giữ nguyên quy ước `data-label` nếu dùng TanStack.
+
+### B2. Tình trạng phòng hiện tại
+- Cột "Tình trạng" ở trang Phòng (và trong Chi tiết phòng): **Đang thuê** / **Trống** / **Còn nợ** (có hoá đơn chưa thu)
+  / (tuỳ chọn) **Đã cọc giữ chỗ**.
+- Backend tính sẵn: `RoomResponse.status` (enum) từ hợp đồng ACTIVE + hoá đơn UNPAID; dùng lại cho Sơ đồ phòng ở Task 4.
+- **Hỏi:** có thêm trạng thái "Đã cọc giữ chỗ" không (cần lưu khoản cọc giữ chỗ khi chưa ký hợp đồng — trang tham khảo có)?
+
+### B3. Nội thất / tài sản của phòng
+- Danh mục nội thất dùng chung ở Cài đặt (Máy lạnh, Máy nước nóng, Tủ lạnh, Giường, Tủ quần áo…): thêm/sửa/xoá.
+- Mỗi phòng gắn nội thất: số lượng, tình trạng (Tốt / Hỏng / Đang sửa), ghi chú. Hiện ở Chi tiết phòng + cột tóm tắt ở trang Phòng.
+- Backend: bảng `amenity` (danh mục) + `room_amenity(room_id, amenity_id, quantity, condition, note)`, migration mới.
+- **Hỏi:** nội thất có kèm tiền thuê thêm không (vd máy lạnh +200.000/tháng)? Nếu có thì đi qua B4.
+
+### B4. Tiền dịch vụ riêng từng phòng
+- Ngoài phí chung (Cài đặt), mỗi phòng có thể có phí riêng (vd máy lạnh, chỗ để xe): `room_fee(room_id, name, amount)`.
+- Hoá đơn thêm dòng phí riêng (kiểu dòng mới `ROOM_FEE` hoặc dùng `FIXED_FEE`); `BillingCalculator` và
+  `src/lib/estimate.ts` phải cùng công thức; snapshot vào hoá đơn như phí chung.
+- **Hỏi:** phí riêng **cộng thêm** vào phí chung, hay **thay thế** phí chung cùng tên cho phòng đó?
+- (Từ trang tham khảo) dịch vụ có **đơn vị tính**: theo phòng / theo người / theo số (vd rác theo người, internet theo phòng). **Hỏi:** có cần tính theo người không (cần B6)?
+
+### B5. Ô nhập tiền tự thêm dấu phân cách nghìn
+- Component `MoneyInput`: hiển thị `2,500,000` khi gõ, giá trị gửi API vẫn là số nguyên; dùng cho mọi ô tiền
+  (Phòng, Hợp đồng, Cài đặt, phí riêng). Giữ con trỏ đúng vị trí khi chèn dấu; `inputMode="numeric"`.
+- **Hỏi:** dùng dấu **phẩy** như yêu cầu (`2,500,000`) hay dấu **chấm** cho khớp chỗ hiển thị tiền hiện tại
+  (`formatVnd` theo vi-VN ra `2.500.000 ₫`)?
+
+### B6. Người ở cùng trong hợp đồng
+- Form tạo hợp đồng: chọn nhiều "Người ở cùng" từ danh sách người thuê (trừ người đứng tên).
+  Backend: bảng `contract_occupant(contract_id, tenant_id)`; `CreateContractRequest.occupantIds: Long[]`,
+  `ContractResponse.occupants: {id, fullName}[]`. Hiện ở bảng Hợp đồng và Chi tiết phòng.
+- **Hỏi:** một người có được ở cùng trong hai hợp đồng đang hiệu lực không (đề xuất: không, báo lỗi 409)?
+  Có cần thêm/bớt người ở cùng sau khi hợp đồng đã tạo không?
+
+### B7. Gợi ý thêm từ quanlytro.me (người dùng chọn mục nào làm)
+- **Tạm trú & quê quán** của người thuê (đã đăng ký tạm trú chưa, ngày hết hạn tạm trú).
+- **Quản lý xe**: biển số xe theo người thuê / phòng.
+- **Cọc giữ chỗ** cho phòng trống (liên quan B2).
+- **Nhắc thu tiền & chia sẻ hoá đơn**: xuất hoá đơn thành ảnh/PDF để gửi Zalo (hiện chỉ có in).
+- **Thu chi**: ghi khoản chi (sửa chữa, điện nước tổng, internet) → báo cáo lãi/lỗ theo tháng trên Tổng quan.
+- **Nhiều dãy trọ / nhà**: mỗi phòng thuộc một nhà; lọc theo nhà (thay đổi lớn, cân nhắc sau cùng).
+- Trang không nhắc: hợp đồng, nội thất, thanh toán online — app này đã/ sẽ có hợp đồng, B3 là nội thất.
+
+### Quyết định cho Phần B (người dùng: "tự quyết hết đi", 2026-12-08)
+
+Mỗi dòng: quyết định — lý do — giá phải trả nếu sai.
+- B1: **TanStack Table** (`@tanstack/react-table`), sửa trên dòng cho Phòng + Người thuê — giữ dạng thẻ trên điện thoại và CSS hiện có, nhẹ — nếu muốn lọc/sửa ô kiểu Excel thì sau đổi sang AG Grid phải viết lại các bảng.
+- B2: **không** thêm "Đã cọc giữ chỗ"; `RoomResponse` thêm `occupied: boolean` + `hasDebt: boolean` (nợ = có hoá đơn UNPAID bất kỳ), hiển thị "Đang thuê"/"Trống" + nhãn "Còn nợ" — YAGNI, cọc giữ chỗ cần dữ liệu mới — thêm sau là một migration + một trạng thái.
+- B3: nội thất **không** kèm tiền; muốn thu tiền thì thêm phí riêng (B4) — tách bạch tài sản và tiền — người dùng phải nhập hai chỗ.
+- B4: phí riêng **cộng thêm** vào phí chung; **không** tính theo đầu người — đơn giản, đủ cho ví dụ máy lạnh/chỗ xe — phí theo người cần làm sau cùng B6.
+- B5: dấu **chấm** (`2.500.000`) — khớp `formatVnd` vi-VN đang hiển thị khắp app, tránh hai kiểu số — đổi sang phẩy chỉ là một hằng số trong `MoneyInput`.
+- B6: một người **không** được ở cùng trong hai hợp đồng ACTIVE (409); người ở cùng chọn lúc tạo, chưa sửa sau — tránh trùng chỗ ở — sửa người ở cùng sau khi tạo để lần sau.
+- B7: làm **tạm trú + quê quán + biển số xe** (thêm field người thuê) và **thu chi** (khoản chi + lãi/lỗ trên Tổng quan); để sau: cọc giữ chỗ, xuất ảnh/PDF (đã có In → PDF của trình duyệt), nhiều dãy trọ.
+- Thứ tự: Task 2 → 3 → 4 → 5, rồi B5 → B1 → B2 → B4 → B3 → B6 → B7. Mỗi mục B được viết task chi tiết (test trước) ngay trước khi làm.

@@ -31,9 +31,9 @@ class ContractRepositoryTest {
         Room room = roomRepository.save(new Room("P101", 2_500_000, null));
         Tenant tenant = tenantRepository.save(new Tenant("Nguyễn Văn A", "0901234567", null));
         contractRepository.saveAndFlush(
-                new Contract(room, tenant, LocalDate.of(2026, 1, 1), 2_500_000, 0, 0, 0));
+                new Contract(room, tenant, LocalDate.of(2026, 1, 1), 2_500_000, 0, 0, 0, null));
 
-        Contract second = new Contract(room, tenant, LocalDate.of(2026, 6, 1), 2_500_000, 0, 0, 0);
+        Contract second = new Contract(room, tenant, LocalDate.of(2026, 6, 1), 2_500_000, 0, 0, 0, null);
 
         assertThatThrownBy(() -> contractRepository.saveAndFlush(second))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -43,12 +43,12 @@ class ContractRepositoryTest {
     void allowsNewActiveContractAfterPreviousEnded() {
         Room room = roomRepository.save(new Room("P101", 2_500_000, null));
         Tenant tenant = tenantRepository.save(new Tenant("Nguyễn Văn A", "0901234567", null));
-        Contract first = new Contract(room, tenant, LocalDate.of(2026, 1, 1), 2_500_000, 0, 0, 0);
+        Contract first = new Contract(room, tenant, LocalDate.of(2026, 1, 1), 2_500_000, 0, 0, 0, null);
         first.end(LocalDate.of(2026, 5, 31));
         contractRepository.saveAndFlush(first);
 
         contractRepository.saveAndFlush(
-                new Contract(room, tenant, LocalDate.of(2026, 6, 1), 2_500_000, 0, 0, 0));
+                new Contract(room, tenant, LocalDate.of(2026, 6, 1), 2_500_000, 0, 0, 0, null));
 
         assertThat(contractRepository.existsByActiveRoomId(room.getId())).isTrue();
     }
@@ -57,7 +57,7 @@ class ContractRepositoryTest {
     void findOverlappingCoversPartialMonths() {
         Room room = roomRepository.save(new Room("P101", 2_500_000, null));
         Tenant tenant = tenantRepository.save(new Tenant("Nguyễn Văn A", "0901234567", null));
-        Contract contract = new Contract(room, tenant, LocalDate.of(2026, 10, 15), 2_500_000, 0, 0, 0);
+        Contract contract = new Contract(room, tenant, LocalDate.of(2026, 10, 15), 2_500_000, 0, 0, 0, null);
         contract.end(LocalDate.of(2026, 12, 10));
         contractRepository.saveAndFlush(contract);
 
@@ -74,7 +74,7 @@ class ContractRepositoryTest {
         Room room = roomRepository.save(new Room("P101", 2_500_000, null));
         Tenant tenant = tenantRepository.save(new Tenant("Nguyễn Văn A", "0901234567", null));
         contractRepository.saveAndFlush(
-                new Contract(room, tenant, LocalDate.of(2026, 10, 15), 2_500_000, 0, 0, 0));
+                new Contract(room, tenant, LocalDate.of(2026, 10, 15), 2_500_000, 0, 0, 0, null));
 
         assertThat(contractRepository.findOverlapping(
                 room.getId(), LocalDate.of(2027, 3, 31), LocalDate.of(2027, 3, 1))).hasSize(1);

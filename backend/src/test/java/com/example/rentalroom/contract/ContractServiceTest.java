@@ -81,6 +81,33 @@ class ContractServiceTest {
     }
 
     @Test
+    void storesExpectedEndDate() {
+        when(roomService.getEntity(1L)).thenReturn(roomWithId(1L, "P101", 2_500_000));
+        when(tenantService.getEntity(2L)).thenReturn(tenantWithId(2L));
+        when(contractRepository.save(any(Contract.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ContractResponse response = contractService.create(new CreateContractRequest(
+                1L, 2L, LocalDate.of(2026, 12, 1), null, 0, 0, 0, LocalDate.of(2027, 11, 30)));
+
+        assertThat(response.expectedEndDate()).isEqualTo(LocalDate.of(2027, 11, 30));
+    }
+
+    @Test
+    void rejectsExpectedEndDateNotAfterStartDate() {
+        when(roomService.getEntity(1L)).thenReturn(roomWithId(1L, "P101", 2_500_000));
+        when(tenantService.getEntity(2L)).thenReturn(tenantWithId(2L));
+        CreateContractRequest request = new CreateContractRequest(
+                1L, 2L, LocalDate.of(2026, 12, 1), null, 0, 0, 0, LocalDate.of(2026, 12, 1));
+
+        assertThatThrownBy(() -> contractService.create(request))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(e.getMessage()).isEqualTo("Ngày hết hạn dự kiến phải sau ngày bắt đầu");
+                });
+        verify(contractRepository, never()).save(any());
+    }
+
+    @Test
     void defaultsRentFromRoom() {
         when(roomService.getEntity(1L)).thenReturn(roomWithId(1L, "P101", 2_500_000));
         when(tenantService.getEntity(2L)).thenReturn(tenantWithId(2L));
@@ -110,7 +137,7 @@ class ContractServiceTest {
     }
 
     private Contract activeContract(LocalDate startDate) {
-        return new Contract(roomWithId(1L, "P101", 2_500_000), tenantWithId(2L), startDate, 2_500_000, 0, 0, 0);
+        return new Contract(roomWithId(1L, "P101", 2_500_000), tenantWithId(2L), startDate, 2_500_000, 0, 0, 0, null);
     }
 
     @Test

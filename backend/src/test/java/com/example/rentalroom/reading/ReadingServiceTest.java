@@ -63,7 +63,7 @@ class ReadingServiceTest {
         room = roomRepository.save(new Room("P101", 2_500_000, null));
         tenant = tenantRepository.save(new Tenant("Nguyễn Văn A", "0901234567", null));
         contract = contractRepository.save(
-                new Contract(room, tenant, LocalDate.of(2026, 12, 15), 2_500_000, 0, 1200, 340));
+                new Contract(room, tenant, LocalDate.of(2026, 12, 15), 2_500_000, 0, 1200, 340, null));
     }
 
     private SaveReadingResponse save(YearMonth period, long electricity, long water) {
@@ -150,7 +150,7 @@ class ReadingServiceTest {
     void rejectsRoomWithMoreThanOneContractInPeriod() {
         contract.end(LocalDate.of(2026, 12, 20));
         contractRepository.saveAndFlush(contract);
-        contractRepository.save(new Contract(room, tenant, LocalDate.of(2026, 12, 21), 2_500_000, 0, 1300, 350));
+        contractRepository.save(new Contract(room, tenant, LocalDate.of(2026, 12, 21), 2_500_000, 0, 1300, 350, null));
 
         assertThatThrownBy(() -> save(DEC, 1400, 360))
                 .isInstanceOfSatisfying(BusinessException.class, e -> {
@@ -301,7 +301,7 @@ class ReadingServiceTest {
     void listForPeriodShowsRoomsWithExactlyOneContractSortedByCode() {
         Room room102 = roomRepository.save(new Room("P102", 2_000_000, null));
         Tenant other = tenantRepository.save(new Tenant("Trần Thị B", "0912345678", null));
-        contractRepository.save(new Contract(room102, other, LocalDate.of(2026, 1, 1), 2_000_000, 0, 50, 10));
+        contractRepository.save(new Contract(room102, other, LocalDate.of(2026, 1, 1), 2_000_000, 0, 50, 10, null));
         roomRepository.save(new Room("P100", 1_000_000, null)); // no contract: omitted
         save(DEC, 1325, 352);
 

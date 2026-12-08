@@ -47,7 +47,7 @@ class ContractRoomDeletionTest {
     void deletingRoomWithContractReturns409() throws Exception {
         Room room = roomRepository.save(new Room("P901", 2_500_000, null));
         Tenant tenant = tenantRepository.save(new Tenant("Nguyễn Văn A", "0901234567", null));
-        contractRepository.save(new Contract(room, tenant, LocalDate.of(2026, 12, 1), 2_500_000, 0, 0, 0));
+        contractRepository.save(new Contract(room, tenant, LocalDate.of(2026, 12, 1), 2_500_000, 0, 0, 0, null));
 
         mockMvc.perform(delete("/api/rooms/" + room.getId()))
                 .andExpect(status().isConflict())

@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.LocalDate;
 
-/** monthlyRent may be null: the contract then takes the room's current rent. */
+/** monthlyRent may be null: the contract then takes the room's current rent. expectedEndDate is optional. */
 public record CreateContractRequest(
         @NotNull(message = "Chưa chọn phòng") Long roomId,
         @NotNull(message = "Chưa chọn người thuê") Long tenantId,
@@ -18,5 +18,12 @@ public record CreateContractRequest(
         @PositiveOrZero(message = "Chỉ số điện không được âm")
         @Max(value = Limits.MAX_READING, message = "Chỉ số điện vượt quá giới hạn") long startElectricity,
         @PositiveOrZero(message = "Chỉ số nước không được âm")
-        @Max(value = Limits.MAX_READING, message = "Chỉ số nước vượt quá giới hạn") long startWater) {
+        @Max(value = Limits.MAX_READING, message = "Chỉ số nước vượt quá giới hạn") long startWater,
+        LocalDate expectedEndDate) {
+
+    /** Without an expected end date (the field is optional). */
+    public CreateContractRequest(Long roomId, Long tenantId, LocalDate startDate, Long monthlyRent, long deposit,
+            long startElectricity, long startWater) {
+        this(roomId, tenantId, startDate, monthlyRent, deposit, startElectricity, startWater, null);
+    }
 }

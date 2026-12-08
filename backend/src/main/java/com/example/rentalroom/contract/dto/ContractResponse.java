@@ -15,5 +15,6 @@ public record ContractResponse(
         long deposit,
         long startElectricity,
         long startWater,
-        ContractStatus status) {
+        ContractStatus status,
+        LocalDate expectedEndDate) {
 }

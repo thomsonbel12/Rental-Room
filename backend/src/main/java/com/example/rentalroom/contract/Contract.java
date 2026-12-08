@@ -37,6 +37,9 @@ public class Contract {
     @Column(name = "end_date")
     private LocalDate endDate;
 
+    @Column(name = "expected_end_date")
+    private LocalDate expectedEndDate;
+
     @Column(name = "monthly_rent", nullable = false)
     private long monthlyRent;
 
@@ -62,7 +65,7 @@ public class Contract {
     }
 
     public Contract(Room room, Tenant tenant, LocalDate startDate, long monthlyRent, long deposit,
-            long startElectricity, long startWater) {
+            long startElectricity, long startWater, LocalDate expectedEndDate) {
         this.room = room;
         this.tenant = tenant;
         this.startDate = startDate;
@@ -70,6 +73,7 @@ public class Contract {
         this.deposit = deposit;
         this.startElectricity = startElectricity;
         this.startWater = startWater;
+        this.expectedEndDate = expectedEndDate;
         this.status = ContractStatus.ACTIVE;
         this.activeRoomId = room.getId();
     }
@@ -99,6 +103,10 @@ public class Contract {
 
     public LocalDate getEndDate() {
         return endDate;
+    }
+
+    public LocalDate getExpectedEndDate() {
+        return expectedEndDate;
     }
 
     public long getMonthlyRent() {
