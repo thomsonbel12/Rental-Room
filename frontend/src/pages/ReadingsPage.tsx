@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { listReadings, saveReading } from '../api/readings'
 import type { Period, ReadingRow } from '../api/types'
 import { currentPeriod, formatPeriod } from '../lib/format'
@@ -11,10 +11,17 @@ function usageOf(newValue: string, oldValue: number): number | null {
   return Number(newValue) - oldValue
 }
 
+// Chỉ số phải là số nguyên không âm (ô trống thì chưa kiểm tra)
+function isInvalidReading(value: string): boolean {
+  if (value === '') return false
+  const n = Number(value)
+  return !Number.isInteger(n) || n < 0
+}
+
 interface ReadingTableRowProps {
   row: ReadingRow
   period: Period
-  onSaved: (row: ReadingRow) => void
+  onSaved: (row: ReadingRow, period: Period) => void
 }
 
 function ReadingTableRow({ row, period, onSaved }: ReadingTableRowProps) {
@@ -27,7 +34,8 @@ function ReadingTableRow({ row, period, onSaved }: ReadingTableRowProps) {
   const waterUsage = usageOf(water, row.previousWater)
   const decreased =
     (electricityUsage !== null && electricityUsage < 0) || (waterUsage !== null && waterUsage < 0)
-  const incomplete = electricity === '' || water === ''
+  const invalidNumber = isInvalidReading(electricity) || isInvalidReading(water)
+  const incomplete =electricity === '' || water === ''
 
   async function handleSave() {
     setSaving(true)
@@ -36,7 +44,7 @@ function ReadingTableRow({ row, period, onSaved }: ReadingTableRowProps) {
         electricity: Number(electricity),
         water: Number(water),
       })
-      onSaved(response.row)
+      onSaved(response.row, period)
       if (response.warnings.length > 0) {
         setMessage({ kind: 'warning', lines: response.warnings })
       } else {
@@ -94,12 +102,13 @@ function ReadingTableRow({ row, period, onSaved }: ReadingTableRowProps) {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={saving || incomplete || decreased}
+            disabled={saving || incomplete || decreased || invalidNumber}
             onClick={handleSave}
           >
             Lưu
           </button>
         )}
+        {invalidNumber && <p className="alert-error">Chỉ số phải là số nguyên không âm</p>}
         {decreased && <p className="alert-error">Chỉ số mới nhỏ hơn chỉ số cũ</p>}
         {message?.kind === 'error' && (
           <p role="alert" className="alert-error">
@@ -121,6 +130,8 @@ function ReadingsPage() {
   const [period, setPeriod] = useState<Period>(currentPeriod())
   const [rows, setRows] = useState<ReadingRow[] | null>(null)
   const [error, setError] = useState('')
+  // Tháng đang mở; dùng để bỏ kết quả lưu của tháng đã đóng
+  const periodRef = useRef(period)
 
   useEffect(() => {
     // ignore: bỏ kết quả của tháng cũ nếu người dùng đã đổi sang tháng khác
@@ -142,10 +153,12 @@ function ReadingsPage() {
   function handlePeriodChange(value: string) {
     if (value === '') return
     setRows(null)
+    periodRef.current = value
     setPeriod(value)
   }
 
-  function handleSaved(saved: ReadingRow) {
+  function handleSaved(saved: ReadingRow, savedPeriod: Period) {
+    if (savedPeriod !== periodRef.current) return
     setRows((current) => current?.map((r) => (r.roomId === saved.roomId ? saved : r)) ?? null)
   }
 

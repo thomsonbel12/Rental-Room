@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { currentPeriod } from '../lib/format'
@@ -133,6 +133,52 @@ describe('ReadingsPage', () => {
     expect(alert).toHaveClass('alert-error')
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     await waitFor(() => expect(rowOf('P101').getByRole('button', { name: 'Lưu' })).toBeEnabled())
+  })
+
+  it('rejects decimal readings: disables save, shows a message, sends no PUT', async () => {
+    const fetchMock = mockApi({ [`GET ${listUrl}`]: () => jsonResponse([makeRow(1, 'P101')]) })
+    render(<ReadingsPage />)
+    await screen.findByText('P101')
+
+    await userEvent.type(screen.getByLabelText('Điện mới P101'), '1325.5')
+    await userEvent.type(screen.getByLabelText('Nước mới P101'), '25')
+
+    expect(screen.getByText('Chỉ số phải là số nguyên không âm')).toHaveClass('alert-error')
+    expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('ignores a save result that arrives after the month changed', async () => {
+    const otherPeriod = '2099-01'
+    let resolveSave: (r: Response) => void = () => {}
+    mockApi({
+      [`GET ${listUrl}`]: () => jsonResponse([makeRow(1, 'P101')]),
+      [`GET /api/readings?period=${otherPeriod}`]: () =>
+        jsonResponse([makeRow(1, 'P101', { previousElectricity: 300, electricity: 500, water: 50 })]),
+      [`PUT /api/readings/1/${period}`]: () =>
+        new Promise<Response>((resolve) => {
+          resolveSave = resolve
+        }),
+    })
+    render(<ReadingsPage />)
+    await screen.findByText('P101')
+    await userEvent.type(screen.getByLabelText('Điện mới P101'), '130')
+    await userEvent.type(screen.getByLabelText('Nước mới P101'), '25')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+
+    fireEvent.change(screen.getByLabelText('Tháng'), { target: { value: otherPeriod } })
+    await waitFor(() => expect(screen.getByLabelText('Điện mới P101')).toHaveValue(500))
+
+    resolveSave(
+      jsonResponse({ row: makeRow(1, 'P101', { electricity: 130, water: 25 }), warnings: [] }),
+    )
+    await new Promise((r) => setTimeout(r, 50))
+
+    expect(screen.getByLabelText('Điện mới P101')).toHaveValue(500)
+    expect(screen.getByLabelText('Nước mới P101')).toHaveValue(50)
+    // cột "Điện cũ" vẫn là của tháng mới (300), không bị ghi đè bằng 100 của tháng trước
+    expect(rowOf('P101').getByText("300")).toBeInTheDocument()
+    expect(screen.queryByText('Đã lưu')).not.toBeInTheDocument()
   })
 
   it('shows an empty-state card when no room has a contract', async () => {
