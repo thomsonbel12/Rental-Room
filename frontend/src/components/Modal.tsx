@@ -78,8 +78,8 @@ export default function Modal({
   return createPortal(
     <div
       className="modal-backdrop"
-      // Chỉ bấm đúng vào nền mờ mới đóng. Bấm trong hộp, hay trong lịch của DateInput (portal riêng
-      // nhưng sự kiện React vẫn nổi lên tới đây), có target khác nền nên không đóng.
+      // Chỉ bấm đúng vào nền mờ mới đóng. Bấm trong hộp — kể cả trong lịch của DateInput, được vẽ vào chính hộp
+      // thoại (Popover) — có target khác nền nên không đóng.
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}

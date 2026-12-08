@@ -45,6 +45,14 @@ function ContractMembersCard({ contract, tenants, livingIds, onChanged }: Contra
   const today = todayIso()
   const undoable = contract.undoableChange
   const livingOccupants = contract.members.filter((m) => m.role === 'OCCUPANT' && m.moveOutDate === null)
+  // Ngày chuyển giao không được trước ngày vào của người đứng tên hiện tại lẫn của người nhận (luật ở backend).
+  // Ngày dạng 'YYYY-MM-DD' nên so chuỗi là so theo thời gian.
+  const holder = contract.members.find((m) => m.role === 'HOLDER' && m.moveOutDate === null)
+  const recipient = livingOccupants.find((m) => m.id === recipientId)
+  const holderMoveIn = holder?.moveInDate ?? contract.startDate
+  const transferMin = recipient && recipient.moveInDate > holderMoveIn ? recipient.moveInDate : holderMoveIn
+  // Đổi người nhận sau khi đã chọn ngày có thể làm ngày cũ ra ngoài khoảng: kiểm lại trước khi cho gửi
+  const transferDateOk = date !== '' && date >= transferMin && date <= today
 
   function open(next: Dialog) {
     setDialog(next)
@@ -237,13 +245,17 @@ function ContractMembersCard({ contract, tenants, livingIds, onChanged }: Contra
             </fieldset>
             <label className="field">
               Ngày chuyển giao
-              <DateInput value={date} onChange={setDate} min={contract.startDate} max={today} required />
+              <DateInput value={date} onChange={setDate} min={transferMin} max={today} required />
             </label>
             <p className="mb-0 text-sm text-ink-muted">
               Người nhận tiếp nhận luôn tiền cọc; người đứng tên cũ được ghi là dọn đi.
             </p>
             <div className="form-actions modal-actions">
-              <button type="submit" className="btn btn-primary" disabled={busy || recipientId === null || !date}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={busy || recipientId === null || !transferDateOk}
+              >
                 Chuyển giao
               </button>
             </div>

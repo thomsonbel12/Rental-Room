@@ -81,7 +81,8 @@ export default function Popover({
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onCloseRef.current()
       if (event.key !== 'Tab') return
-      // Hộp nằm cuối <body> nên thứ tự Tab tự nhiên sai; tự giữ thứ tự:
+      // Hộp nằm cuối <body>, hoặc cuối hộp thoại (Modal) chứa nó, chứ không ngay sau nút mở,
+      // nên thứ tự Tab tự nhiên sai; tự giữ thứ tự:
       // nút mở -> Tab -> ô đầu của hộp; ô đầu -> Shift+Tab và ô cuối -> Tab: đóng hộp, focus về nút mở
       const items = tabbables(ref.current)
       const active = document.activeElement

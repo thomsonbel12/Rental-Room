@@ -165,6 +165,43 @@ describe('ContractMembersCard', () => {
     expect(onChanged).toHaveBeenCalledWith(contract)
   })
 
+  it('transfer date cannot be before the recipient moved in', async () => {
+    const lateOccupant = { ...occupant, moveInDate: '2026-11-20' }
+    const fetchMock = mockApi({ 'POST /api/contracts/1/transfer': () => jsonResponse(contract) })
+    renderCard({ members: [holder, lateOccupant] })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Chuyển giao' }))
+    const dialog = screen.getByRole('dialog', { name: 'Chuyển giao hợp đồng' })
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'TRẦN THỊ B' }))
+    const dateInput = within(dialog).getByLabelText('Ngày chuyển giao')
+    await typeDate(userEvent, dateInput, '2026-10-05')
+    await userEvent.tab()
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Ngày không được trước 20/11/2026')
+    const submitButton = within(dialog).getByRole('button', { name: 'Chuyển giao' })
+    expect(submitButton).toBeDisabled()
+    await userEvent.click(submitButton)
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await typeDate(userEvent, dateInput, '2026-11-25')
+    await userEvent.click(submitButton)
+    expect(sentBody(fetchMock, 'POST', '/api/contracts/1/transfer')).toEqual({ memberId: 11, date: '2026-11-25' })
+  })
+
+  it('move-out date cannot be before the member moved in', async () => {
+    const fetchMock = mockApi({})
+    renderCard({ members: [holder, { ...occupant, moveInDate: '2026-11-20' }] })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dọn đi' }))
+    const dialog = screen.getByRole('dialog', { name: 'Dọn đi — TRẦN THỊ B' })
+    await typeDate(userEvent, within(dialog).getByLabelText('Ngày dọn đi'), '2026-11-10')
+    await userEvent.tab()
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Ngày không được trước 20/11/2026')
+    expect(within(dialog).getByRole('button', { name: 'Xác nhận' })).toBeDisabled()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('shows and runs undo with confirmation', async () => {
     const fetchMock = mockApi({ 'POST /api/contracts/1/undo': () => jsonResponse(contract) })
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
