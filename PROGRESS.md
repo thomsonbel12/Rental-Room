@@ -64,9 +64,31 @@ Kế hoạch: `docs/superpowers/plans/2026-12-08-contract-members-vehicles.md`
 
 - Frontend: 28 file test, 262 test pass; `npm run build`, `npm run lint` sạch. `ui-reviewer` lần cuối: 0 lỗi.
 
+## Đợt 4b — Theme xanh nước biển: XONG
+
+- `21b0f99` theme xanh nước biển, kính trong hơn; `0dab49c` nút chính bị khoá dễ đọc, logo tối.
+
+## Đợt 5 — Liên kết dữ liệu: người đang ở, xe trong trọ, tìm kiếm: XONG
+
+Spec: `docs/superpowers/specs/2026-12-08-residents-vehicles-links-design.md` (`e3cd5e1`).
+
+| Việc | Commit |
+|---|---|
+| Backend `GET /api/residents`, `GET /api/vehicles/current` (290 test) | `01f0a11` |
+| Hàm lib: tìm không dấu, người ở, xe, hồ sơ người thuê | `92d8dfd` |
+| Trang Người đang ở, Xe trong trọ, khung hồ sơ người thuê (chỉ xem) | `55b277c` |
+| Tìm kiếm toàn cục (phím `/`), ô số liệu tổng quan có liên kết, lưới 7 ô | `2d1c886` |
+| Sửa sau review: lỗi tìm kiếm kẹt, tải lại sau 30s, ARIA, badge tạm trú dùng chung, giữ tháng khi mở phòng | `47f4a48` |
+
+- "Đang ở" = thành viên hợp đồng ACTIVE có `moveOutDate IS NULL`.
+- Frontend: 36 file test, 316 test pass; build, lint sạch.
+- Lưu ý: chạy `npm test` từ Git Bash với đường dẫn `/d/...` (ổ `D:` viết hoa) làm vitest lỗi "failed to find the current suite";
+  chạy từ PowerShell / `d:\` thì bình thường.
+- Để sau: hợp đồng bắt đầu trong tương lai vẫn tính đang ở; gộp người trùng; lịch sử vai trò khi chuyển giao.
+
 ## Bước tiếp theo
 
-- Review tổng thể cả nhánh `fe-innovation` (đợt 1–4), kèm kiểm tra giao diện bằng `ui-reviewer`.
+- Review tổng thể cả nhánh `fe-innovation` (đợt 1–5), kèm kiểm tra giao diện bằng `ui-reviewer`.
 - Quyết định merge vào `main`.
 - Tính năng gợi ý (chưa làm): mã QR chuyển khoản trên hoá đơn, thu từng phần, báo hỏng / bảo trì phòng,
   đặt phòng trước + lịch phòng, ảnh CCCD + sổ lưu trú.
