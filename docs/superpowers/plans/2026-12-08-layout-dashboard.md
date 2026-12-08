@@ -285,6 +285,7 @@ Mỗi dòng: quyết định — lý do — giá phải trả nếu sai.
 - **B3: xong** — `amenity` + `room_amenity` (V10, 5 món mẫu), `/api/amenities` (thêm/sửa tên/xoá; trùng tên hoặc đang có trong phòng → 409) và `GET|PUT /api/rooms/{id}/amenities` (trùng món → 400). Cài đặt có thẻ "Danh mục nội thất", Chi tiết phòng có thẻ "Nội thất" (món, số lượng 1–99, Tốt/Hỏng/Đang sửa, ghi chú). BE 165/165, FE 137/137. Ruling: bỏ cột tóm tắt ở trang Phòng (xem Task B3). Ruling: dòng nội thất mới tự chọn món chưa có, ô chọn ẩn món đã có ở dòng khác — tránh lỗi 400 trùng món ngay từ giao diện.
 - **B6: xong** — `contract_occupant` (V11), `CreateContractRequest.occupantIds` (tối đa 10), `ContractResponse.occupants` (sắp theo tên). Lỗi: chọn người đứng tên / chọn trùng → 400, người ở cùng đang ở hợp đồng ACTIVE khác (đứng tên hoặc ở cùng) → 409 "X đang ở phòng P… (hợp đồng còn hiệu lực)". Form Hợp đồng có nhóm ô đánh dấu "Người ở cùng" + cột trong bảng; Chi tiết phòng hiện người ở cùng. BE 175/175, FE 141/141. Ruling: người **đứng tên** vẫn được thuê nhiều phòng như trước (quy tắc 409 chỉ áp cho người ở cùng) — không phá dữ liệu/luồng cũ; nếu sai thì thêm kiểm tra cho người đứng tên. Ruling: khi lọc "Đã kết thúc", form không biết ai đang ở nên không lọc gợi ý; backend vẫn chặn.
 - **B7a: xong** — người thuê thêm Quê quán, Biển số xe (chữ hoa; chữ/số/khoảng trắng/./-) và "Tạm trú đến" (V12; trống = chưa đăng ký). Bảng Người thuê có 3 cột mới, sửa được trên dòng; cột Tạm trú hiện "Chưa đăng ký" / "Hết hạn dd/MM/yyyy" (cảnh báo) / "Đến dd/MM/yyyy". BE 180/180, FE 144/144. Ruling: tạm trú là **một ngày hết hạn** (null = chưa đăng ký) thay vì cờ + ngày — ít trường, đủ để cảnh báo; nếu cần ngày đăng ký thì thêm cột sau.
+- **B7b: xong** — bảng `expense` (V13), `GET /api/expenses?period=`, `POST`, `DELETE /{id}`; trang "Thu chi" (menu Hằng tháng: chọn tháng, ghi khoản chi — ô ngày giới hạn trong tháng, bảng + tổng chi, xoá có xác nhận); Tổng quan thêm ô "Lãi / lỗ" (đã thu − chi); lưới ô số liệu đổi sang `auto-fit` để 5 ô không bị lẻ hàng. BE 191/191, FE 150/150. Ruling: trang Thu chi mở mặc định **tháng hiện tại** (đang chi tiêu), khác Tổng quan (tháng trước) — đi từ trang khác thì theo tháng của trang đó.
 
 ### Task B4 (chi tiết)
 - **BE:** `V9__room_fees.sql` — `room_fee(id, room_id FK room ON DELETE CASCADE, name VARCHAR(50), amount BIGINT, position INT)`.
@@ -301,3 +302,12 @@ Mỗi dòng: quyết định — lý do — giá phải trả nếu sai.
 - **FE:** `api/amenities.ts`, `lib/amenities.ts` (nhãn Tốt / Hỏng / Đang sửa). Cài đặt: thẻ "Danh mục nội thất" (thêm, sửa tên, xoá). Chi tiết phòng: thẻ "Nội thất" (chọn nội thất, số lượng, tình trạng, ghi chú; Thêm/Xoá; Lưu).
 - **Test trước:** AmenityServiceTest, RoomAmenityServiceTest, AmenityControllerTest, RoomAmenityControllerTest, SettingsPage.test (danh mục), RoomDetailPage.test (lưu nội thất).
 - Ruling: bỏ "cột tóm tắt ở trang Phòng" — bảng Phòng đã 5 cột, xem nội thất ở Chi tiết phòng; cần thì thêm sau.
+
+### Task B7b (chi tiết) — Thu chi
+- **BE:** `V13__expenses.sql` — `expense(id, expense_date, category, description, amount > 0)`. Package `expense`: `ExpenseCategory` (REPAIR / UTILITY / INTERNET / OTHER),
+  `ExpenseService.list(YearMonth)` (theo ngày, rồi id), `create` (trim nội dung), `delete` (404 nếu không có). `GET /api/expenses?period=YYYY-MM`, `POST` (201), `DELETE /{id}` (204).
+- **FE:** trang "Thu chi" (nhóm Hằng tháng): chọn tháng, form Ngày / Loại / Nội dung / Số tiền (`MoneyInput`), bảng khoản chi + tổng chi, Xoá có xác nhận.
+  Tổng quan: ô "Lãi / lỗ tháng" = **đã thu** của tháng − tổng chi (`profitAndLoss` trong `lib/dashboard.ts`).
+- **Test trước:** ExpenseServiceTest, ExpenseControllerTest, dashboard.test (`profitAndLoss`), ExpensesPage.test, DashboardPage.test (ô lãi/lỗ).
+- Ruling: chưa có Sửa khoản chi (xoá rồi nhập lại) và chưa gắn khoản chi với phòng — đủ cho lãi/lỗ theo tháng; thêm sau nếu cần.
+- Ruling: lãi/lỗ tính theo tiền **đã thu** (tiền thật vào túi), không theo tổng hoá đơn đã lập.

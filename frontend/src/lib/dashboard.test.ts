@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ContractResponse, InvoiceSummary, ReadingRow, RoomResponse } from '../api/types'
+import type { ContractResponse, ExpenseResponse, InvoiceSummary, ReadingRow, RoomResponse } from '../api/types'
 import {
   buildTodo,
   expiringContracts,
@@ -8,6 +8,7 @@ import {
   recentPeriods,
   revenueByMonth,
   roomBoard,
+  profitAndLoss,
   summarizeMoney,
   summarizeRooms,
 } from './dashboard'
@@ -91,6 +92,30 @@ describe('summarizeMoney', () => {
       outstanding: 1_500_000,
       collectedPercent: 67,
     })
+  })
+})
+
+describe('profitAndLoss', () => {
+  const expense = (amount: number): ExpenseResponse => ({
+    id: amount,
+    date: '2026-11-05',
+    category: 'REPAIR',
+    description: 'Sửa',
+    amount,
+  })
+
+  it('subtracts the month expenses from the money collected', () => {
+    const invoices = [invoice(1, 1, 3_000_000, 'PAID'), invoice(2, 2, 1_500_000, 'UNPAID')]
+
+    expect(profitAndLoss(invoices, [expense(500_000), expense(200_000)])).toEqual({
+      collected: 3_000_000,
+      spent: 700_000,
+      profit: 2_300_000,
+    })
+  })
+
+  it('is a loss when spending exceeds collections', () => {
+    expect(profitAndLoss([], [expense(400_000)])).toEqual({ collected: 0, spent: 400_000, profit: -400_000 })
   })
 })
 

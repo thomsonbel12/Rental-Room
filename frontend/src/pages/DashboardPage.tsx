@@ -1,10 +1,11 @@
 import { CircleAlert, CircleCheck, CircleDashed, FilePlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { listContracts } from '../api/contracts'
+import { listExpenses } from '../api/expenses'
 import { listInvoices } from '../api/invoices'
 import { listReadings } from '../api/readings'
 import { listRooms } from '../api/rooms'
-import type { ContractResponse, InvoiceSummary, Period, ReadingRow, RoomResponse } from '../api/types'
+import type { ContractResponse, ExpenseResponse, InvoiceSummary, Period, ReadingRow, RoomResponse } from '../api/types'
 import RevenueChart from '../components/RevenueChart'
 import RoomLink from '../components/RoomLink'
 import {
@@ -15,6 +16,7 @@ import {
   recentPeriods,
   revenueByMonth,
   roomBoard,
+  profitAndLoss,
   summarizeMoney,
   summarizeRooms,
   type RoomState,
@@ -31,6 +33,7 @@ interface DashboardData {
   readings: ReadingRow[]
   periods: Period[]
   invoicesByPeriod: Record<Period, InvoiceSummary[]>
+  expenses: ExpenseResponse[]
 }
 
 const ROOM_STATES: Record<RoomState, { label: string; icon: typeof CircleCheck }> = {
@@ -68,11 +71,12 @@ function DashboardPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; 
       listContracts(),
       listReadings(period),
       Promise.all(periods.map((p) => listInvoices(p))),
+      listExpenses(period),
     ])
-      .then(([rooms, contracts, readings, invoiceLists]) => {
+      .then(([rooms, contracts, readings, invoiceLists, expenses]) => {
         if (cancelled) return
         const invoicesByPeriod = Object.fromEntries(periods.map((p, i) => [p, invoiceLists[i]]))
-        setData({ rooms, contracts, readings, periods, invoicesByPeriod })
+        setData({ rooms, contracts, readings, periods, invoicesByPeriod, expenses })
         setError('')
       })
       .catch((e: Error) => {
@@ -122,6 +126,7 @@ function DashboardBody({
   const invoices = data.invoicesByPeriod[period] ?? []
   const roomStats = summarizeRooms(data.rooms, data.readings)
   const money = summarizeMoney(invoices)
+  const result = profitAndLoss(invoices, data.expenses)
   const todo = buildTodo(data.readings, invoices)
   const board = roomBoard(data.rooms, data.readings, invoices)
   const expiring = expiringContracts(data.contracts, today(), EXPIRING_WITHIN_DAYS)
@@ -168,6 +173,11 @@ function DashboardBody({
           <p className="stat-label">Còn phải thu</p>
           <p className="stat-value">{formatVnd(money.outstanding)}</p>
           <p className="stat-note">{todo.unpaid.length} hoá đơn chưa thu</p>
+        </div>
+        <div className="stat">
+          <p className="stat-label">Lãi / lỗ</p>
+          <p className="stat-value">{formatVnd(result.profit)}</p>
+          <p className="stat-note">Đã thu trừ chi {formatVnd(result.spent)}</p>
         </div>
       </section>
 

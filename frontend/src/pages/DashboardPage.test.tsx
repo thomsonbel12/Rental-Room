@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ContractResponse, InvoiceSummary, ReadingRow, RoomResponse } from '../api/types'
+import type { ContractResponse, ExpenseResponse, InvoiceSummary, ReadingRow, RoomResponse } from '../api/types'
 import { formatVnd } from '../lib/format'
 import DashboardPage from './DashboardPage'
 import { jsonResponse, mockApi } from './testUtils'
@@ -56,9 +56,10 @@ interface Data {
   contracts?: ContractResponse[]
   readings?: Record<string, ReadingRow[]>
   invoices?: Record<string, InvoiceSummary[]>
+  expenses?: Record<string, ExpenseResponse[]>
 }
 
-function mockDashboard({ rooms: r = [], contracts = [], readings = {}, invoices = {} }: Data) {
+function mockDashboard({ rooms: r = [], contracts = [], readings = {}, invoices = {}, expenses = {} }: Data) {
   const routes: Parameters<typeof mockApi>[0] = {
     'GET /api/rooms': () => jsonResponse(r),
     'GET /api/contracts': () => jsonResponse(contracts),
@@ -66,6 +67,7 @@ function mockDashboard({ rooms: r = [], contracts = [], readings = {}, invoices 
   for (const p of ['2026-05', ...PERIODS]) {
     routes[`GET /api/readings?period=${p}`] = () => jsonResponse(readings[p] ?? [])
     routes[`GET /api/invoices?period=${p}`] = () => jsonResponse(invoices[p] ?? [])
+    routes[`GET /api/expenses?period=${p}`] = () => jsonResponse(expenses[p] ?? [])
   }
   return mockApi(routes)
 }
@@ -76,6 +78,9 @@ const sample: Data = {
   contracts: [contract(1, 1), contract(2, 2)],
   readings: { '2026-11': [reading(1, 100), reading(2, 100)] },
   invoices: { '2026-11': [invoice(1, 1, 3_000_000, 'PAID'), invoice(2, 2, 1_500_000, 'UNPAID')] },
+  expenses: {
+    '2026-11': [{ id: 1, date: '2026-11-10', category: 'REPAIR', description: 'Sửa ống nước', amount: 500_000 }],
+  },
 }
 
 describe('DashboardPage', () => {
@@ -91,7 +96,15 @@ describe('DashboardPage', () => {
     const stats = await screen.findByRole('region', { name: 'Số liệu tháng' })
     // formatVnd dùng NBSP trước ₫ mà getByText không khớp được, nên so textContent của các số lớn
     const values = Array.from(stats.querySelectorAll('.stat-value')).map((el) => el.textContent)
-    expect(values).toEqual(['2/3', formatVnd(4_500_000), formatVnd(3_000_000), formatVnd(1_500_000)])
+    expect(values).toEqual([
+      '2/3',
+      formatVnd(4_500_000),
+      formatVnd(3_000_000),
+      formatVnd(1_500_000),
+      formatVnd(2_500_000),
+    ])
+    const profit = within(stats).getByText('Lãi / lỗ').closest('.stat') as HTMLElement
+    expect(profit.querySelector('.stat-note')?.textContent).toBe(`Đã thu trừ chi ${formatVnd(500_000)}`)
     expect(within(stats).getByText('67% số tiền đã lập')).toBeInTheDocument()
   })
 

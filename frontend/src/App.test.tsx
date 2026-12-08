@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
-const navLabels = ['Tổng quan', 'Phòng', 'Người thuê', 'Hợp đồng', 'Chỉ số điện nước', 'Hoá đơn', 'Cài đặt']
+const navLabels = ['Tổng quan', 'Phòng', 'Người thuê', 'Hợp đồng', 'Chỉ số điện nước', 'Hoá đơn', 'Thu chi', 'Cài đặt']
 // Trang Tổng quan (mặc định) khi API trả danh sách rỗng — dấu hiệu trang đã tải xong
 const DASHBOARD_LOADED = 'Không còn hoá đơn nào chưa thu từ các tháng trước.'
 
@@ -142,7 +142,7 @@ describe('App', () => {
     await screen.findByText(DASHBOARD_LOADED)
   })
 
-  it('renders all seven navigation buttons', async () => {
+  it('renders all eight navigation buttons', async () => {
     render(<App />)
 
     for (const label of navLabels) {

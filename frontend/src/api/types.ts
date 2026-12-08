@@ -202,3 +202,21 @@ export interface RoomAmenityResponse {
   condition: AmenityCondition
   note: string | null
 }
+
+// Expenses (thu chi): money the landlord pays out
+export type ExpenseCategory = 'REPAIR' | 'UTILITY' | 'INTERNET' | 'OTHER'
+
+export interface ExpenseResponse {
+  id: number
+  date: string // 'YYYY-MM-DD'
+  category: ExpenseCategory
+  description: string
+  amount: number
+}
+
+export interface ExpenseRequest {
+  date: string
+  category: ExpenseCategory
+  description: string
+  amount: number
+}

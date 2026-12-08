@@ -1,7 +1,17 @@
-import { DoorOpen, FileText, Gauge, LayoutDashboard, ReceiptText, Settings, Users, type LucideIcon } from 'lucide-react'
+import {
+  DoorOpen,
+  FileText,
+  Gauge,
+  LayoutDashboard,
+  ReceiptText,
+  Settings,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
 import type { Period } from './api/types'
 
-export type PageKey = 'dashboard' | 'rooms' | 'tenants' | 'contracts' | 'readings' | 'invoices' | 'settings'
+export type PageKey = 'dashboard' | 'rooms' | 'tenants' | 'contracts' | 'readings' | 'invoices' | 'expenses' | 'settings'
 
 export interface NavItem {
   key: PageKey
@@ -26,6 +36,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { key: 'readings', label: 'Chỉ số điện nước', icon: Gauge },
       { key: 'invoices', label: 'Hoá đơn', icon: ReceiptText },
+      { key: 'expenses', label: 'Thu chi', icon: Wallet },
     ],
   },
 ]

@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { createExpense, deleteExpense, listExpenses } from '../api/expenses'
+import type { ExpenseCategory, ExpenseResponse, Period } from '../api/types'
+import MoneyInput from '../components/MoneyInput'
+import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS } from '../lib/expenses'
+import { formatDate, formatPeriod, formatVnd, isValidPeriod, todayIso } from '../lib/format'
+
+// Ngày đầu và cuối của tháng 'YYYY-MM' (ô ngày chỉ cho chọn trong tháng đang xem)
+function monthRange(period: Period): { first: string; last: string } {
+  const [year, month] = period.split('-').map(Number)
+  const lastDay = new Date(year, month, 0).getDate()
+  return { first: `${period}-01`, last: `${period}-${String(lastDay).padStart(2, '0')}` }
+}
+
+// Ngày gợi ý khi ghi khoản chi: hôm nay nếu thuộc tháng đang xem, không thì ngày đầu tháng
+function defaultDate(period: Period): string {
+  const today = todayIso()
+  return today.startsWith(period) ? today : monthRange(period).first
+}
+
+// Thu chi: ghi các khoản chủ trọ phải chi trong tháng; Tổng quan lấy tổng chi để tính lãi / lỗ.
+function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
+  const [period, setPeriod] = useState<Period>(initialPeriod ?? todayIso().slice(0, 7))
+  const [expenses, setExpenses] = useState<ExpenseResponse[] | null>(null)
+  const [error, setError] = useState('')
+  const [date, setDate] = useState(() => defaultDate(period))
+  const [category, setCategory] = useState<ExpenseCategory>('REPAIR')
+  const [description, setDescription] = useState('')
+  const [amount, setAmount] = useState('')
+
+  useEffect(() => {
+    // Đổi tháng nhanh: bỏ kết quả của tháng cũ
+    let ignore = false
+    listExpenses(period)
+      .then((list) => {
+        if (!ignore) setExpenses(list)
+      })
+      .catch((e: Error) => {
+        if (!ignore) setError(e.message)
+      })
+    return () => {
+      ignore = true
+    }
+  }, [period])
+
+  function handlePeriodChange(value: string) {
+    if (!isValidPeriod(value)) return
+    setExpenses(null)
+    setError('')
+    setPeriod(value)
+    setDate(defaultDate(value))
+  }
+
+  async function reload() {
+    setExpenses(await listExpenses(period))
+  }
+
+  async function handleCreate(event: FormEvent) {
+    event.preventDefault()
+    try {
+      await createExpense({ date, category, description: description.trim(), amount: Number(amount) })
+      await reload()
+      setDescription('')
+      setAmount('')
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  async function handleDelete(expense: ExpenseResponse) {
+    if (!window.confirm(`Xoá khoản chi "${expense.description}"?`)) return
+    try {
+      await deleteExpense(expense.id)
+      await reload()
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  const { first, last } = monthRange(period)
+  const total = (expenses ?? []).reduce((sum, e) => sum + e.amount, 0)
+
+  return (
+    <section>
+      <div className="page-header">
+        <h1>Thu chi</h1>
+        <label className="field w-48">
+          Tháng
+          <input type="month" value={period} onChange={(e) => handlePeriodChange(e.target.value)} />
+        </label>
+      </div>
+      {error && (
+        <p role="alert" className="alert-error">
+          {error}
+        </p>
+      )}
+
+      <form className="card form-grid" aria-label="Ghi khoản chi" onSubmit={handleCreate}>
+        <label className="field">
+          Ngày chi
+          <input type="date" min={first} max={last} value={date} onChange={(e) => setDate(e.target.value)} required />
+        </label>
+        <label className="field">
+          Loại chi
+          <select value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>
+            {EXPENSE_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {EXPENSE_CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Nội dung
+          <input value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} required />
+        </label>
+        <label className="field">
+          Số tiền
+          <MoneyInput value={amount} onChange={setAmount} required />
+        </label>
+        <div className="form-actions">
+          <button type="submit" className="btn btn-primary">
+            Ghi khoản chi
+          </button>
+        </div>
+      </form>
+
+      {expenses === null ? (
+        !error && <p>Đang tải...</p>
+      ) : expenses.length === 0 ? (
+        <p className="empty-state">Chưa ghi khoản chi nào trong tháng {formatPeriod(period)}.</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="table-responsive" aria-label={`Khoản chi tháng ${formatPeriod(period)}`}>
+            <thead>
+              <tr>
+                <th>Ngày</th>
+                <th>Loại</th>
+                <th>Nội dung</th>
+                <th>Số tiền</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {expenses.map((expense) => (
+                <tr key={expense.id}>
+                  <td data-label="Ngày">{formatDate(expense.date)}</td>
+                  <td data-label="Loại">{EXPENSE_CATEGORY_LABELS[expense.category]}</td>
+                  <td data-label="Nội dung">{expense.description}</td>
+                  <td data-label="Số tiền" className="num">
+                    {formatVnd(expense.amount)}
+                  </td>
+                  <td data-label="" className="actions">
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      aria-label={`Xoá ${expense.description}`}
+                      onClick={() => void handleDelete(expense)}
+                    >
+                      Xoá
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={3} data-label="" className="font-semibold">
+                  Tổng chi
+                </td>
+                <td data-label="Số tiền" className="num font-semibold" data-testid="expense-total">
+                  {formatVnd(total)}
+                </td>
+                <td data-label=""></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
+export default ExpensesPage

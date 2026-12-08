@@ -6,6 +6,7 @@ import type { Period } from './api/types'
 import { pageLabel, type PageKey } from './navigation'
 import ContractsPage from './pages/ContractsPage'
 import DashboardPage from './pages/DashboardPage'
+import ExpensesPage from './pages/ExpensesPage'
 import InvoicesPage from './pages/InvoicesPage'
 import ReadingsPage from './pages/ReadingsPage'
 import RoomDetailPage from './pages/RoomDetailPage'
@@ -137,6 +138,7 @@ function App() {
               {page === 'contracts' && <ContractsPage onOpenRoom={openRoom} />}
               {page === 'readings' && <ReadingsPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
               {page === 'invoices' && <InvoicesPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
+              {page === 'expenses' && <ExpensesPage initialPeriod={callerPeriod} />}
               {page === 'settings' && <SettingsPage />}
             </>
           )}

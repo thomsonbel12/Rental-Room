@@ -1,5 +1,5 @@
 // Số liệu cho trang Tổng quan, tính từ dữ liệu API có sẵn. Toàn hàm thuần (không gọi API) để dễ test.
-import type { ContractResponse, InvoiceSummary, Period, ReadingRow, RoomResponse } from '../api/types'
+import type { ContractResponse, ExpenseResponse, InvoiceSummary, Period, ReadingRow, RoomResponse } from '../api/types'
 
 /** Tỷ lệ phần trăm làm tròn; 0 khi mẫu số là 0 (không bao giờ ra NaN). */
 function percent(part: number, whole: number): number {
@@ -42,6 +42,13 @@ export function summarizeMoney(invoices: InvoiceSummary[]) {
   const billed = sum(invoices.map((i) => i.total))
   const collected = sum(invoices.filter((i) => i.status === 'PAID').map((i) => i.total))
   return { billed, collected, outstanding: billed - collected, collectedPercent: percent(collected, billed) }
+}
+
+/** Lãi / lỗ của tháng theo tiền thật: tiền đã thu trừ các khoản chi (âm là lỗ). */
+export function profitAndLoss(invoices: InvoiceSummary[], expenses: ExpenseResponse[]) {
+  const collected = sum(invoices.filter((i) => i.status === 'PAID').map((i) => i.total))
+  const spent = sum(expenses.map((e) => e.amount))
+  return { collected, spent, profit: collected - spent }
 }
 
 /** Việc còn lại của tháng: dòng chỉ số là các phòng cần lập hoá đơn tháng đó. */

@@ -77,6 +77,7 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - `src/pages/DashboardPage.tsx` là trang mặc định (mục đầu menu). Mọi con số tính ở frontend bằng hàm thuần trong
   `src/lib/dashboard.ts` (có test riêng) từ API sẵn có: phòng, hợp đồng, chỉ số của tháng và hoá đơn **6 tháng**
   (`recentPeriods`). Đổi tháng nhanh thì kết quả cũ bị bỏ qua (cờ `cancelled` trong `useEffect`).
+- Ô "Lãi / lỗ" = tiền **đã thu** của tháng − tổng chi (`profitAndLoss`, khoản chi từ `GET /api/expenses?period=`, nhập ở trang Thu chi `src/pages/ExpensesPage.tsx`).
 - Tình trạng **hiện tại** của phòng (trang Phòng, Chi tiết phòng) lấy từ `RoomResponse.occupied` / `hasDebt` do backend tính.
 - Trạng thái ở Sơ đồ phòng dựa vào **dòng chỉ số của tháng** (có dòng = có người thuê trong tháng), không dựa vào hợp đồng hiện tại.
 - Biểu đồ `src/components/RevenueChart.tsx` vẽ bằng HTML/CSS, màu `--chart-paid` / `--chart-outstanding`
