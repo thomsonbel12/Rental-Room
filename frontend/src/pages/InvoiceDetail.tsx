@@ -1,9 +1,10 @@
 import { Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { getInvoice, payInvoice } from '../api/invoices'
-import type { InvoiceDetail as InvoiceDetailData } from '../api/types'
+import { getPaymentSettings } from '../api/settings'
+import type { InvoiceDetail as InvoiceDetailData, PaymentSettingsResponse } from '../api/types'
 import { formatDateTime, formatPeriod, formatVnd } from '../lib/format'
-import { invoiceMessage } from '../lib/invoiceMessage'
+import { invoiceMessage, paymentLines } from '../lib/invoiceMessage'
 
 const COPIED_NOTICE_MS = 3000
 
@@ -19,6 +20,20 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
   // attempt tăng mỗi lần bấm: đếm lại giờ ẩn câu báo và để vùng status đọc lại câu báo lỗi lặp lại
   const [copy, setCopy] = useState<{ state: 'idle' | 'copied' | 'failed'; attempt: number }>({ state: 'idle', attempt: 0 })
   const messageBoxRef = useRef<HTMLTextAreaElement>(null)
+  // Thông tin chuyển khoản trong Cài đặt; tải lỗi thì coi như chưa có (không chặn trang)
+  const [payment, setPayment] = useState<PaymentSettingsResponse | null>(null)
+
+  useEffect(() => {
+    let ignore = false
+    getPaymentSettings()
+      .then((loaded) => {
+        if (!ignore) setPayment(loaded)
+      })
+      .catch(() => {})
+    return () => {
+      ignore = true
+    }
+  }, [])
 
   useEffect(() => {
     // ignore: bỏ kết quả nếu đã chuyển sang hoá đơn khác hoặc đã đóng
@@ -59,7 +74,7 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
     if (!invoice) return
     try {
       if (!navigator.clipboard) throw new Error('Trình duyệt không hỗ trợ sao chép')
-      await navigator.clipboard.writeText(invoiceMessage(invoice))
+      await navigator.clipboard.writeText(invoiceMessage(invoice, payment))
       setCopy((c) => ({ state: 'copied', attempt: c.attempt + 1 }))
     } catch {
       setCopy((c) => ({ state: 'failed', attempt: c.attempt + 1 }))
@@ -94,6 +109,8 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
       </section>
     )
   }
+
+  const transferLines = paymentLines(invoice, payment)
 
   return (
     <section className="invoice-detail">
@@ -142,8 +159,8 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
           <textarea
             ref={messageBoxRef}
             readOnly
-            rows={invoice.lines.length + 4}
-            value={invoiceMessage(invoice)}
+            rows={invoice.lines.length + 4 + transferLines.length}
+            value={invoiceMessage(invoice, payment)}
             onFocus={(event) => event.target.select()}
           />
         </label>
@@ -239,6 +256,15 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
           </tfoot>
         </table>
       </div>
+
+      {transferLines.length > 0 && (
+        <div className="card" role="region" aria-label="Thông tin chuyển khoản">
+          <h2>Thông tin chuyển khoản</h2>
+          {transferLines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      )}
     </section>
   )
 }

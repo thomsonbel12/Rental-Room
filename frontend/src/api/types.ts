@@ -202,6 +202,15 @@ export interface BillingSettingsRequest {
   fixedFees: FixedFeeRequest[]
 }
 
+// Thông tin chuyển khoản (GET|PUT /api/settings/payment); null = chưa điền
+export interface PaymentSettingsResponse {
+  bankName: string | null
+  bankAccountNumber: string | null
+  bankAccountHolder: string | null
+}
+
+export type PaymentSettingsRequest = PaymentSettingsResponse
+
 // Meter readings
 export interface ReadingRow {
   roomId: number

@@ -3,6 +3,7 @@ import { getBillingSettings, updateBillingSettings } from '../api/settings'
 import AmenityCatalogCard from '../components/AmenityCatalogCard'
 import FeeListEditor from '../components/FeeListEditor'
 import MoneyInput from '../components/MoneyInput'
+import PaymentSettingsCard from '../components/PaymentSettingsCard'
 import { INVALID_AMOUNT_MESSAGE, isValidAmount, MAX_FEES, toFeeRequests, toFeeRows, type FeeRow } from '../lib/fees'
 
 function SettingsPage() {
@@ -112,6 +113,8 @@ function SettingsPage() {
           </div>
         </form>
       )}
+
+      <PaymentSettingsCard />
 
       <AmenityCatalogCard />
     </section>

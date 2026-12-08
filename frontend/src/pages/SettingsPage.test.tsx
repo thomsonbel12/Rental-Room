@@ -13,6 +13,8 @@ const settings = {
   ],
 }
 
+const noPayment = { bankName: null, bankAccountNumber: null, bankAccountHolder: null }
+
 describe('SettingsPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -22,6 +24,7 @@ describe('SettingsPage', () => {
     const fetchMock = mockApi({
       'GET /api/amenities': () => jsonResponse([]),
       'GET /api/settings/billing': () => jsonResponse(settings),
+      'GET /api/settings/payment': () => jsonResponse(noPayment),
       'PUT /api/settings/billing': () => jsonResponse({}),
     })
     render(<SettingsPage />)
@@ -61,6 +64,7 @@ describe('SettingsPage', () => {
     mockApi({
       'GET /api/amenities': () => jsonResponse([]),
       'GET /api/settings/billing': () => jsonResponse(settings),
+      'GET /api/settings/payment': () => jsonResponse(noPayment),
       'PUT /api/settings/billing': () =>
         jsonResponse({ message: 'Tên phí không được để trống' }, 400),
     })
@@ -80,6 +84,7 @@ describe('SettingsPage', () => {
     const fetchMock = mockApi({
       'GET /api/amenities': () => jsonResponse([]),
       'GET /api/settings/billing': () => jsonResponse(settings),
+      'GET /api/settings/payment': () => jsonResponse(noPayment),
     })
     render(<SettingsPage />)
     const electricity = await screen.findByLabelText(/^Đơn giá điện/)
@@ -100,6 +105,7 @@ describe('SettingsPage', () => {
     mockApi({
       'GET /api/amenities': () => jsonResponse([]),
       'GET /api/settings/billing': () => jsonResponse({ ...settings, fixedFees: many }),
+      'GET /api/settings/payment': () => jsonResponse(noPayment),
     })
     render(<SettingsPage />)
     await screen.findByLabelText(/^Đơn giá điện/)
@@ -113,6 +119,7 @@ describe('SettingsPage', () => {
     mockApi({
       'GET /api/amenities': () => jsonResponse([]),
       'GET /api/settings/billing': () => jsonResponse(settings),
+      'GET /api/settings/payment': () => jsonResponse(noPayment),
     })
     render(<SettingsPage />)
     const electricity = await screen.findByLabelText(/^Đơn giá điện/)
@@ -127,5 +134,17 @@ describe('SettingsPage', () => {
     await userEvent.clear(screen.getAllByLabelText(/^Số tiền/)[0])
     expect(screen.getByText('Giá trị phải là số nguyên không âm')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Lưu cài đặt' })).toBeDisabled()
+  })
+
+  it('shows the bank transfer card next to the price form', async () => {
+    mockApi({
+      'GET /api/amenities': () => jsonResponse([]),
+      'GET /api/settings/billing': () => jsonResponse(settings),
+      'GET /api/settings/payment': () => jsonResponse(noPayment),
+    })
+    render(<SettingsPage />)
+
+    const card = await screen.findByRole('form', { name: 'Thông tin chuyển khoản' })
+    expect(within(card).getByLabelText('Số tài khoản')).toHaveValue('')
   })
 })
