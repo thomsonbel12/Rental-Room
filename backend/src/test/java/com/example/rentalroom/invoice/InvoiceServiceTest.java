@@ -30,6 +30,10 @@ import com.example.rentalroom.settings.dto.FixedFeeRequest;
 import com.example.rentalroom.tenant.TenantService;
 import com.example.rentalroom.tenant.dto.TenantRequest;
 import com.example.rentalroom.tenant.dto.TenantResponse;
+import com.example.rentalroom.vehicle.VehicleService;
+import com.example.rentalroom.vehicle.VehicleType;
+import com.example.rentalroom.vehicle.dto.VehicleRequest;
+import com.example.rentalroom.vehicle.dto.VehicleResponse;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -75,6 +79,9 @@ class InvoiceServiceTest {
 
     @Autowired
     RoomFeeService roomFeeService;
+
+    @Autowired
+    VehicleService vehicleService;
 
     @Autowired
     EntityManager entityManager;
@@ -166,6 +173,45 @@ class InvoiceServiceTest {
         flushAndClear();
 
         assertThat(invoiceService.get(summary.id()).total()).isEqualTo(3_307_500 + 200_000);
+    }
+
+    @Test
+    void invoiceIncludesVehicleFeesAfterRoomFees() {
+        RoomResponse room = createRoom("P101");
+        TenantResponse tenant = createTenant("Nguyễn Văn A");
+        startContract(room, tenant, LocalDate.of(2026, 12, 1), 1200, 340);
+        saveReading(room, DEC, 1325, 352);
+        roomFeeService.replace(room.id(), new RoomFeesRequest(List.of(new FixedFeeRequest("Máy lạnh", 200_000))));
+        vehicleService.create(tenant.id(), new VehicleRequest(VehicleType.MOTORBIKE, "59X1-123.45", 100_000, null));
+        vehicleService.create(tenant.id(), new VehicleRequest(VehicleType.BICYCLE, null, 0, null));
+
+        InvoiceSummary summary = invoiceService.generate(DEC).created().get(0);
+        flushAndClear();
+
+        assertThat(summary.total()).isEqualTo(3_307_500 + 200_000 + 100_000);
+        InvoiceDetail detail = invoiceService.get(summary.id());
+        assertThat(detail.lines()).extracting(InvoiceLineResponse::description)
+                .containsExactly("Tiền phòng", "Điện", "Nước", "Internet", "Rác, vệ sinh", "Máy lạnh",
+                        "Gửi xe máy 59X1-123.45");
+        assertThat(detail.lines().get(6).type()).isEqualTo(LineType.FIXED_FEE);
+        assertThat(detail.lines().get(6).amount()).isEqualTo(100_000);
+        assertThat(detail.lines().stream().mapToLong(InvoiceLineResponse::amount).sum()).isEqualTo(detail.total());
+    }
+
+    @Test
+    void vehicleFeeChangeDoesNotAffectExistingInvoice() {
+        RoomResponse room = createRoom("P101");
+        TenantResponse tenant = createTenant("Nguyễn Văn A");
+        startContract(room, tenant, LocalDate.of(2026, 12, 1), 1200, 340);
+        saveReading(room, DEC, 1325, 352);
+        VehicleResponse bike = vehicleService.create(tenant.id(),
+                new VehicleRequest(VehicleType.MOTORBIKE, "59X1-123.45", 100_000, null));
+        InvoiceSummary summary = invoiceService.generate(DEC).created().get(0);
+
+        vehicleService.update(bike.id(), new VehicleRequest(VehicleType.MOTORBIKE, "59X1-123.45", 150_000, null));
+        flushAndClear();
+
+        assertThat(invoiceService.get(summary.id()).total()).isEqualTo(3_307_500 + 100_000);
     }
 
     @Test

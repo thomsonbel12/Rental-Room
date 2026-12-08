@@ -11,10 +11,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.rentalroom.billing.FeeItem;
 import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.common.GlobalExceptionHandler;
 import com.example.rentalroom.vehicle.dto.VehicleRequest;
 import com.example.rentalroom.vehicle.dto.VehicleResponse;
+import java.time.YearMonth;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +35,9 @@ class VehicleControllerTest {
 
     @MockitoBean
     VehicleService vehicleService;
+
+    @MockitoBean
+    VehicleFeeService vehicleFeeService;
 
     private static final VehicleResponse MOTORBIKE = new VehicleResponse(
             5L, 1L, VehicleType.MOTORBIKE, "59X1-123.45", 100_000, null);
@@ -123,5 +128,32 @@ class VehicleControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message")
                         .value("Biển số xe chỉ gồm chữ, số, khoảng trắng, dấu chấm và gạch ngang"));
+    }
+
+    @Test
+    void listsVehicleFeesOfRoomForMonth() throws Exception {
+        when(vehicleFeeService.list(3L, YearMonth.of(2026, 2)))
+                .thenReturn(List.of(new FeeItem("Gửi xe máy 59X1-123.45", 100_000)));
+
+        mockMvc.perform(get("/api/rooms/3/vehicle-fees").param("period", "2026-02"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Gửi xe máy 59X1-123.45"))
+                .andExpect(jsonPath("$[0].amount").value(100_000));
+    }
+
+    @Test
+    void vehicleFeesOfMissingRoomReturns404() throws Exception {
+        when(vehicleFeeService.list(999L, YearMonth.of(2026, 2)))
+                .thenThrow(BusinessException.notFound("Không tìm thấy phòng"));
+
+        mockMvc.perform(get("/api/rooms/999/vehicle-fees").param("period", "2026-02"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Không tìm thấy phòng"));
+    }
+
+    @Test
+    void vehicleFeesWithBadPeriodReturns400() throws Exception {
+        mockMvc.perform(get("/api/rooms/3/vehicle-fees").param("period", "2026-13"))
+                .andExpect(status().isBadRequest());
     }
 }

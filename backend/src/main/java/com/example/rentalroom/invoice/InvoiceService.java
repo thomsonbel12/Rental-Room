@@ -21,6 +21,7 @@ import com.example.rentalroom.room.RoomFeeService;
 import com.example.rentalroom.room.RoomRepository;
 import com.example.rentalroom.settings.SettingsService;
 import com.example.rentalroom.settings.dto.BillingSettingsResponse;
+import com.example.rentalroom.vehicle.VehicleFeeService;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -42,12 +43,15 @@ public class InvoiceService {
     private final SettingsService settingsService;
     private final BillingCalculator billingCalculator;
     private final RoomFeeService roomFeeService;
+    private final VehicleFeeService vehicleFeeService;
 
     public InvoiceService(InvoiceRepository invoiceRepository, RoomRepository roomRepository,
             ContractService contractService, ReadingService readingService,
             MeterReadingRepository meterReadingRepository, SettingsService settingsService,
-            BillingCalculator billingCalculator, RoomFeeService roomFeeService) {
+            BillingCalculator billingCalculator, RoomFeeService roomFeeService,
+            VehicleFeeService vehicleFeeService) {
         this.roomFeeService = roomFeeService;
+        this.vehicleFeeService = vehicleFeeService;
         this.invoiceRepository = invoiceRepository;
         this.roomRepository = roomRepository;
         this.contractService = contractService;
@@ -164,9 +168,11 @@ public class InvoiceService {
     private Invoice buildInvoice(Room room, Contract contract, YearMonth period, MeterReading reading,
             BillingSettingsResponse settings) {
         PreviousReading previous = readingService.findPrevious(contract, period);
-        // Shared fees first, then the fees of this room only (B4); feesOf never throws.
+        // Shared fees first, then the fees of this room only (B4), then parking of the people's vehicles.
+        // feesOf and feesFor never throw (see generate about rollback-only).
         List<FeeItem> fees = new ArrayList<>(settings.fixedFees());
         fees.addAll(roomFeeService.feesOf(room.getId()));
+        fees.addAll(vehicleFeeService.feesFor(room.getId(), period));
         BillingResult result = billingCalculator.calculate(new BillingInput(
                 contract.getMonthlyRent(),
                 previous.electricity(), reading.getElectricity(),
