@@ -218,8 +218,18 @@ Trang mới phải dùng lại các class của design system, không tự viế
   danh sách giãn `gap-y-2` (`TodoGroup listClassName`) vì nhãn cao hơn chữ; tối đa 5 + "và N người khác" + nút "Xem người đang ở".
 - Chi tiết hoá đơn: nút "Sao chép tin nhắn" (icon `Copy`) chép chữ thường từ `invoiceMessage(invoice)` (`src/lib/invoiceMessage.ts`, test so chuỗi
   chính xác): phòng, tháng, từng khoản (điện / nước kèm chỉ số cũ → mới, số lượng × đơn giá), tổng, "Còn phải trả" (UNPAID) hoặc
-  "Đã thanh toán ngày …". Chỉ đọc số trong hoá đơn, không tính lại; Cài đặt chưa có thông tin ngân hàng nên không có dòng đó.
+  "Đã thanh toán ngày …". Chỉ đọc số trong hoá đơn, không tính lại; dòng chuyển khoản xem mục Đợt 8.
   Kết quả báo qua `<p role="status">` luôn có trong DOM ("Đã sao chép tin nhắn", tự ẩn sau 3 giây, mỗi lần bấm đếm lại; câu báo nằm trong
   `<span key={attempt}>` nên lỗi lặp lại vẫn được đọc lại); không có `navigator.clipboard` hoặc bị chặn → câu cảnh báo + `textarea` chỉ đọc
   (nhãn "Tin nhắn hoá đơn" là `<label>` bọc ngoài), focus vào ô và chọn hết chữ để tự chép. Test: gán `navigator.clipboard`
   bằng `Object.defineProperty` và bấm bằng `fireEvent` (userEvent tự cài clipboard giả riêng).
+
+## Thông tin chuyển khoản (Đợt 8)
+
+- Cài đặt: thẻ `<PaymentSettingsCard>` (tự tải như `AmenityCatalogCard`, form thẳng trong thẻ, lưu riêng) — Ngân hàng / Số tài khoản / Chủ tài khoản,
+  API `getPaymentSettings` / `updatePaymentSettings` (`GET|PUT /api/settings/payment`), ô trống gửi `null`. Số tài khoản có chữ khác số / khoảng trắng
+  thì báo lỗi ngay trong nhãn và khoá nút Lưu (tên nhãn đổi theo lỗi — test tìm bằng `/^Số tài khoản/`).
+- `paymentLines(invoice, payment)` (`src/lib/invoiceMessage.ts`): hoá đơn UNPAID **và** đủ 3 ô → `Chuyển khoản: <ngân hàng> - <số TK> - <chủ TK>` và
+  `Nội dung: <MÃ PHÒNG> T<MM>/<YYYY>`; còn lại `[]`. `invoiceMessage(invoice, payment?)` nối sau "Còn phải trả".
+- Chi tiết hoá đơn tải thêm `getPaymentSettings()` (lỗi → bỏ qua, không chặn trang), hiện thẻ `role="region"` "Thông tin chuyển khoản" (có in)
+  với đúng hai dòng đó, và truyền `payment` cho "Sao chép tin nhắn". Không QR, không gọi dịch vụ ngoài.

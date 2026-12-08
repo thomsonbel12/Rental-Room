@@ -32,7 +32,7 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 
 - Dev dùng H2 **file** ở `backend/data/` (git-ignored; xoá thư mục này để reset dữ liệu).
   Test dùng H2 in-memory.
-- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V16`, hiện tại).
+- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V17`, hiện tại).
   **Không sửa migration đã áp dụng** — thêm file `V<n+1>__mo_ta.sql` mới.
 - `spring.jackson.deserialization.accept-float-as-int=false`: JSON `3500.5` cho field số nguyên
   bị từ chối (tiền phải là số nguyên đồng), không âm thầm cắt phần lẻ.
@@ -121,6 +121,14 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
   - `PUT /api/maintenance/{id}`; `POST /api/maintenance/{id}/complete` — `{ resolvedDate, cost? }` (đã DONE → 409);
     `POST /api/maintenance/{id}/reopen` (chưa DONE → 409); `DELETE /api/maintenance/{id}` (204).
   - Response `{ id, roomId, roomCode, title, description, status, reportedDate, resolvedDate, cost, expenseId }`.
+
+## Thông tin chuyển khoản (Đợt 8)
+
+- `V17` thêm 3 cột nullable vào dòng cài đặt duy nhất `billing_settings`: `bank_name` ≤100, `bank_account_number` ≤30, `bank_account_holder` ≤100.
+- Endpoint riêng (không gộp vào `/api/settings/billing`, để lưu giá không xoá nhầm thông tin ngân hàng và ngược lại):
+  `GET|PUT /api/settings/payment` — `{ bankName, bankAccountNumber, bankAccountHolder }` (đều có thể `null`).
+  Số tài khoản chỉ gồm chữ số và khoảng trắng (400 tiếng Việt). Service trim; ô trống / chỉ khoảng trắng lưu `null`.
+  Không bắt buộc điền đủ 3 ô — frontend chỉ dùng khi đủ. Không có QR, không gọi dịch vụ ngoài.
 
 ## Test
 

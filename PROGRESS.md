@@ -119,9 +119,25 @@ Spec: `docs/superpowers/specs/2026-12-09-reminders-invoice-share-design.md`. Ch�
   nhóm tạm trú giãn dòng, "tên · phòng" đi liền. Frontend: 41 file test, 366 test pass; build, lint sạch.
   Mục 4 và 8 của review: bỏ qua theo chỉ đạo.
 
+## Đợt 8 — Thông tin chuyển khoản: XONG
+
+Spec: `docs/superpowers/specs/2026-12-09-bank-transfer-info-design.md`. Không đổi quy tắc tính tiền, không thêm dependency, không QR / dịch vụ ngoài.
+
+| Việc | Commit |
+|---|---|
+| Spec + backend: `V17` (3 cột nullable trên `billing_settings`), `GET|PUT /api/settings/payment`, validation, test | `ca699c4` |
+| Frontend: thẻ "Thông tin chuyển khoản" ở Cài đặt, `paymentLines` trong tin nhắn hoá đơn, khối chuyển khoản trên Chi tiết hoá đơn / bản in | `419fd2b` |
+
+- Backend: 344 test pass. Frontend: 42 file test, 378 test pass; build, lint sạch.
+- Dev DB sao lưu trước V17: `backend/data/rental-room.before-V17.mv.db`; V17 đã áp dụng, thông tin chuyển khoản của dev để trống.
+- Quyết định: endpoint riêng `/api/settings/payment` (không gộp vào `/billing`); lưu được từng phần, chỉ hiện khi đủ 3 ô; nội dung chuyển khoản
+  `<MÃ PHÒNG> T<MM>/<YYYY>`; tải thông tin chuyển khoản lỗi ở Chi tiết hoá đơn thì bỏ qua im lặng.
+- Ảnh chụp Cài đặt + Hoá đơn (desktop sáng, mobile tối) và Chi tiết hoá đơn có khối chuyển khoản (kể cả chế độ in), dùng giá trị giả rồi xoá:
+  không lỗi console/HTTP, không tràn ngang.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.
 - Quyết định merge vào `main`.
-- Tính năng gợi ý (chưa làm): mã QR chuyển khoản trên hoá đơn, thu từng phần, báo hỏng / bảo trì phòng,
+- Tính năng gợi ý (chưa làm): mã QR chuyển khoản trên hoá đơn (thông tin chuyển khoản dạng chữ: xong ở đợt 8), thu từng phần, báo hỏng / bảo trì phòng,
   đặt phòng trước + lịch phòng, ảnh CCCD + sổ lưu trú. (Báo hỏng: xong ở đợt 6.)
