@@ -107,8 +107,12 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
   (`ON DELETE SET NULL`).
 - Hoàn thành (`complete`): ngày xong ≥ ngày báo; có chi phí → tạo `Expense` `REPAIR` ngày = ngày xong, mô tả
   `Sửa: <việc> — phòng <mã>` / `— khu chung`, lưu `expenseId` (cùng transaction). Mở lại (`reopen`): về `IN_PROGRESS`, bỏ ngày xong,
-  chi phí **và xoá khoản chi liên kết** (không chi trùng khi hoàn thành lại). Xoá phiếu: **giữ** khoản chi. Sửa phiếu không đổi
-  khoản chi đã tạo. Phí sửa **không** cộng vào hoá đơn người thuê.
+  chi phí **và xoá khoản chi liên kết** (không chi trùng khi hoàn thành lại). Xoá phiếu: **giữ** khoản chi. Sửa việc / phòng của
+  phiếu đã xong thì đổi luôn mô tả khoản chi liên kết (cùng transaction). Phí sửa **không** cộng vào hoá đơn người thuê.
+- `complete` / `reopen` đọc phiếu bằng `MaintenanceRepository.findByIdForUpdate` (`@Lock(PESSIMISTIC_WRITE)`, khoá dòng tới hết
+  transaction): hai lần bấm cùng lúc thì lần sau chờ rồi gặp trạng thái mới (409), không ghi khoản chi hai lần
+  (`MaintenanceConcurrencyTest`, cố ý không `@Transactional`).
+- Ngày báo và ngày xong không được ở tương lai (`Clock`, 400).
 - `PUT`: phiếu chưa xong cần `status` OPEN / IN_PROGRESS (DONE → 400, phải qua complete); phiếu DONE bỏ qua `status`, chỉ đổi
   việc / mô tả / phòng / ngày báo (ngày báo không được sau ngày xong).
 - Endpoint:

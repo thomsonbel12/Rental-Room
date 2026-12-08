@@ -15,6 +15,7 @@ import com.example.rentalroom.maintenance.dto.UpdateMaintenanceRequest;
 import com.example.rentalroom.room.RoomService;
 import com.example.rentalroom.room.dto.RoomRequest;
 import jakarta.persistence.EntityManager;
+import java.time.Clock;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +45,9 @@ class MaintenanceServiceTest {
 
     @Autowired
     EntityManager entityManager;
+
+    @Autowired
+    Clock clock;
 
     private Long room(String code) {
         return roomService.create(new RoomRequest(code, 3_000_000, null)).id();
@@ -288,6 +292,44 @@ class MaintenanceServiceTest {
 
         assertThat(maintenanceService.list(null, null)).isEmpty();
         assertThat(expenseRepository.existsById(done.expenseId())).isTrue();
+    }
+
+    @Test
+    void editingDoneRequestRenamesItsLinkedExpense() {
+        room("P101");
+        Long p102 = room("P102");
+        MaintenanceResponse created = report(null, "Đèn", DEC_1);
+        MaintenanceResponse done = maintenanceService.complete(created.id(),
+                new CompleteMaintenanceRequest(DEC_5, 80_000L));
+
+        maintenanceService.update(created.id(), new UpdateMaintenanceRequest(
+                p102, "Đèn trần", null, DEC_1, null));
+
+        Expense expense = expenseRepository.findById(done.expenseId()).orElseThrow();
+        assertThat(expense.getDescription()).isEqualTo("Sửa: Đèn trần — phòng P102");
+        assertThat(expense.getAmount()).isEqualTo(80_000L);
+        assertThat(expense.getDate()).isEqualTo(DEC_5);
+    }
+
+    @Test
+    void rejectsReportedDateInTheFuture() {
+        LocalDate tomorrow = LocalDate.now(clock).plusDays(1);
+
+        assertStatus(() -> report(null, "Đèn", tomorrow), HttpStatus.BAD_REQUEST,
+                "Ngày báo không được ở tương lai");
+        MaintenanceResponse created = report(null, "Đèn", DEC_1);
+        assertStatus(() -> maintenanceService.update(created.id(), new UpdateMaintenanceRequest(
+                null, "Đèn", null, tomorrow, MaintenanceStatus.OPEN)), HttpStatus.BAD_REQUEST,
+                "Ngày báo không được ở tương lai");
+    }
+
+    @Test
+    void rejectsResolvedDateInTheFuture() {
+        MaintenanceResponse created = report(null, "Đèn", DEC_1);
+
+        assertStatus(() -> maintenanceService.complete(created.id(),
+                new CompleteMaintenanceRequest(LocalDate.now(clock).plusDays(1), null)), HttpStatus.BAD_REQUEST,
+                "Ngày sửa xong không được ở tương lai");
     }
 
     @Test

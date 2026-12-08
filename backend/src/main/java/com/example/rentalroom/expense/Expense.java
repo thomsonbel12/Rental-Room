@@ -43,6 +43,11 @@ public class Expense {
         this.amount = amount;
     }
 
+    /** Rename (e.g. a finished repair request was renamed or moved to another room). */
+    public void describe(String description) {
+        this.description = description;
+    }
+
     public Long getId() {
         return id;
     }

@@ -10,6 +10,7 @@ import com.example.rentalroom.maintenance.dto.MaintenanceResponse;
 import com.example.rentalroom.maintenance.dto.UpdateMaintenanceRequest;
 import com.example.rentalroom.room.Room;
 import com.example.rentalroom.room.RoomService;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -25,12 +26,14 @@ public class MaintenanceService {
     private final MaintenanceRepository maintenanceRepository;
     private final RoomService roomService;
     private final ExpenseRepository expenseRepository;
+    private final Clock clock;
 
     public MaintenanceService(MaintenanceRepository maintenanceRepository, RoomService roomService,
-            ExpenseRepository expenseRepository) {
+            ExpenseRepository expenseRepository, Clock clock) {
         this.maintenanceRepository = maintenanceRepository;
         this.roomService = roomService;
         this.expenseRepository = expenseRepository;
+        this.clock = clock;
     }
 
     /** Both filters are optional; unfinished first, then newest reported. */
@@ -50,15 +53,20 @@ public class MaintenanceService {
             throw BusinessException.badRequest(
                     "Phiếu mới chỉ ở trạng thái Mới báo hoặc Đang sửa; dùng Hoàn thành để đóng phiếu");
         }
+        requireNotFuture(request.reportedDate(), "Ngày báo không được ở tương lai");
         MaintenanceRequest maintenance = new MaintenanceRequest(roomOrNull(request.roomId()),
                 request.title().trim(), blankToNull(request.description()), request.reportedDate(), status);
         return toResponse(maintenanceRepository.save(maintenance));
     }
 
-    /** A DONE request keeps its status and completion; only the text, room and reported date change. */
+    /**
+     * A DONE request keeps its status and completion; only the text, room and reported date change, and its linked
+     * expense is renamed to match (same transaction).
+     */
     @Transactional
     public MaintenanceResponse update(Long id, UpdateMaintenanceRequest request) {
         MaintenanceRequest maintenance = getEntity(id);
+        requireNotFuture(request.reportedDate(), "Ngày báo không được ở tương lai");
         if (maintenance.getStatus() == MaintenanceStatus.DONE) {
             if (request.reportedDate().isAfter(maintenance.getResolvedDate())) {
                 throw BusinessException.badRequest("Ngày báo không được sau ngày sửa xong");
@@ -74,12 +82,16 @@ public class MaintenanceService {
         }
         maintenance.update(roomOrNull(request.roomId()), request.title().trim(),
                 blankToNull(request.description()), request.reportedDate());
+        if (maintenance.getExpenseId() != null) {
+            expenseRepository.findById(maintenance.getExpenseId())
+                    .ifPresent(expense -> expense.describe(expenseDescription(maintenance)));
+        }
         return toResponse(maintenance);
     }
 
     @Transactional
     public MaintenanceResponse complete(Long id, CompleteMaintenanceRequest request) {
-        MaintenanceRequest maintenance = getEntity(id);
+        MaintenanceRequest maintenance = getEntityForUpdate(id);
         if (maintenance.getStatus() == MaintenanceStatus.DONE) {
             throw BusinessException.conflict("Phiếu này đã hoàn thành");
         }
@@ -87,6 +99,7 @@ public class MaintenanceService {
         if (resolvedDate.isBefore(maintenance.getReportedDate())) {
             throw BusinessException.badRequest("Ngày sửa xong không được trước ngày báo");
         }
+        requireNotFuture(resolvedDate, "Ngày sửa xong không được ở tương lai");
         Long expenseId = null;
         if (request.cost() != null) {
             Expense expense = expenseRepository.save(new Expense(resolvedDate, ExpenseCategory.REPAIR,
@@ -100,7 +113,7 @@ public class MaintenanceService {
     /** Back to IN_PROGRESS; the linked expense (if still there) is deleted so it is not counted twice. */
     @Transactional
     public MaintenanceResponse reopen(Long id) {
-        MaintenanceRequest maintenance = getEntity(id);
+        MaintenanceRequest maintenance = getEntityForUpdate(id);
         if (maintenance.getStatus() != MaintenanceStatus.DONE) {
             throw BusinessException.conflict("Phiếu này chưa hoàn thành");
         }
@@ -121,6 +134,18 @@ public class MaintenanceService {
     private MaintenanceRequest getEntity(Long id) {
         return maintenanceRepository.findById(id)
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy phiếu sửa chữa"));
+    }
+
+    /** Locked until the transaction ends, so a second complete / reopen waits and then sees the new status. */
+    private MaintenanceRequest getEntityForUpdate(Long id) {
+        return maintenanceRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy phiếu sửa chữa"));
+    }
+
+    private void requireNotFuture(LocalDate date, String message) {
+        if (date.isAfter(LocalDate.now(clock))) {
+            throw BusinessException.badRequest(message);
+        }
     }
 
     private Room roomOrNull(Long roomId) {
