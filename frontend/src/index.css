@@ -393,11 +393,11 @@
 
   /* Sơ đồ phòng: mỗi phòng một ô, trạng thái có chữ + icon (không chỉ dựa vào màu) */
   .room-board {
-    @apply grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2;
+    @apply grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2;
   }
 
   .room-tile {
-    @apply flex min-h-16 cursor-pointer flex-col items-start justify-between gap-1 rounded-xl border px-3 py-2 text-left;
+    @apply flex h-full min-h-16 cursor-pointer flex-col items-start justify-between gap-1 rounded-xl border px-3 py-2 text-left;
   }
 
   .room-tile-code {
@@ -405,7 +405,7 @@
   }
 
   .room-tile-state {
-    @apply inline-flex items-center gap-1 text-sm font-semibold;
+    @apply inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap;
   }
 
   .room-tile-vacant {
