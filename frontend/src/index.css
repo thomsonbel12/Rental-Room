@@ -23,6 +23,7 @@
   --glass-border: rgb(255 255 255 / 0.75);
   --surface: #fbfdfc; /* hộp nổi (lịch, chọn tháng): nền đặc, không trong suốt */
   --shadow: 0 8px 32px rgb(22 48 42 / 0.1);
+  --backdrop: rgb(22 48 42 / 0.4); /* nền mờ phía sau hộp thoại */
   --ink: #16302a;
   --ink-muted: #4d6660;
   --line: rgb(22 48 42 / 0.12);
@@ -58,6 +59,7 @@
     --glass-border: rgb(255 255 255 / 0.1);
     --surface: #13261f;
     --shadow: 0 8px 32px rgb(0 0 0 / 0.35);
+    --backdrop: rgb(0 0 0 / 0.6);
     --ink: #e3f1eb;
     --ink-muted: #9db8ae;
     --line: rgb(255 255 255 / 0.1);
@@ -232,9 +234,17 @@
     @apply min-w-[10rem] flex-1 self-center;
   }
 
-  /* Chọn nhiều người (người ở cùng): cả hàng của form, các ô đánh dấu xếp ngang, tự xuống dòng */
+  /* Người ở cùng ở form Tạo hợp đồng: cả hàng của form; tên đã chọn + nút "Chọn người ở cùng" xếp ngang */
   .occupant-picker {
-    @apply col-span-full m-0 flex flex-wrap gap-x-5 gap-y-2 border-0 p-0;
+    @apply col-span-full m-0 flex flex-wrap items-center gap-2 border-0 p-0;
+  }
+
+  .occupant-chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-line bg-success-bg py-1 pr-1 pl-3 text-sm font-semibold text-success;
+  }
+
+  .occupant-chip-remove {
+    @apply inline-flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-inherit hover:bg-line;
   }
 
   .occupant-picker > legend {
@@ -845,6 +855,45 @@
 
   .date-input-error {
     @apply w-full text-sm font-normal text-red-600;
+  }
+
+  /* Hộp thoại (Modal.tsx, portal vào <body>). Trên sidebar (z-40), dưới .popover (z-50) để lịch của DateInput trong hộp vẫn nổi lên trên */
+  .modal-backdrop {
+    @apply fixed inset-0 z-45 flex items-center justify-center p-4;
+    background: var(--backdrop);
+  }
+
+  .modal {
+    @apply flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl border border-line bg-surface p-4 text-ink shadow-glass sm:p-5;
+  }
+
+  .modal-header {
+    @apply mb-3 flex items-center justify-between gap-3;
+  }
+
+  .modal-header > h2 {
+    @apply m-0 text-lg;
+  }
+
+  .modal-close {
+    @apply px-2;
+  }
+
+  /* Phần nội dung tự cuộn khi dài; tiêu đề luôn hiện */
+  .modal-body {
+    @apply min-h-0 overflow-y-auto;
+  }
+
+  .modal-actions {
+    @apply mt-4 justify-end;
+  }
+
+  .tenant-picker {
+    @apply flex flex-col gap-3;
+  }
+
+  .tenant-picker-list {
+    @apply m-0 flex list-none flex-col divide-y divide-line p-0;
   }
 
   /* Vẽ vào <body> bằng portal; top/left do Popover.tsx tính từ vị trí neo */

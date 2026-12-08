@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { createContract, endContract, listContracts } from '../api/contracts'
+import { UserPlus, X } from 'lucide-react'
+import { createContract, endContract, listContracts, listLivingTenants } from '../api/contracts'
 import { listRooms } from '../api/rooms'
 import { listTenants } from '../api/tenants'
 import type {
   ContractResponse,
   ContractStatus,
+  LivingTenantResponse,
   RoomResponse,
   TenantResponse,
 } from '../api/types'
@@ -14,6 +16,8 @@ import { formatDate, formatVnd } from '../lib/format'
 import type { OpenRoom } from '../navigation'
 import MoneyInput from '../components/MoneyInput'
 import DateInput from '../components/DateInput'
+import Modal from '../components/Modal'
+import TenantPicker from '../components/TenantPicker'
 
 const statusLabels: Record<ContractStatus, string> = {
   ACTIVE: 'Đang hiệu lực',
@@ -32,6 +36,8 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [contracts, setContracts] = useState<ContractResponse[] | null>(null)
   const [rooms, setRooms] = useState<RoomResponse[]>([])
   const [tenants, setTenants] = useState<TenantResponse[]>([])
+  // Người đang ở theo hợp đồng còn hiệu lực — lấy riêng từ backend, không phụ thuộc bộ lọc trạng thái
+  const [living, setLiving] = useState<LivingTenantResponse[]>([])
   const [error, setError] = useState('')
   const [statusFilter, setStatusFilter] = useState<ContractStatus | ''>('')
   const [endDates, setEndDates] = useState<Record<number, string>>({})
@@ -45,9 +51,16 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [startElectricity, setStartElectricity] = useState('')
   const [startWater, setStartWater] = useState('')
   const [occupantIds, setOccupantIds] = useState<number[]>([])
+  // Lựa chọn tạm trong hộp thoại "Chọn người ở cùng"; null = hộp đang đóng
+  const [draftOccupantIds, setDraftOccupantIds] = useState<number[] | null>(null)
 
   async function reload() {
-    setContracts(await listContracts(statusFilter || undefined))
+    const [loadedContracts, loadedLiving] = await Promise.all([
+      listContracts(statusFilter || undefined),
+      listLivingTenants(),
+    ])
+    setContracts(loadedContracts)
+    setLiving(loadedLiving)
   }
 
   useEffect(() => {
@@ -57,22 +70,22 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   }, [statusFilter])
 
   useEffect(() => {
-    Promise.all([listRooms(), listTenants()])
-      .then(([loadedRooms, loadedTenants]) => {
+    Promise.all([listRooms(), listTenants(), listLivingTenants()])
+      .then(([loadedRooms, loadedTenants, loadedLiving]) => {
         setRooms(loadedRooms)
         setTenants(loadedTenants)
+        setLiving(loadedLiving)
       })
       .catch((e: Error) => setError(e.message))
   }, [])
 
-  // Người đang ở theo một hợp đồng còn hiệu lực (đứng tên hoặc ở cùng) không được chọn làm người ở cùng nữa.
-  // Khi lọc "Đã kết thúc" thì danh sách không có hợp đồng hiệu lực — backend vẫn chặn (409) nên chỉ là gợi ý.
-  const livingIds = new Set(
-    (contracts ?? [])
-      .filter((c) => c.status === 'ACTIVE')
-      .flatMap((c) => [c.tenantId, ...c.occupants.map((o) => o.id)]),
-  )
-  const occupantCandidates = tenants.filter((t) => String(t.id) !== tenantId && !livingIds.has(t.id))
+  // Không gợi ý làm người ở cùng: người đang ở hợp đồng còn hiệu lực khác, và người đứng tên đã chọn.
+  // Chỉ là gợi ý — backend vẫn chặn (409) nếu người đó đang ở phòng khác.
+  const excludedOccupantIds = new Set(living.map((l) => l.tenantId))
+  if (tenantId) excludedOccupantIds.add(Number(tenantId))
+  const chosenOccupants = occupantIds
+    .map((id) => tenants.find((t) => t.id === id))
+    .filter((t) => t !== undefined)
 
   function handleTenantChange(value: string) {
     setTenantId(value)
@@ -80,8 +93,13 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     setOccupantIds((current) => current.filter((id) => String(id) !== value))
   }
 
-  function toggleOccupant(id: number, checked: boolean) {
-    setOccupantIds((current) => (checked ? [...current, id] : current.filter((x) => x !== id)))
+  function removeOccupant(id: number) {
+    setOccupantIds((current) => current.filter((x) => x !== id))
+  }
+
+  function confirmOccupants() {
+    if (draftOccupantIds) setOccupantIds(draftOccupantIds)
+    setDraftOccupantIds(null)
   }
 
   function handleRoomChange(value: string) {
@@ -205,20 +223,27 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         </label>
         <fieldset className="occupant-picker">
           <legend>Người ở cùng</legend>
-          {occupantCandidates.length === 0 ? (
-            <p className="mb-0 text-ink-muted">Không còn người thuê nào khác để chọn (thêm ở trang Người thuê).</p>
+          {chosenOccupants.length === 0 ? (
+            <span className="text-ink-muted">Chưa chọn ai.</span>
           ) : (
-            occupantCandidates.map((t) => (
-              <label key={t.id} className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={occupantIds.includes(t.id)}
-                  onChange={(e) => toggleOccupant(t.id, e.target.checked)}
-                />
+            chosenOccupants.map((t) => (
+              <span key={t.id} className="occupant-chip">
                 {t.fullName}
-              </label>
+                <button
+                  type="button"
+                  className="occupant-chip-remove"
+                  aria-label={`Bỏ ${t.fullName}`}
+                  onClick={() => removeOccupant(t.id)}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </span>
             ))
           )}
+          <button type="button" className="btn btn-secondary" onClick={() => setDraftOccupantIds(occupantIds)}>
+            <UserPlus size={18} aria-hidden="true" />
+            Chọn người ở cùng
+          </button>
         </fieldset>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary">
@@ -226,6 +251,27 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
           </button>
         </div>
       </form>
+
+      {draftOccupantIds && (
+        <Modal title="Chọn người ở cùng" onClose={() => setDraftOccupantIds(null)}>
+          {tenants.length === 0 ? (
+            <p className="mb-0 text-ink-muted">Chưa có người thuê nào (thêm ở trang Người thuê).</p>
+          ) : (
+            <TenantPicker
+              tenants={tenants}
+              excludeIds={excludedOccupantIds}
+              selected={draftOccupantIds}
+              onChange={setDraftOccupantIds}
+              multiple
+            />
+          )}
+          <div className="form-actions modal-actions">
+            <button type="button" className="btn btn-primary" onClick={confirmOccupants}>
+              Xong
+            </button>
+          </div>
+        </Modal>
+      )}
 
       <label className="field filter">
         Trạng thái

@@ -28,6 +28,13 @@ const activeContract = {
   depositRefundedDate: null,
 }
 
+// Người cho hộp chọn người ở cùng: A đứng tên, B rảnh, X đang ở phòng khác
+const pickerPeople = [
+  { id: 8, fullName: 'NGUYỄN VĂN A', phone: '0901234567', idNumber: null },
+  { id: 9, fullName: 'TRẦN THỊ B', phone: '0912345678', idNumber: null },
+  { id: 10, fullName: 'PHẠM VĂN X', phone: '0923456789', idNumber: null },
+]
+
 // Các ô số bắt buộc của form tạo hợp đồng (tiền phòng tự điền khi chọn phòng)
 async function fillRequiredNumbers() {
   for (const label of ['Tiền cọc', 'Chỉ số điện lúc nhận phòng', 'Chỉ số nước lúc nhận phòng']) {
@@ -46,6 +53,7 @@ describe('ContractsPage', () => {
       'GET /api/contracts': () => jsonResponse([activeContract]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
     await screen.findByRole('table')
@@ -54,54 +62,125 @@ describe('ContractsPage', () => {
     }
   })
 
-  it('sends the chosen co-occupants, offering only people not living elsewhere', async () => {
-    const people = [
-      ...tenants,
-      { id: 8, fullName: 'Bình', phone: '0900000001', idNumber: null },
-      { id: 9, fullName: 'Chi', phone: '0900000002', idNumber: null },
-    ]
-    const fetchMock = mockApi({
-      // An đang đứng tên hợp đồng P101 còn hiệu lực
-      'GET /api/contracts': () => jsonResponse([activeContract]),
-      'GET /api/rooms': () => jsonResponse([...rooms, { id: 2, code: 'P102', monthlyRent: 2000000, note: null }]),
-      'GET /api/tenants': () => jsonResponse(people),
-      'POST /api/contracts': () => jsonResponse(activeContract, 201),
-    })
-    render(<ContractsPage />)
-    await screen.findByRole('option', { name: 'P102' })
-    await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P102')
-    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'Bình')
-    await fillRequiredNumbers()
-
-    const group = screen.getByRole('group', { name: 'Người ở cùng' })
-    expect(within(group).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual(['Chi'])
-    await userEvent.click(within(group).getByRole('checkbox', { name: 'Chi' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
-
-    await waitFor(() => expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ tenantId: 8, occupantIds: [9] }))
-    expect(within(group).getByRole('checkbox', { name: 'Chi' })).not.toBeChecked()
-  })
-
-  it('drops a co-occupant who becomes the named tenant', async () => {
-    const people = [
-      { id: 8, fullName: 'Bình', phone: '0900000001', idNumber: null },
-      { id: 9, fullName: 'Chi', phone: '0900000002', idNumber: null },
-    ]
+  it('picks co-occupants from a dialog that hides people living elsewhere', async () => {
     const fetchMock = mockApi({
       'GET /api/contracts': () => jsonResponse([]),
       'GET /api/rooms': () => jsonResponse(rooms),
-      'GET /api/tenants': () => jsonResponse(people),
+      'GET /api/tenants': () => jsonResponse(pickerPeople),
+      // X đang ở phòng P102 theo một hợp đồng khác
+      'GET /api/contracts/living': () => jsonResponse([{ tenantId: 10, roomCode: 'P102' }]),
       'POST /api/contracts': () => jsonResponse(activeContract, 201),
     })
     render(<ContractsPage />)
     await screen.findByRole('option', { name: 'P101' })
     await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Chi' }))
-    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'Chi')
+    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'NGUYỄN VĂN A')
+    await fillRequiredNumbers()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Chọn người ở cùng' }))
+    const dialog = screen.getByRole('dialog', { name: 'Chọn người ở cùng' })
+    expect(within(dialog).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual([
+      'TRẦN THỊ B — 0912345678',
+    ])
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'TRẦN THỊ B — 0912345678' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Xong' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const chosen = screen.getByRole('group', { name: 'Người ở cùng' })
+    expect(within(chosen).getByText('TRẦN THỊ B')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Bỏ TRẦN THỊ B' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
+    await waitFor(() => expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ tenantId: 8, occupantIds: [9] }))
+    // sau khi tạo: form trống lại và danh sách "đang ở" được tải lại
+    await waitFor(() => expect(within(chosen).queryByText('TRẦN THỊ B')).toBeNull())
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/contracts/living')).toHaveLength(2)
+  })
+
+  it('living list does not depend on the status filter', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([]),
+      'GET /api/contracts?status=ENDED': () => jsonResponse([]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(pickerPeople),
+      'GET /api/contracts/living': () => jsonResponse([{ tenantId: 10, roomCode: 'P102' }]),
+    })
+    render(<ContractsPage />)
+    await screen.findByRole('option', { name: 'P101' })
+    await userEvent.selectOptions(screen.getByLabelText('Trạng thái'), 'ENDED')
+    await screen.findByText('Chưa có hợp đồng nào.')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Chọn người ở cùng' }))
+    const dialog = screen.getByRole('dialog', { name: 'Chọn người ở cùng' })
+    expect(within(dialog).queryByRole('checkbox', { name: /PHẠM VĂN X/ })).toBeNull()
+    expect(within(dialog).getAllByRole('checkbox')).toHaveLength(2)
+  })
+
+  it('closing the dialog discards unsaved ticks and returns focus', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(pickerPeople),
+      'GET /api/contracts/living': () => jsonResponse([]),
+    })
+    render(<ContractsPage />)
+    await screen.findByRole('option', { name: 'P101' })
+    const opener = screen.getByRole('button', { name: 'Chọn người ở cùng' })
+
+    await userEvent.click(opener)
+    await userEvent.click(screen.getByRole('checkbox', { name: 'TRẦN THỊ B — 0912345678' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Đóng' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Bỏ TRẦN THỊ B' })).toBeNull()
+    expect(opener).toHaveFocus()
+  })
+
+  it('drops a co-occupant who becomes the named tenant', async () => {
+    const fetchMock = mockApi({
+      'GET /api/contracts': () => jsonResponse([]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(pickerPeople),
+      'GET /api/contracts/living': () => jsonResponse([]),
+      'POST /api/contracts': () => jsonResponse(activeContract, 201),
+    })
+    render(<ContractsPage />)
+    await screen.findByRole('option', { name: 'P101' })
+    await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
+    await userEvent.click(screen.getByRole('button', { name: 'Chọn người ở cùng' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'TRẦN THỊ B — 0912345678' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Xong' }))
+    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'TRẦN THỊ B')
+    expect(screen.queryByRole('button', { name: 'Bỏ TRẦN THỊ B' })).toBeNull()
     await fillRequiredNumbers()
     await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
 
     await waitFor(() => expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ tenantId: 9, occupantIds: [] }))
+  })
+
+  it('occupants column shows people living there now', async () => {
+    mockApi({
+      'GET /api/contracts': () =>
+        jsonResponse([
+          {
+            ...activeContract,
+            occupants: [{ id: 9, fullName: 'Chi' }],
+            members: [
+              { id: 1, tenantId: 7, fullName: 'An', role: 'HOLDER', moveInDate: '2026-01-01', moveOutDate: null },
+              { id: 2, tenantId: 8, fullName: 'Bình', role: 'OCCUPANT', moveInDate: '2026-01-01', moveOutDate: '2026-03-01' },
+              { id: 3, tenantId: 9, fullName: 'Chi', role: 'OCCUPANT', moveInDate: '2026-02-01', moveOutDate: null },
+            ],
+          },
+        ]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+    })
+    render(<ContractsPage />)
+
+    const table = await screen.findByRole('table')
+    expect(within(table).getByText('Chi')).toBeInTheDocument()
+    expect(within(table).queryByText(/Bình/)).toBeNull()
   })
 
   it('shows co-occupants in the table', async () => {
@@ -110,6 +189,7 @@ describe('ContractsPage', () => {
         jsonResponse([{ ...activeContract, occupants: [{ id: 8, fullName: 'Bình' }, { id: 9, fullName: 'Chi' }] }]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
 
@@ -122,6 +202,7 @@ describe('ContractsPage', () => {
       'GET /api/contracts': () => jsonResponse([]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
 
@@ -134,6 +215,7 @@ describe('ContractsPage', () => {
       'GET /api/contracts': () => jsonResponse([]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
       'POST /api/contracts': () => jsonResponse(activeContract, 201),
     })
     render(<ContractsPage />)
@@ -163,6 +245,7 @@ describe('ContractsPage', () => {
       'GET /api/contracts': () => jsonResponse([{ ...activeContract, expectedEndDate: '2027-11-30' }]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
 
@@ -175,6 +258,7 @@ describe('ContractsPage', () => {
       'GET /api/contracts': () => jsonResponse([]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
     await screen.findByRole('option', { name: 'P101' })
@@ -192,6 +276,7 @@ describe('ContractsPage', () => {
       'GET /api/contracts': () => jsonResponse([activeContract]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
 
@@ -204,6 +289,7 @@ describe('ContractsPage', () => {
       'GET /api/contracts': () => jsonResponse([activeContract]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
 
@@ -221,6 +307,7 @@ describe('ContractsPage', () => {
       'GET /api/contracts': () => jsonResponse([ended ? endedContract : activeContract]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
       'POST /api/contracts/5/end': () => {
         ended = true
         return jsonResponse(endedContract)
@@ -246,6 +333,7 @@ describe('ContractsPage', () => {
       'GET /api/contracts': () => jsonResponse([activeContract]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
     const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
@@ -263,6 +351,7 @@ describe('ContractsPage', () => {
         jsonResponse([activeContract, { ...activeContract, id: 6, status: 'ENDED', endDate: '2026-03-31' }]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
     const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
@@ -286,6 +375,7 @@ describe('ContractsPage date inputs', () => {
       'GET /api/contracts': () => jsonResponse([activeContract]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
     })
     const { container } = render(<ContractsPage />)
     await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
@@ -307,6 +397,7 @@ describe('ContractsPage room links', () => {
       'GET /api/contracts': () => jsonResponse([activeContract]),
       'GET /api/rooms': () => jsonResponse(rooms),
       'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
     })
     const onOpenRoom = vi.fn()
     render(<ContractsPage onOpenRoom={onOpenRoom} />)
