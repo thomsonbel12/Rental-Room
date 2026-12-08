@@ -77,6 +77,10 @@ Trang mới phải dùng lại các class của design system, không tự viế
   có Thêm người ở, Dọn đi, Chuyển giao (cho người ở cùng đang ở) và hoàn tác thay đổi gần nhất (`undoableChange`).
   Chỉ gợi ý người chưa ở theo hợp đồng còn hiệu lực nào (`GET /api/contracts/living`); backend là chốt chặn thật
   (409 nếu người đó đang ở phòng khác).
+- Trả cọc: trên trang Hợp đồng, cột "Cọc" của hợp đồng **đã kết thúc** hiện `Chưa trả cọc` + nút "Trả cọc"
+  (hộp thoại chọn một người từng ở — mặc định người đứng tên cuối cùng — và ngày trả) hoặc `Đã trả cọc` + tên, ngày
+  + "Bỏ đánh dấu" (`ContractResponse.depositRefundedToName` / `depositRefundedDate`, API `POST|DELETE /api/contracts/{id}/deposit-refund`).
+  Hợp đồng còn hiệu lực để trống ô này.
 - Hộp thoại: `<Modal>` + `<TenantPicker>`. Lịch / chọn tháng (`Popover`) mở trong Modal được vẽ vào chính hộp thoại
   (`aria-modal`), ngoài Modal thì vào `<body>`.
 

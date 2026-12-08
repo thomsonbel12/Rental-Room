@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { UserPlus, X } from 'lucide-react'
-import { createContract, endContract, listContracts, listLivingTenants } from '../api/contracts'
+import {
+  clearDepositRefund,
+  createContract,
+  endContract,
+  listContracts,
+  listLivingTenants,
+  markDepositRefunded,
+} from '../api/contracts'
 import { listRooms } from '../api/rooms'
 import { listTenants } from '../api/tenants'
 import type {
@@ -32,6 +39,18 @@ function today(): string {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
+// Những người từng ở theo hợp đồng (mỗi người một lần, theo thứ tự vào ở) — ai cũng có thể nhận lại tiền cọc
+function refundCandidates(contract: ContractResponse): { tenantId: number; fullName: string }[] {
+  const seen = new Set<number>()
+  const people: { tenantId: number; fullName: string }[] = []
+  for (const member of contract.members) {
+    if (seen.has(member.tenantId)) continue
+    seen.add(member.tenantId)
+    people.push({ tenantId: member.tenantId, fullName: member.fullName })
+  }
+  return people
+}
+
 function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [contracts, setContracts] = useState<ContractResponse[] | null>(null)
   const [rooms, setRooms] = useState<RoomResponse[]>([])
@@ -53,6 +72,11 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [occupantIds, setOccupantIds] = useState<number[]>([])
   // Lựa chọn tạm trong hộp thoại "Chọn người ở cùng"; null = hộp đang đóng
   const [draftOccupantIds, setDraftOccupantIds] = useState<number[] | null>(null)
+  // Hộp thoại "Trả cọc": hợp đồng đang trả cọc (null = hộp đang đóng), người nhận, ngày trả
+  const [refundContract, setRefundContract] = useState<ContractResponse | null>(null)
+  const [refundTenantId, setRefundTenantId] = useState<number | null>(null)
+  const [refundDate, setRefundDate] = useState('')
+  const [refundError, setRefundError] = useState('')
 
   async function reload() {
     const [loadedContracts, loadedLiving] = await Promise.all([
@@ -142,6 +166,44 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     if (!window.confirm(`Kết thúc hợp đồng phòng ${contract.roomCode} ngày ${formatDate(endDate)}?`)) return
     try {
       await endContract(contract.id, endDate)
+      await reload()
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  function openRefund(contract: ContractResponse) {
+    setRefundContract(contract)
+    // mặc định: người đứng tên cuối cùng của hợp đồng
+    setRefundTenantId(contract.tenantId)
+    setRefundDate(today())
+    setRefundError('')
+  }
+
+  async function handleRefund(event: FormEvent) {
+    event.preventDefault()
+    if (!refundContract || refundTenantId === null) return
+    // Lỗi khi đánh dấu: hiện trong hộp thoại (vẫn mở). Đánh dấu xong thì đóng hộp; lỗi tải lại hiện ở trang.
+    try {
+      await markDepositRefunded(refundContract.id, refundTenantId, refundDate)
+    } catch (e) {
+      setRefundError((e as Error).message)
+      return
+    }
+    setRefundContract(null)
+    try {
+      await reload()
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  async function handleClearRefund(contract: ContractResponse) {
+    if (!window.confirm(`Bỏ đánh dấu đã trả cọc của hợp đồng phòng ${contract.roomCode}?`)) return
+    try {
+      await clearDepositRefund(contract.id)
       await reload()
       setError('')
     } catch (e) {
@@ -273,6 +335,47 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         </Modal>
       )}
 
+      {refundContract && (
+        <Modal title={`Trả cọc — phòng ${refundContract.roomCode}`} onClose={() => setRefundContract(null)}>
+          <form className="flex flex-col gap-4" onSubmit={handleRefund}>
+            {refundError && (
+              <p role="alert" className="alert-error mb-0">
+                {refundError}
+              </p>
+            )}
+            <fieldset className="m-0 flex flex-col border-0 p-0">
+              <legend className="mb-1 p-0 text-sm font-semibold">Người nhận tiền cọc</legend>
+              {refundCandidates(refundContract).map((person) => (
+                <label key={person.tenantId} className="checkbox">
+                  <input
+                    type="radio"
+                    name="refund-recipient"
+                    checked={refundTenantId === person.tenantId}
+                    onChange={() => setRefundTenantId(person.tenantId)}
+                  />
+                  {person.fullName}
+                </label>
+              ))}
+            </fieldset>
+            <label className="field">
+              Ngày trả cọc
+              <DateInput
+                value={refundDate}
+                onChange={setRefundDate}
+                min={refundContract.startDate}
+                max={today()}
+                required
+              />
+            </label>
+            <div className="form-actions modal-actions">
+              <button type="submit" className="btn btn-primary" disabled={refundTenantId === null || !refundDate}>
+                Lưu
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
       <label className="field filter">
         Trạng thái
         <select
@@ -305,6 +408,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                 <th className="num">Điện ban đầu</th>
                 <th className="num">Nước ban đầu</th>
                 <th>Trạng thái</th>
+                <th>Cọc</th>
                 <th></th>
               </tr>
             </thead>
@@ -339,6 +443,36 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                     >
                       {statusLabels[contract.status]}
                     </span>
+                  </td>
+                  <td data-label="Cọc">
+                    {contract.status === 'ENDED' &&
+                      (contract.depositRefundedDate ? (
+                        // min-w-0 + wrap-anywhere: tên người nhận dài được xuống dòng, không làm tràn thẻ trên điện thoại
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <span className="badge badge-success">Đã trả cọc</span>
+                          <span className="min-w-0 wrap-anywhere">
+                            {`${contract.depositRefundedToName}, ${formatDate(contract.depositRefundedDate)}`}
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-secondary whitespace-nowrap"
+                            onClick={() => handleClearRefund(contract)}
+                          >
+                            Bỏ đánh dấu
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="badge badge-muted">Chưa trả cọc</span>
+                          <button
+                            type="button"
+                            className="btn btn-secondary whitespace-nowrap"
+                            onClick={() => openRefund(contract)}
+                          >
+                            Trả cọc
+                          </button>
+                        </div>
+                      ))}
                   </td>
                   <td data-label="" className="actions">
                     {contract.status === 'ACTIVE' && (

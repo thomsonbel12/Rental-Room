@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ContractsPage from './ContractsPage'
+import { formatDate, todayIso } from '../lib/format'
 import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody, typeDate } from './testUtils'
 
 const rooms = [{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]
@@ -362,6 +363,190 @@ describe('ContractsPage', () => {
     expect(screen.getByText(/Ngày không được sau/)).toBeInTheDocument()
     expect(screen.getAllByText('01/01/2026')).toHaveLength(2)
     expect(screen.getByText('31/03/2026')).toBeInTheDocument()
+  })
+})
+
+describe('ContractsPage deposit refund', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  // Hợp đồng đã kết thúc: An đứng tên rồi chuyển giao cho Bình; Chi dọn đi rồi quay lại (2 dòng)
+  const endedContract = {
+    ...activeContract,
+    id: 6,
+    status: 'ENDED',
+    endDate: '2026-11-30',
+    tenantId: 8,
+    tenantName: 'Bình',
+    members: [
+      { id: 1, tenantId: 7, fullName: 'An', role: 'HOLDER', moveInDate: '2026-01-01', moveOutDate: '2026-06-01' },
+      { id: 2, tenantId: 8, fullName: 'Bình', role: 'HOLDER', moveInDate: '2026-01-01', moveOutDate: '2026-11-30' },
+      { id: 3, tenantId: 9, fullName: 'Chi', role: 'OCCUPANT', moveInDate: '2026-02-01', moveOutDate: '2026-03-01' },
+      { id: 4, tenantId: 9, fullName: 'Chi', role: 'OCCUPANT', moveInDate: '2026-04-01', moveOutDate: '2026-11-30' },
+    ],
+  }
+  const refundedContract = {
+    ...endedContract,
+    depositRefundedToId: 9,
+    depositRefundedToName: 'Chi',
+    depositRefundedDate: '2026-12-01',
+  }
+
+  it("marks an ended contract's deposit as refunded", async () => {
+    let refunded = false
+    const fetchMock = mockApi({
+      'GET /api/contracts': () => jsonResponse([refunded ? refundedContract : endedContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+      'POST /api/contracts/6/deposit-refund': () => {
+        refunded = true
+        return jsonResponse(refundedContract)
+      },
+    })
+    render(<ContractsPage />)
+    expect(await screen.findByText('Chưa trả cọc', { selector: '.badge-muted' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Trả cọc' }))
+    const dialog = screen.getByRole('dialog', { name: 'Trả cọc — phòng P101' })
+    // mỗi người một lần, mặc định là người đứng tên cuối cùng
+    expect(within(dialog).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual([
+      'An',
+      'Bình',
+      'Chi',
+    ])
+    expect(within(dialog).getByRole('radio', { name: 'Bình' })).toBeChecked()
+
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Chi' }))
+    await typeDate(userEvent, within(dialog).getByLabelText('Ngày trả cọc'), '2026-12-01')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu' }))
+
+    await waitFor(() =>
+      expect(sentBody(fetchMock, 'POST', '/api/contracts/6/deposit-refund')).toEqual({ tenantId: 9, date: '2026-12-01' }),
+    )
+    expect(await screen.findByText('Đã trả cọc', { selector: '.badge-success' })).toBeInTheDocument()
+    expect(screen.getByText('Chi, 01/12/2026')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('keeps the dialog open and shows the error when marking fails', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([endedContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+      'POST /api/contracts/6/deposit-refund': () =>
+        jsonResponse({ message: 'Người nhận cọc phải là người từng ở trong hợp đồng' }, 400),
+    })
+    render(<ContractsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Trả cọc' }))
+    const dialog = screen.getByRole('dialog', { name: 'Trả cọc — phòng P101' })
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Người nhận cọc phải là người từng ở trong hợp đồng',
+    )
+    expect(screen.getByRole('dialog', { name: 'Trả cọc — phòng P101' })).toBeInTheDocument()
+  })
+
+  it('shows a reload failure after marking as a page error', async () => {
+    let refunded = false
+    mockApi({
+      'GET /api/contracts': () =>
+        refunded ? jsonResponse({ message: 'Lỗi tải danh sách hợp đồng' }, 500) : jsonResponse([endedContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+      'POST /api/contracts/6/deposit-refund': () => {
+        refunded = true
+        return jsonResponse(refundedContract)
+      },
+    })
+    render(<ContractsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Trả cọc' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Lưu' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Lỗi tải danh sách hợp đồng')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('limits the refund date to the contract start and today', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([endedContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+    })
+    render(<ContractsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Trả cọc' }))
+    const dialog = screen.getByRole('dialog', { name: 'Trả cọc — phòng P101' })
+    const dateInput = within(dialog).getByLabelText('Ngày trả cọc')
+
+    await typeDate(userEvent, dateInput, '2025-12-31')
+    await userEvent.tab()
+    expect(within(dialog).getByText('Ngày không được trước 01/01/2026')).toBeInTheDocument()
+
+    await typeDate(userEvent, dateInput, '2999-01-01')
+    await userEvent.tab()
+    expect(within(dialog).getByText(`Ngày không được sau ${formatDate(todayIso())}`)).toBeInTheDocument()
+  })
+
+  it('sends nothing when clearing the refund mark is cancelled', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const fetchMock = mockApi({
+      'GET /api/contracts': () => jsonResponse([refundedContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+    })
+    render(<ContractsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ đánh dấu' }))
+
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
+    expect(screen.getByText('Đã trả cọc', { selector: '.badge-success' })).toBeInTheDocument()
+  })
+
+  it('active contract has no deposit action', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([activeContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+    })
+    render(<ContractsPage />)
+    await screen.findByRole('table')
+
+    expect(screen.getByRole('columnheader', { name: 'Cọc' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Trả cọc' })).toBeNull()
+    expect(screen.queryByText(/trả cọc/i)).toBeNull()
+  })
+
+  it('clears the refund mark after confirmation', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    let cleared = false
+    const fetchMock = mockApi({
+      'GET /api/contracts': () => jsonResponse([cleared ? endedContract : refundedContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+      'DELETE /api/contracts/6/deposit-refund': () => {
+        cleared = true
+        return jsonResponse(endedContract)
+      },
+    })
+    render(<ContractsPage />)
+    expect(await screen.findByText('Đã trả cọc', { selector: '.badge-success' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ đánh dấu' }))
+
+    expect(confirmSpy).toHaveBeenCalledWith('Bỏ đánh dấu đã trả cọc của hợp đồng phòng P101?')
+    expect(await screen.findByText('Chưa trả cọc', { selector: '.badge-muted' })).toBeInTheDocument()
+    expect(
+      fetchMock.mock.calls.some(([url, init]) => url === '/api/contracts/6/deposit-refund' && init?.method === 'DELETE'),
+    ).toBe(true)
   })
 })
 

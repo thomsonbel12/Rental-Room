@@ -32,13 +32,40 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 
 - Dev dùng H2 **file** ở `backend/data/` (git-ignored; xoá thư mục này để reset dữ liệu).
   Test dùng H2 in-memory.
-- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V13`, hiện tại).
+- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V14`, hiện tại).
   **Không sửa migration đã áp dụng** — thêm file `V<n+1>__mo_ta.sql` mới.
 - `spring.jackson.deserialization.accept-float-as-int=false`: JSON `3500.5` cho field số nguyên
   bị từ chối (tiền phải là số nguyên đồng), không âm thầm cắt phần lẻ.
 - `src/test/resources/application.properties` **thay thế hoàn toàn** file chính trên classpath
   của test, nên setting nào của file chính mà test cần thì phải lặp lại ở đó.
 - Ngày "hôm nay" lấy từ bean `java.time.Clock` (`common/ClockConfig`) để test cố định được ngày.
+
+## Hợp đồng: người ở, chuyển giao, hoàn tác, trả cọc
+
+- `V14` thay `contract_occupant` (V11) bằng `contract_member`: **mọi** người ở theo hợp đồng, kể cả người đứng tên
+  (`role` = `HOLDER` / `OCCUPANT`), có `move_in_date` / `move_out_date`. "Đang ở" = dòng chưa có ngày dọn đi
+  của hợp đồng ACTIVE. Người dọn đi vẫn giữ dòng (lịch sử). V14 cũng thêm `contract_member_event` (nhật ký thay đổi
+  để hoàn tác) và cột `deposit_refunded_to` / `deposit_refunded_date` trên `contract`.
+- Một người không được ở hai phòng cùng lúc: đang ở theo hợp đồng ACTIVE nào thì không được vào hợp đồng khác (409).
+  Ngày vào cũng không được trước ngày dọn đi gần nhất của người đó (400) — các lần ở không chồng lên nhau.
+- Chỉ thay đổi người ở trên hợp đồng ACTIVE; ngày không được ở tương lai.
+  - Thêm người ở cùng: ngày vào ≥ ngày bắt đầu hợp đồng, tối đa 10 người ở cùng.
+  - Dọn đi: chỉ người ở cùng còn đang ở; người đứng tên không dọn đi trực tiếp mà phải chuyển giao.
+  - Chuyển giao: người nhận phải là người ở cùng đang ở; ngày chuyển giao phải từ ngày vào của **cả hai** người
+    (người đứng tên và người nhận), sai thì 400. Dòng của người nhận thành `HOLDER`, người đứng tên cũ
+    được ghi ngày dọn đi (vẫn giữ `role` `HOLDER` trong lịch sử). Người nhận tiếp nhận luôn tiền cọc.
+  - Hoàn tác: chỉ thay đổi **gần nhất** (thêm / dọn đi / chuyển giao) trong `contract_member_event`; hoàn tác xong
+    thì xoá sự kiện đó, nên có thể hoàn tác tiếp thay đổi trước nó. Hoàn tác dọn đi / chuyển giao bị chặn (409)
+    nếu người quay lại đang ở phòng khác. `ContractResponse.undoableChange` cho biết thay đổi có thể hoàn tác.
+- Trả cọc: chỉ cho hợp đồng ENDED (ACTIVE → 409). Người nhận phải là người từng ở theo hợp đồng; ngày trả
+  ≥ ngày bắt đầu hợp đồng và ≤ hôm nay. Đánh dấu lại thì ghi đè; `DELETE` bỏ đánh dấu.
+- Endpoint:
+  - `GET /api/contracts/living` — mọi người đang ở theo hợp đồng ACTIVE, kèm mã phòng.
+  - `POST /api/contracts/{id}/members` — `{ tenantId, moveInDate }`.
+  - `POST /api/contracts/{id}/members/{memberId}/move-out` — `{ moveOutDate }`.
+  - `POST /api/contracts/{id}/transfer` — `{ memberId, date }` (`memberId` là dòng thành viên của người nhận).
+  - `POST /api/contracts/{id}/undo`.
+  - `POST /api/contracts/{id}/deposit-refund` — `{ tenantId, date }`; `DELETE /api/contracts/{id}/deposit-refund`.
 
 ## Test
 
