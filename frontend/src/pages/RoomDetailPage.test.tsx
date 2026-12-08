@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatVnd as rawFormatVnd } from '../lib/format'
 import RoomDetailPage from './RoomDetailPage'
-import { cellLabelsMatchHeaders, jsonResponse, mockApi, pickMonth, sentBody } from './testUtils'
+import { cellLabelsMatchHeaders, jsonResponse, mockApi, pickMonth, sentBody, typeDate } from './testUtils'
 
 // Testing Library chuẩn hoá khoảng trắng (kể cả nbsp) trong text của DOM
 const formatVnd = (n: number) => rawFormatVnd(n).replace(/\s/g, ' ')
@@ -248,6 +248,85 @@ describe('RoomDetailPage', () => {
     const estimate = screen.getByRole('table', { name: 'Tạm tính' })
     expect(within(estimate).queryByText('Gửi xe máy')).toBeNull()
     expect(within(estimate).getByText(formatVnd(2_770_000))).toBeInTheDocument()
+  })
+
+  it('refreshes the vehicle fees after the members change', async () => {
+    const newcomer = {
+      id: 7,
+      fullName: 'PHẠM VĂN D',
+      phone: '0907',
+      idNumber: null,
+      hometown: null,
+      temporaryResidenceUntil: null,
+      vehicleCount: 1,
+    }
+    let memberAdded = false
+    const withNewcomer = {
+      ...activeContract,
+      members: [
+        { id: 30, tenantId: 7, fullName: 'PHẠM VĂN D', role: 'OCCUPANT', moveInDate: '2026-11-01', moveOutDate: null },
+      ],
+    }
+    mockRoomApi({
+      'GET /api/tenants': () => jsonResponse([newcomer]),
+      [`GET /api/rooms/1/vehicle-fees?period=${NOV}`]: () =>
+        jsonResponse(memberAdded ? [{ name: 'Gửi xe máy 59X1-123.45', amount: 100_000 }] : []),
+      'POST /api/contracts/3/members': () => {
+        memberAdded = true
+        return jsonResponse(withNewcomer)
+      },
+    })
+    renderPage()
+    await typeReadings('150', '15')
+    expect(within(screen.getByRole('table', { name: 'Tạm tính' })).queryByText(/Gửi xe/)).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm người ở' }))
+    const dialog = screen.getByRole('dialog', { name: 'Thêm người ở' })
+    await userEvent.click(within(dialog).getByLabelText(/PHẠM VĂN D/))
+    await typeDate(userEvent, within(dialog).getByLabelText('Ngày vào'), '2026-11-01')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Thêm' }))
+
+    // người mới có xe: tạm tính phải cộng phí xe giống hoá đơn sẽ lập
+    const estimate = screen.getByRole('table', { name: 'Tạm tính' })
+    expect(await within(estimate).findByText('Gửi xe máy 59X1-123.45')).toBeInTheDocument()
+    expect(within(estimate).getByText(formatVnd(2_870_000))).toBeInTheDocument()
+  })
+
+  it('ignores vehicle fees of a month that is no longer viewed', async () => {
+    let finishNovFees: (r: Response) => void = () => {}
+    mockRoomApi({
+      [`GET /api/rooms/1/vehicle-fees?period=${NOV}`]: () =>
+        new Promise<Response>((resolve) => (finishNovFees = resolve)),
+      'GET /api/rooms/1/vehicle-fees?period=2026-10': () => jsonResponse([]),
+      'GET /api/readings?period=2026-10': () => jsonResponse([readingRow()]),
+    })
+    renderPage()
+    await screen.findByRole('heading', { name: 'Tháng 11/2026' })
+
+    await pickMonth(userEvent, screen.getByLabelText('Tháng'), '2026-10')
+    await typeReadings('150', '15')
+    finishNovFees(jsonResponse([{ name: 'Gửi xe máy', amount: 100_000 }]))
+
+    // phí xe tháng 11 về muộn không được lẫn vào tạm tính tháng 10
+    await waitFor(() =>
+      expect(within(screen.getByRole('table', { name: 'Tạm tính' })).getByText(formatVnd(2_770_000))).toBeInTheDocument(),
+    )
+    expect(screen.queryByText('Gửi xe máy')).toBeNull()
+  })
+
+  it('clears a vehicle-fee error when another month is opened', async () => {
+    mockRoomApi({
+      [`GET /api/rooms/1/vehicle-fees?period=${NOV}`]: () => jsonResponse({ message: 'Lỗi tải phí xe' }, 500),
+      'GET /api/rooms/1/vehicle-fees?period=2026-10': () => jsonResponse([]),
+      'GET /api/readings?period=2026-10': () => jsonResponse([readingRow()]),
+    })
+    renderPage()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Lỗi tải phí xe')
+
+    await pickMonth(userEvent, screen.getByLabelText('Tháng'), '2026-10')
+
+    expect(await screen.findByLabelText('Chỉ số điện mới')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('saves the room fees', async () => {

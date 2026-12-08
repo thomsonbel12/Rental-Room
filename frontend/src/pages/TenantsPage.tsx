@@ -115,7 +115,7 @@ function VehiclesCell({ tenant }: { tenant: TenantResponse }) {
   return (
     <button
       type="button"
-      className="btn btn-secondary"
+      className="btn btn-secondary nowrap"
       aria-label={`Xe của ${tenant.fullName}`}
       onClick={() => openVehicles(tenant)}
     >

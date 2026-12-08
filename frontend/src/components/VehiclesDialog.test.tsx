@@ -161,4 +161,26 @@ describe('VehiclesDialog', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('Biển số chỉ gồm chữ, số, dấu - và .'),
     )
   })
+
+  it('clears the error when starting or cancelling an edit', async () => {
+    mockApi({
+      'GET /api/tenants/4/vehicles': () => jsonResponse([motorbike]),
+      'POST /api/tenants/4/vehicles': () => jsonResponse({ message: 'Phí gửi xe vượt quá giới hạn' }, 400),
+      'PUT /api/vehicles/10': () => jsonResponse({ message: 'Phí gửi xe vượt quá giới hạn' }, 400),
+    })
+    renderDialog()
+    await screen.findByRole('table', { name: 'Danh sách xe' })
+
+    await userEvent.type(screen.getByLabelText('Phí gửi/tháng'), '1')
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm xe' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Huỷ' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 })

@@ -344,6 +344,8 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
   const [reading, setReading] = useState<ReadingRow | null | undefined>(undefined)
   // Phí xe của tháng đang xem; tải cùng lúc với chỉ số (đổi tháng thì đổi theo)
   const [vehicleFees, setVehicleFees] = useState<FeeItem[]>([])
+  // Đếm số lần tải phí xe; kết quả về muộn của lần cũ bị bỏ
+  const vehicleFeesRequest = useRef(0)
   const [error, setError] = useState('')
   const [viewInvoiceId, setViewInvoiceId] = useState<number | null>(null)
 
@@ -388,6 +390,8 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
   useEffect(() => {
     // ignore: bỏ kết quả của tháng cũ nếu người dùng đã đổi sang tháng khác
     let ignore = false
+    // lần tải lại phí xe đang chờ (sau khi đổi người ở) là của lần tải trước, bỏ đi
+    vehicleFeesRequest.current += 1
     Promise.all([listReadings(period), getVehicleFees(roomId, period)])
       .then(([rows, fees]) => {
         if (ignore) return
@@ -405,6 +409,8 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
   function handlePeriodChange(value: string) {
     if (!isValidPeriod(value)) return
     setReading(undefined)
+    // bắt đầu tải tháng mới: lỗi của tháng trước (vd không tải được phí xe) không còn đúng nữa
+    setError('')
     periodRef.current = value
     setPeriod(value)
   }
@@ -420,12 +426,28 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
       .catch((e: Error) => setError(e.message))
   }
 
-  // Người ở đổi (thêm, dọn đi, chuyển giao, hoàn tác): thay hợp đồng và tải lại danh sách người đang ở
+  // Tải lại phí xe của tháng đang xem. Chỉ nhận kết quả của lần gọi mới nhất và khi vẫn đang xem đúng tháng đó.
+  function reloadVehicleFees() {
+    const requestedPeriod = periodRef.current
+    const request = ++vehicleFeesRequest.current
+    const isCurrent = () => request === vehicleFeesRequest.current && requestedPeriod === periodRef.current
+    getVehicleFees(roomId, requestedPeriod)
+      .then((fees) => {
+        if (isCurrent()) setVehicleFees(fees)
+      })
+      .catch((e: Error) => {
+        if (isCurrent()) setError(e.message)
+      })
+  }
+
+  // Người ở đổi (thêm, dọn đi, chuyển giao, hoàn tác): thay hợp đồng, tải lại danh sách người đang ở
+  // và phí xe (xe của người vào / ra làm đổi phí xe của phòng — tạm tính phải khớp hoá đơn sẽ lập)
   function handleMembersChanged(updated: ContractResponse) {
     setContracts((current) => current.map((c) => (c.id === updated.id ? updated : c)))
     listLivingTenants()
       .then((living) => setLivingIds(new Set(living.map((l) => l.tenantId))))
       .catch((e: Error) => setError(e.message))
+    reloadVehicleFees()
   }
 
   function handlePaid(invoiceId: number) {

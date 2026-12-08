@@ -25,10 +25,13 @@ export default function Modal({
   title,
   onClose,
   children,
+  wide = false,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
+  // Hộp rộng hơn cho nội dung có bảng nhiều cột (mặc định: hẹp, vừa một form)
+  wide?: boolean
 }) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -84,7 +87,13 @@ export default function Modal({
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="modal">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={wide ? 'modal modal-wide' : 'modal'}
+      >
         <div className="modal-header">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="btn btn-secondary modal-close" onClick={onClose} aria-label="Đóng">

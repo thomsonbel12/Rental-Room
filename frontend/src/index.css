@@ -681,6 +681,11 @@
     white-space: nowrap;
   }
 
+  /* Ghi chú của xe (VehiclesDialog): xuống dòng bình thường, không bị bóp còn một chữ mỗi dòng */
+  .table-responsive td.vehicle-note {
+    min-width: 12rem;
+  }
+
   .table-responsive td.actions > * + * {
     margin-left: 0.5rem;
   }
@@ -865,6 +870,11 @@
 
   .modal {
     @apply flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl border border-line bg-surface p-4 text-ink shadow-glass sm:p-5;
+  }
+
+  /* Hộp có bảng nhiều cột (Modal wide, vd VehiclesDialog): rộng hơn để cột thao tác không bị đẩy ra ngoài */
+  .modal-wide {
+    @apply max-w-3xl;
   }
 
   .modal-header {

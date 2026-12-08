@@ -280,5 +280,4 @@ describe('TenantsPage date inputs', () => {
     await typeDate(userEvent, input, '2027-06-30')
     expect(input).toHaveValue('30/06/2027')
   })
-
 })

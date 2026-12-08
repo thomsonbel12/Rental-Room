@@ -144,7 +144,7 @@ export default function VehiclesDialog({
   const editing = fields.id !== null
 
   return (
-    <Modal title={`Xe của ${tenant.fullName}`} onClose={onClose}>
+    <Modal title={`Xe của ${tenant.fullName}`} onClose={onClose} wide>
       {error && (
         <p role="alert" className="alert-error">
           {error}
@@ -170,18 +170,27 @@ export default function VehiclesDialog({
             <tbody>
               {vehicles.map((vehicle) => (
                 <tr key={vehicle.id}>
-                  <td data-label="Loại">{TYPE_LABELS[vehicle.type]}</td>
-                  <td data-label="Biển số">{vehicle.plate ?? ''}</td>
+                  <td data-label="Loại" className="nowrap">
+                    {TYPE_LABELS[vehicle.type]}
+                  </td>
+                  <td data-label="Biển số" className="nowrap">
+                    {vehicle.plate ?? ''}
+                  </td>
                   <td data-label="Phí/tháng" className="num">
                     {formatVnd(vehicle.monthlyFee)}
                   </td>
-                  <td data-label="Ghi chú">{vehicle.note ?? ''}</td>
+                  <td data-label="Ghi chú" className="vehicle-note">
+                    {vehicle.note ?? ''}
+                  </td>
                   <td data-label="" className="actions">
                     <button
                       type="button"
                       className="btn btn-secondary"
                       disabled={busy}
-                      onClick={() => setFields(toFields(vehicle))}
+                      onClick={() => {
+                        setFields(toFields(vehicle))
+                        setError('')
+                      }}
                     >
                       Sửa
                     </button>
@@ -238,7 +247,14 @@ export default function VehiclesDialog({
             {editing ? 'Lưu' : 'Thêm xe'}
           </button>
           {editing && (
-            <button type="button" className="btn btn-secondary" onClick={() => setFields(EMPTY_FIELDS)}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setFields(EMPTY_FIELDS)
+                setError('')
+              }}
+            >
               Huỷ
             </button>
           )}
