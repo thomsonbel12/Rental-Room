@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -94,5 +94,35 @@ describe('DateInput', () => {
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(button).toHaveFocus()
+  })
+
+  it('keeps focus in the text input while the calendar is open', async () => {
+    render(<Harness initial="2026-12-05" />)
+    await userEvent.click(screen.getByRole('button', { name: 'Chọn ngày' }))
+    // Lịch mở nằm trong <label> nên text của label dài ra; tìm ô theo placeholder
+    const input = screen.getByPlaceholderText('dd/mm/yyyy')
+    await userEvent.clear(input)
+    await userEvent.type(input, '01/02')
+    expect(input).toHaveFocus()
+    expect(input).toHaveValue('01/02')
+  })
+
+  it('blocks form submit for invalid text and allows valid text', async () => {
+    const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault())
+    render(
+      <form onSubmit={onSubmit}>
+        <Harness initial="2026-12-05" />
+        <button type="submit">Lưu</button>
+      </form>,
+    )
+    const input = screen.getByLabelText('Ngày bắt đầu')
+    await userEvent.clear(input)
+    await userEvent.type(input, '31/02/2026')
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    await userEvent.clear(input)
+    await userEvent.type(input, '01/02/2026')
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
   })
 })

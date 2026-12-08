@@ -14,18 +14,24 @@ export default function Popover({
   label: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  // onClose thường là hàm mới mỗi lần render; giữ trong ref để effect chỉ chạy lại khi open đổi
+  // (nếu không, mỗi lần render sẽ trả focus về nút mở)
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
 
   useEffect(() => {
     if (!open) return
     const opener = document.activeElement as HTMLElement | null
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') onCloseRef.current()
     }
     function handleMouseDown(event: MouseEvent) {
       // Bấm vào phần tử cha (ô nhập + nút mở) không tính là bấm ra ngoài
       const parent = ref.current?.parentElement
-      if (parent && !parent.contains(event.target as Node)) onClose()
+      if (parent && !parent.contains(event.target as Node)) onCloseRef.current()
     }
     document.addEventListener('keydown', handleKeyDown)
     document.addEventListener('mousedown', handleMouseDown)
@@ -34,7 +40,7 @@ export default function Popover({
       document.removeEventListener('mousedown', handleMouseDown)
       opener?.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
   return (

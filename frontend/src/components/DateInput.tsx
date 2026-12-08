@@ -1,5 +1,5 @@
 import { CalendarDays } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DayPicker } from 'react-day-picker'
 import { vi } from 'react-day-picker/locale'
 import 'react-day-picker/style.css'
@@ -52,6 +52,13 @@ export default function DateInput({
   const [text, setText] = useState(value ? formatDate(value) : '')
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // Chữ không rỗng mà sai / ngoài [min, max] thì chặn submit form (kể cả khi value cũ còn hợp lệ)
+  const currentError = validate(text, min, max)
+  useEffect(() => {
+    inputRef.current?.setCustomValidity(currentError)
+  }, [currentError])
   // Đồng bộ text khi value đổi từ bên ngoài (chọn lịch, đặt lại form...)
   const [lastValue, setLastValue] = useState(value)
   if (value !== lastValue) {
@@ -90,6 +97,7 @@ export default function DateInput({
   return (
     <span className="date-input">
       <input
+        ref={inputRef}
         id={id}
         type="text"
         inputMode="numeric"
