@@ -128,6 +128,12 @@ export interface TransferRequest {
   date: string // 'YYYY-MM-DD'
 }
 
+// Đánh dấu đã trả cọc cho một người từng ở trong hợp đồng (chỉ khi hợp đồng đã kết thúc)
+export interface DepositRefundRequest {
+  tenantId: number
+  date: string // 'YYYY-MM-DD'
+}
+
 // Billing settings
 export interface FeeItem {
   name: string

@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -15,6 +16,7 @@ import com.example.rentalroom.common.GlobalExceptionHandler;
 import com.example.rentalroom.contract.dto.AddMemberRequest;
 import com.example.rentalroom.contract.dto.ContractResponse;
 import com.example.rentalroom.contract.dto.CreateContractRequest;
+import com.example.rentalroom.contract.dto.DepositRefundRequest;
 import com.example.rentalroom.contract.dto.EndContractRequest;
 import com.example.rentalroom.contract.dto.LivingTenantResponse;
 import com.example.rentalroom.contract.dto.MoveOutRequest;
@@ -243,5 +245,54 @@ class ContractControllerTest {
         mockMvc.perform(post("/api/contracts/10/undo"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Không có thay đổi nào để hoàn tác"));
+    }
+
+    @Test
+    void depositRefundReturns200() throws Exception {
+        when(contractService.markDepositRefunded(eq(10L), any(DepositRefundRequest.class)))
+                .thenReturn(sampleResponse(ContractStatus.ENDED));
+
+        mockMvc.perform(post("/api/contracts/10/deposit-refund")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tenantId\":3,\"date\":\"2026-12-05\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10));
+        verify(contractService).markDepositRefunded(10L, new DepositRefundRequest(3L, LocalDate.of(2026, 12, 5)));
+    }
+
+    @Test
+    void depositRefundRequiresTenantAndDate() throws Exception {
+        mockMvc.perform(post("/api/contracts/10/deposit-refund")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\":\"2026-12-05\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Chưa chọn người nhận cọc"));
+        mockMvc.perform(post("/api/contracts/10/deposit-refund")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tenantId\":3}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Chưa nhập ngày trả cọc"));
+    }
+
+    @Test
+    void depositRefundOnActiveContractReturns409() throws Exception {
+        when(contractService.markDepositRefunded(eq(10L), any(DepositRefundRequest.class)))
+                .thenThrow(BusinessException.conflict("Hợp đồng chưa kết thúc"));
+
+        mockMvc.perform(post("/api/contracts/10/deposit-refund")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tenantId\":3,\"date\":\"2026-12-05\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Hợp đồng chưa kết thúc"));
+    }
+
+    @Test
+    void clearDepositRefundReturns200() throws Exception {
+        when(contractService.clearDepositRefund(10L)).thenReturn(sampleResponse(ContractStatus.ENDED));
+
+        mockMvc.perform(delete("/api/contracts/10/deposit-refund"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10));
+        verify(contractService).clearDepositRefund(10L);
     }
 }

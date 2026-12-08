@@ -5,6 +5,7 @@ import com.example.rentalroom.contract.dto.AddMemberRequest;
 import com.example.rentalroom.contract.dto.ContractMemberResponse;
 import com.example.rentalroom.contract.dto.ContractResponse;
 import com.example.rentalroom.contract.dto.CreateContractRequest;
+import com.example.rentalroom.contract.dto.DepositRefundRequest;
 import com.example.rentalroom.contract.dto.EndContractRequest;
 import com.example.rentalroom.contract.dto.LivingTenantResponse;
 import com.example.rentalroom.contract.dto.MoveOutRequest;
@@ -221,6 +222,32 @@ public class ContractService {
         return toResponse(contract);
     }
 
+    /** Marks an ENDED contract's deposit as given back to someone who lived here under it. */
+    @Transactional
+    public ContractResponse markDepositRefunded(Long id, DepositRefundRequest request) {
+        Contract contract = getEnded(id);
+        LocalDate date = request.date();
+        boolean wasMember = contract.getMembers().stream()
+                .anyMatch(m -> m.getTenant().getId().equals(request.tenantId()));
+        if (!wasMember) {
+            throw BusinessException.badRequest("Người nhận cọc phải là người từng ở trong hợp đồng");
+        }
+        if (date.isBefore(contract.getStartDate())) {
+            throw BusinessException.badRequest("Ngày trả cọc phải từ ngày bắt đầu hợp đồng");
+        }
+        checkNotFuture(date);
+        contract.markDepositRefunded(tenantService.getEntity(request.tenantId()), date);
+        return toResponse(contract);
+    }
+
+    /** Removes the deposit-refund mark of an ENDED contract (e.g. it was marked by mistake). */
+    @Transactional
+    public ContractResponse clearDepositRefund(Long id) {
+        Contract contract = getEnded(id);
+        contract.clearDepositRefund();
+        return toResponse(contract);
+    }
+
     /** Contracts of the room that overlap any day of the given month. Used by billing. */
     @Transactional(readOnly = true)
     public List<Contract> findOverlapping(Long roomId, YearMonth period) {
@@ -280,6 +307,15 @@ public class ContractService {
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy hợp đồng"));
         if (contract.getStatus() == ContractStatus.ENDED) {
             throw BusinessException.conflict("Hợp đồng đã kết thúc");
+        }
+        return contract;
+    }
+
+    private Contract getEnded(Long id) {
+        Contract contract = contractRepository.findById(id)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy hợp đồng"));
+        if (contract.getStatus() == ContractStatus.ACTIVE) {
+            throw BusinessException.conflict("Hợp đồng chưa kết thúc");
         }
         return contract;
     }

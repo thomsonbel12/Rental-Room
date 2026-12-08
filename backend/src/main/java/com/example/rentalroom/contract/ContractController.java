@@ -3,6 +3,7 @@ package com.example.rentalroom.contract;
 import com.example.rentalroom.contract.dto.AddMemberRequest;
 import com.example.rentalroom.contract.dto.ContractResponse;
 import com.example.rentalroom.contract.dto.CreateContractRequest;
+import com.example.rentalroom.contract.dto.DepositRefundRequest;
 import com.example.rentalroom.contract.dto.EndContractRequest;
 import com.example.rentalroom.contract.dto.LivingTenantResponse;
 import com.example.rentalroom.contract.dto.MoveOutRequest;
@@ -10,6 +11,7 @@ import com.example.rentalroom.contract.dto.TransferRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -71,5 +73,17 @@ public class ContractController {
     @PostMapping("/{id}/undo")
     public ContractResponse undo(@PathVariable Long id) {
         return contractService.undo(id);
+    }
+
+    /** Marks an ENDED contract's deposit as refunded; marking again overwrites. */
+    @PostMapping("/{id}/deposit-refund")
+    public ContractResponse markDepositRefunded(@PathVariable Long id,
+            @Valid @RequestBody DepositRefundRequest request) {
+        return contractService.markDepositRefunded(id, request);
+    }
+
+    @DeleteMapping("/{id}/deposit-refund")
+    public ContractResponse clearDepositRefund(@PathVariable Long id) {
+        return contractService.clearDepositRefund(id);
     }
 }

@@ -130,6 +130,17 @@ public class Contract {
         }
     }
 
+    /** Records who got the deposit back; marking again overwrites (to fix a wrong person or date). */
+    public void markDepositRefunded(Tenant receiver, LocalDate date) {
+        this.depositRefundedTo = receiver;
+        this.depositRefundedDate = date;
+    }
+
+    public void clearDepositRefund() {
+        this.depositRefundedTo = null;
+        this.depositRefundedDate = null;
+    }
+
     public Long getId() {
         return id;
     }
