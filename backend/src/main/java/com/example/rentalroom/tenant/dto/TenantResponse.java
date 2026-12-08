@@ -1,4 +1,7 @@
 package com.example.rentalroom.tenant.dto;
 
-public record TenantResponse(Long id, String fullName, String phone, String idNumber) {
+import java.time.LocalDate;
+
+public record TenantResponse(Long id, String fullName, String phone, String idNumber, String hometown,
+        String licensePlate, LocalDate temporaryResidenceUntil) {
 }

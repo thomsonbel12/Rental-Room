@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "tenant")
@@ -23,6 +24,16 @@ public class Tenant {
 
     @Column(name = "id_number", length = 12)
     private String idNumber;
+
+    @Column(length = 100)
+    private String hometown;
+
+    @Column(name = "license_plate", length = 20)
+    private String licensePlate;
+
+    /** Last day of the registered temporary residence; null = not registered. */
+    @Column(name = "temporary_residence_until")
+    private LocalDate temporaryResidenceUntil;
 
     protected Tenant() {
         // required by JPA
@@ -48,6 +59,24 @@ public class Tenant {
 
     public String getIdNumber() {
         return idNumber;
+    }
+
+    public String getHometown() {
+        return hometown;
+    }
+
+    public String getLicensePlate() {
+        return licensePlate;
+    }
+
+    public LocalDate getTemporaryResidenceUntil() {
+        return temporaryResidenceUntil;
+    }
+
+    public void updateResidence(String hometown, String licensePlate, LocalDate temporaryResidenceUntil) {
+        this.hometown = hometown;
+        this.licensePlate = licensePlate;
+        this.temporaryResidenceUntil = temporaryResidenceUntil;
     }
 
     public void update(String fullName, String phone, String idNumber) {

@@ -4,23 +4,60 @@ import { createTenant, deleteTenant, listTenants, updateTenant } from '../api/te
 import type { TenantRequest, TenantResponse } from '../api/types'
 import DataTable from '../components/DataTable'
 import { columnsFor } from '../lib/dataTable'
+import { formatDate, todayIso } from '../lib/format'
 
-// Ô đang sửa trên một dòng của bảng
-interface TenantDraft {
-  id: number
+// Giá trị các ô nhập (form Thêm và dòng đang sửa); ô trống là chuỗi rỗng
+interface TenantFields {
   fullName: string
   phone: string
   idNumber: string
+  hometown: string
+  licensePlate: string
+  temporaryResidenceUntil: string
 }
 
-type DraftField = 'fullName' | 'phone' | 'idNumber'
+// Ô đang sửa trên một dòng của bảng
+interface TenantDraft extends TenantFields {
+  id: number
+}
 
-function toRequest(fullName: string, phone: string, idNumber: string): TenantRequest {
+type DraftField = 'fullName' | 'phone' | 'idNumber' | 'hometown' | 'licensePlate'
+
+const EMPTY_FIELDS: TenantFields = {
+  fullName: '',
+  phone: '',
+  idNumber: '',
+  hometown: '',
+  licensePlate: '',
+  temporaryResidenceUntil: '',
+}
+
+// Ô trống gửi null (backend yêu cầu CCCD đúng 12 chữ số hoặc null)
+function orNull(value: string): string | null {
+  return value.trim() === '' ? null : value.trim()
+}
+
+function toRequest(fields: TenantFields): TenantRequest {
+  const plate = orNull(fields.licensePlate)
   return {
-    fullName: fullName.trim().toLocaleUpperCase('vi'),
-    phone: phone.trim(),
-    // Backend yêu cầu đúng 12 chữ số hoặc null, nên chuỗi rỗng phải gửi là null
-    idNumber: idNumber.trim() === '' ? null : idNumber.trim(),
+    fullName: fields.fullName.trim().toLocaleUpperCase('vi'),
+    phone: fields.phone.trim(),
+    idNumber: orNull(fields.idNumber),
+    hometown: orNull(fields.hometown),
+    licensePlate: plate === null ? null : plate.toLocaleUpperCase('vi'),
+    temporaryResidenceUntil: orNull(fields.temporaryResidenceUntil),
+  }
+}
+
+function toDraft(tenant: TenantResponse): TenantDraft {
+  return {
+    id: tenant.id,
+    fullName: tenant.fullName,
+    phone: tenant.phone,
+    idNumber: tenant.idNumber ?? '',
+    hometown: tenant.hometown ?? '',
+    licensePlate: tenant.licensePlate ?? '',
+    temporaryResidenceUntil: tenant.temporaryResidenceUntil ?? '',
   }
 }
 
@@ -47,13 +84,32 @@ function TextCell({ tenant, field, label }: { tenant: TenantResponse; field: Dra
     return (
       <input
         aria-label={label}
-        className={field === 'fullName' ? 'uppercase' : undefined}
+        className={field === 'fullName' || field === 'licensePlate' ? 'uppercase' : undefined}
         value={draft[field]}
         onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
       />
     )
   }
   return <>{tenant[field]}</>
+}
+
+// Tạm trú: chưa đăng ký / hết hạn (cảnh báo) / còn hạn đến ngày
+function ResidenceCell({ tenant }: { tenant: TenantResponse }) {
+  const { draft, setDraft } = useTenantRow()
+  if (draft?.id === tenant.id) {
+    return (
+      <input
+        type="date"
+        aria-label="Tạm trú đến"
+        value={draft.temporaryResidenceUntil}
+        onChange={(e) => setDraft({ ...draft, temporaryResidenceUntil: e.target.value })}
+      />
+    )
+  }
+  const until = tenant.temporaryResidenceUntil
+  if (until === null) return <span className="badge badge-muted">Chưa đăng ký</span>
+  if (until < todayIso()) return <span className="badge badge-warning">Hết hạn {formatDate(until)}</span>
+  return <>Đến {formatDate(until)}</>
 }
 
 function ActionsCell({ tenant }: { tenant: TenantResponse }) {
@@ -75,9 +131,7 @@ function ActionsCell({ tenant }: { tenant: TenantResponse }) {
       <button
         type="button"
         className="btn btn-secondary"
-        onClick={() =>
-          setDraft({ id: tenant.id, fullName: tenant.fullName, phone: tenant.phone, idNumber: tenant.idNumber ?? '' })
-        }
+        onClick={() => setDraft(toDraft(tenant))}
       >
         Sửa
       </button>
@@ -106,6 +160,22 @@ const columns = [
     enableSorting: false,
     cell: ({ row }) => <TextCell tenant={row.original} field="idNumber" label="CCCD" />,
   }),
+  column.accessor('hometown', {
+    header: 'Quê quán',
+    enableSorting: false,
+    cell: ({ row }) => <TextCell tenant={row.original} field="hometown" label="Quê quán" />,
+  }),
+  column.accessor('licensePlate', {
+    header: 'Biển số xe',
+    enableSorting: false,
+    cell: ({ row }) => <TextCell tenant={row.original} field="licensePlate" label="Biển số xe" />,
+  }),
+  column.accessor('temporaryResidenceUntil', {
+    header: 'Tạm trú',
+    // chưa đăng ký (null) xếp trước, rồi theo ngày hết hạn
+    sortFn: (a, b, id) => String(a.getValue(id) ?? '').localeCompare(String(b.getValue(id) ?? '')),
+    cell: ({ row }) => <ResidenceCell tenant={row.original} />,
+  }),
   column.display({
     id: 'actions',
     header: '',
@@ -117,9 +187,7 @@ const columns = [
 function TenantsPage() {
   const [tenants, setTenants] = useState<TenantResponse[] | null>(null)
   const [error, setError] = useState('')
-  const [fullName, setFullName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [idNumber, setIdNumber] = useState('')
+  const [fields, setFields] = useState<TenantFields>(EMPTY_FIELDS)
   const [draft, setDraft] = useState<TenantDraft | null>(null)
 
   async function reload() {
@@ -135,11 +203,9 @@ function TenantsPage() {
   async function handleCreate(event: FormEvent) {
     event.preventDefault()
     try {
-      await createTenant(toRequest(fullName, phone, idNumber))
+      await createTenant(toRequest(fields))
       await reload()
-      setFullName('')
-      setPhone('')
-      setIdNumber('')
+      setFields(EMPTY_FIELDS)
       setError('')
     } catch (e) {
       setError((e as Error).message)
@@ -149,7 +215,7 @@ function TenantsPage() {
   async function saveDraft() {
     if (!draft) return
     try {
-      await updateTenant(draft.id, toRequest(draft.fullName, draft.phone, draft.idNumber))
+      await updateTenant(draft.id, toRequest(draft))
       await reload()
       setDraft(null)
       setError('')
@@ -180,6 +246,10 @@ function TenantsPage() {
     }
   }
 
+  function setField(field: keyof TenantFields, value: string) {
+    setFields((current) => ({ ...current, [field]: value }))
+  }
+
   const rowActions: TenantRowActions = {
     draft,
     setDraft,
@@ -201,15 +271,41 @@ function TenantsPage() {
       <form className="card form-grid" aria-label="Thêm người thuê" onSubmit={handleCreate}>
         <label className="field">
           Họ tên
-          <input className="uppercase" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+          <input
+            className="uppercase"
+            value={fields.fullName}
+            onChange={(e) => setField('fullName', e.target.value)}
+            required
+          />
         </label>
         <label className="field">
           Số điện thoại
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} required />
+          <input value={fields.phone} onChange={(e) => setField('phone', e.target.value)} required />
         </label>
         <label className="field">
           CCCD
-          <input value={idNumber} onChange={(e) => setIdNumber(e.target.value)} />
+          <input value={fields.idNumber} onChange={(e) => setField('idNumber', e.target.value)} />
+        </label>
+        <label className="field">
+          Quê quán
+          <input value={fields.hometown} maxLength={100} onChange={(e) => setField('hometown', e.target.value)} />
+        </label>
+        <label className="field">
+          Biển số xe
+          <input
+            className="uppercase"
+            value={fields.licensePlate}
+            maxLength={20}
+            onChange={(e) => setField('licensePlate', e.target.value)}
+          />
+        </label>
+        <label className="field">
+          Tạm trú đến
+          <input
+            type="date"
+            value={fields.temporaryResidenceUntil}
+            onChange={(e) => setField('temporaryResidenceUntil', e.target.value)}
+          />
         </label>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary">

@@ -38,3 +38,11 @@ export function formatDateTime(isoDateTime: string): string {
   const [date, time] = isoDateTime.split('T')
   return `${formatDate(date)} ${time.slice(0, 5)}`
 }
+
+// Ngày hôm nay theo giờ máy, dạng 'YYYY-MM-DD' (so sánh được với ngày từ API bằng chuỗi)
+export function todayIso(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}

@@ -12,7 +12,17 @@ describe('TenantsPage', () => {
   it('gives every cell a data-label equal to its column header', async () => {
     mockApi({
       'GET /api/tenants': () =>
-        jsonResponse([{ id: 1, fullName: 'An', phone: '0900000000', idNumber: null }]),
+        jsonResponse([
+          {
+            id: 1,
+            fullName: 'An',
+            phone: '0900000000',
+            idNumber: null,
+            hometown: null,
+            licensePlate: null,
+            temporaryResidenceUntil: null,
+          },
+        ]),
     })
     render(<TenantsPage />)
 
@@ -48,7 +58,51 @@ describe('TenantsPage', () => {
       fullName: 'AN',
       phone: '0900000000',
       idNumber: null,
+      hometown: null,
+      licensePlate: null,
+      temporaryResidenceUntil: null,
     })
+  })
+
+  it('sends hometown, licence plate (in capitals) and residence date', async () => {
+    const fetchMock = mockApi({
+      'GET /api/tenants': () => jsonResponse([]),
+      'POST /api/tenants': () => jsonResponse({ id: 1, fullName: 'AN', phone: '0900000000', idNumber: null }, 201),
+    })
+    render(<TenantsPage />)
+    await screen.findByRole('button', { name: 'Thêm' })
+
+    await userEvent.type(screen.getByLabelText('Họ tên'), 'An')
+    await userEvent.type(screen.getByLabelText('Số điện thoại'), '0900000000')
+    await userEvent.type(screen.getByLabelText('Quê quán'), ' Huế ')
+    await userEvent.type(screen.getByLabelText('Biển số xe'), '59-x1 123.45')
+    await userEvent.type(screen.getByLabelText('Tạm trú đến'), '2027-06-30')
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+
+    await waitFor(() =>
+      expect(sentBody(fetchMock, 'POST', '/api/tenants')).toMatchObject({
+        hometown: 'Huế',
+        licensePlate: '59-X1 123.45',
+        temporaryResidenceUntil: '2027-06-30',
+      }),
+    )
+  })
+
+  it('shows whether the temporary residence is registered or expired', async () => {
+    const base = { phone: '0900000000', idNumber: null, hometown: null, licensePlate: null }
+    mockApi({
+      'GET /api/tenants': () =>
+        jsonResponse([
+          { ...base, id: 1, fullName: 'AN', temporaryResidenceUntil: null },
+          { ...base, id: 2, fullName: 'BÌNH', temporaryResidenceUntil: '2020-01-01' },
+          { ...base, id: 3, fullName: 'CHI', temporaryResidenceUntil: '2099-06-30' },
+        ]),
+    })
+    render(<TenantsPage />)
+
+    expect(await screen.findByText('Chưa đăng ký')).toHaveClass('badge-muted')
+    expect(screen.getByText('Hết hạn 01/01/2020')).toHaveClass('badge-warning')
+    expect(screen.getByText('Đến 30/06/2099')).toBeInTheDocument()
   })
 
   it('shows the name in capitals while typing and sends it uppercased', async () => {
@@ -70,7 +124,15 @@ describe('TenantsPage', () => {
     expect(sentBody(fetchMock, 'POST', '/api/tenants')).toMatchObject({ fullName: 'NGUYỄN VĂN A' })
   })
 
-  const an = { id: 1, fullName: 'AN', phone: '0900000000', idNumber: null }
+  const an = {
+    id: 1,
+    fullName: 'AN',
+    phone: '0900000000',
+    idNumber: null,
+    hometown: null,
+    licensePlate: null,
+    temporaryResidenceUntil: null,
+  }
 
   it('edits a tenant inline and saves the name in capitals with PUT', async () => {
     const fetchMock = mockApi({
@@ -93,6 +155,9 @@ describe('TenantsPage', () => {
         fullName: 'TRẦN AN',
         phone: '0911111111',
         idNumber: null,
+        hometown: null,
+        licensePlate: null,
+        temporaryResidenceUntil: null,
       }),
     )
   })
@@ -126,5 +191,31 @@ describe('TenantsPage', () => {
 
     const names = screen.getAllByRole('row').slice(1).map((r) => r.querySelector('td')?.textContent)
     expect(names).toEqual(['AN', 'BÌNH', 'CHI'])
+  })
+
+  it('edits hometown, plate and residence date inline', async () => {
+    const fetchMock = mockApi({
+      'GET /api/tenants': () => jsonResponse([an]),
+      'PUT /api/tenants/1': () => jsonResponse({ ...an, hometown: 'Huế' }),
+    })
+    render(<TenantsPage />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa' }))
+    const row = screen.getAllByRole('row')[1]
+    await userEvent.type(within(row).getByLabelText('Quê quán'), 'Huế')
+    await userEvent.type(within(row).getByLabelText('Biển số xe'), '51f-123.45')
+    await userEvent.type(within(row).getByLabelText('Tạm trú đến'), '2027-01-31')
+    await userEvent.click(within(row).getByRole('button', { name: 'Lưu' }))
+
+    await waitFor(() =>
+      expect(sentBody(fetchMock, 'PUT', '/api/tenants/1')).toEqual({
+        fullName: 'AN',
+        phone: '0900000000',
+        idNumber: null,
+        hometown: 'Huế',
+        licensePlate: '51F-123.45',
+        temporaryResidenceUntil: '2027-01-31',
+      }),
+    )
   })
 })

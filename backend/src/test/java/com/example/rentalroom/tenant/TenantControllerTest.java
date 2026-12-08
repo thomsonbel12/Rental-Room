@@ -60,7 +60,7 @@ class TenantControllerTest {
     @Test
     void acceptsMissingIdNumber() throws Exception {
         when(tenantService.create(any(TenantRequest.class)))
-                .thenReturn(new TenantResponse(1L, "Nguyễn Văn A", "0901234567", null));
+                .thenReturn(new TenantResponse(1L, "Nguyễn Văn A", "0901234567", null, null, null, null));
 
         mockMvc.perform(post("/api/tenants")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -79,5 +79,39 @@ class TenantControllerTest {
                         .content("{\"fullName\":\"Nguyễn Văn A\",\"phone\":\"0901234567\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Không tìm thấy người thuê"));
+    }
+
+    @Test
+    void returnsResidenceAndVehicleFields() throws Exception {
+        when(tenantService.create(any(TenantRequest.class))).thenReturn(new TenantResponse(1L, "NGUYỄN VĂN A",
+                "0901234567", null, "Huế", "59-X1 123.45", java.time.LocalDate.of(2027, 6, 30)));
+
+        mockMvc.perform(post("/api/tenants")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Nguyễn Văn A\",\"phone\":\"0901234567\",\"hometown\":\"Huế\","
+                                + "\"licensePlate\":\"59-x1 123.45\",\"temporaryResidenceUntil\":\"2027-06-30\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.hometown").value("Huế"))
+                .andExpect(jsonPath("$.licensePlate").value("59-X1 123.45"))
+                .andExpect(jsonPath("$.temporaryResidenceUntil").value("2027-06-30"));
+    }
+
+    @Test
+    void rejectsLicensePlateWithSymbols() throws Exception {
+        mockMvc.perform(post("/api/tenants")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Nguyễn Văn A\",\"phone\":\"0901234567\",\"licensePlate\":\"59<X1>\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Biển số xe chỉ gồm chữ, số, khoảng trắng, dấu chấm và gạch ngang"));
+    }
+
+    @Test
+    void rejectsTooLongHometown() throws Exception {
+        mockMvc.perform(post("/api/tenants")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Nguyễn Văn A\",\"phone\":\"0901234567\",\"hometown\":\""
+                                + "a".repeat(101) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Quê quán tối đa 100 ký tự"));
     }
 }

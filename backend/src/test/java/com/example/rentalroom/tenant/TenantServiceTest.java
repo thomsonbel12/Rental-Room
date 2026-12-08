@@ -8,6 +8,8 @@ import static org.mockito.Mockito.when;
 
 import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.tenant.dto.TenantRequest;
+import com.example.rentalroom.tenant.dto.TenantResponse;
+import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,6 +50,30 @@ class TenantServiceTest {
         assertThat(tenant.getFullName()).isEqualTo("TRẦN THỊ B");
         assertThat(tenant.getPhone()).isEqualTo("0912345678");
         assertThat(tenant.getIdNumber()).isEqualTo("012345678901");
+    }
+
+    @Test
+    void storesResidenceAndVehicleFieldsNormalized() {
+        when(tenantRepository.save(any(Tenant.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TenantResponse created = tenantService.create(new TenantRequest("An", "0901234567", null,
+                "  Thừa Thiên Huế ", " 59-x1 123.45 ", LocalDate.of(2027, 6, 30)));
+
+        assertThat(created.hometown()).isEqualTo("Thừa Thiên Huế");
+        assertThat(created.licensePlate()).isEqualTo("59-X1 123.45");
+        assertThat(created.temporaryResidenceUntil()).isEqualTo(LocalDate.of(2027, 6, 30));
+    }
+
+    @Test
+    void blankOptionalFieldsBecomeNull() {
+        Tenant tenant = new Tenant("An", "0901234567", null);
+        when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
+
+        TenantResponse updated = tenantService.update(1L, new TenantRequest("An", "0901234567", null, "  ", "", null));
+
+        assertThat(updated.hometown()).isNull();
+        assertThat(updated.licensePlate()).isNull();
+        assertThat(updated.temporaryResidenceUntil()).isNull();
     }
 
     @Test

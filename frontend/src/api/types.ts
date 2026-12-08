@@ -28,12 +28,18 @@ export interface TenantResponse {
   fullName: string
   phone: string
   idNumber: string | null
+  hometown: string | null // quê quán
+  licensePlate: string | null // biển số xe, chữ hoa
+  temporaryResidenceUntil: string | null // tạm trú đến ngày (YYYY-MM-DD); null = chưa đăng ký
 }
 
 export interface TenantRequest {
   fullName: string
   phone: string
   idNumber: string | null
+  hometown: string | null
+  licensePlate: string | null
+  temporaryResidenceUntil: string | null
 }
 
 // Contract

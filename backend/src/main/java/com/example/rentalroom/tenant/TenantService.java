@@ -24,21 +24,34 @@ public class TenantService {
 
     @Transactional
     public TenantResponse create(TenantRequest request) {
-        Tenant tenant = tenantRepository.save(
-                new Tenant(normalizeName(request.fullName()), request.phone(), request.idNumber()));
-        return toResponse(tenant);
+        Tenant tenant = new Tenant(normalizeName(request.fullName()), request.phone(), request.idNumber());
+        applyResidence(tenant, request);
+        return toResponse(tenantRepository.save(tenant));
     }
 
     @Transactional
     public TenantResponse update(Long id, TenantRequest request) {
         Tenant tenant = getEntity(id);
         tenant.update(normalizeName(request.fullName()), request.phone(), request.idNumber());
+        applyResidence(tenant, request);
         return toResponse(tenant);
     }
 
     /** Names are stored in uppercase (like room codes), Vietnamese diacritics included: "Trần" -> "TRẦN". */
     private String normalizeName(String fullName) {
         return fullName.trim().toUpperCase(Locale.ROOT);
+    }
+
+    /** Optional fields: blank becomes null; licence plates are stored in uppercase like names. */
+    private void applyResidence(Tenant tenant, TenantRequest request) {
+        String plate = blankToNull(request.licensePlate());
+        tenant.updateResidence(blankToNull(request.hometown()),
+                plate == null ? null : plate.toUpperCase(Locale.ROOT),
+                request.temporaryResidenceUntil());
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     @Transactional
@@ -53,6 +66,7 @@ public class TenantService {
     }
 
     private TenantResponse toResponse(Tenant tenant) {
-        return new TenantResponse(tenant.getId(), tenant.getFullName(), tenant.getPhone(), tenant.getIdNumber());
+        return new TenantResponse(tenant.getId(), tenant.getFullName(), tenant.getPhone(), tenant.getIdNumber(),
+                tenant.getHometown(), tenant.getLicensePlate(), tenant.getTemporaryResidenceUntil());
     }
 }
