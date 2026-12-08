@@ -15,11 +15,13 @@ import com.example.rentalroom.room.Room;
 import com.example.rentalroom.room.RoomService;
 import com.example.rentalroom.tenant.Tenant;
 import com.example.rentalroom.tenant.TenantService;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -37,8 +39,17 @@ class ContractServiceTest {
     @Mock
     TenantService tenantService;
 
-    @InjectMocks
     ContractService contractService;
+
+    // "Today" is fixed so the end-date rule is testable.
+    private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final LocalDate TODAY = LocalDate.of(2027, 1, 1);
+
+    @BeforeEach
+    void setUp() {
+        Clock clock = Clock.fixed(TODAY.atStartOfDay(ZONE).toInstant(), ZONE);
+        contractService = new ContractService(contractRepository, roomService, tenantService, clock);
+    }
 
     private Room roomWithId(Long id, String code, long rent) {
         Room room = new Room(code, rent, null);
@@ -149,5 +160,61 @@ class ContractServiceTest {
                     assertThat(e.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
                     assertThat(e.getMessage()).isEqualTo("Không tìm thấy hợp đồng");
                 });
+    }
+
+    private void stubRoomAndTenant() {
+        when(roomService.getEntity(1L)).thenReturn(roomWithId(1L, "P101", 2_500_000));
+        when(tenantService.getEntity(2L)).thenReturn(tenantWithId(2L));
+    }
+
+    @Test
+    void createRejectsStartDateOnPreviousEndDate() {
+        stubRoomAndTenant();
+        when(contractRepository.findLatestEndDate(1L)).thenReturn(LocalDate.of(2026, 11, 30));
+
+        CreateContractRequest request =
+                new CreateContractRequest(1L, 2L, LocalDate.of(2026, 11, 30), null, 0, 0, 0);
+
+        assertThatThrownBy(() -> contractService.create(request))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(e.getMessage()).isEqualTo(
+                            "Ngày bắt đầu phải sau ngày kết thúc hợp đồng trước của phòng P101 (30/11/2026)");
+                });
+        verify(contractRepository, never()).save(any());
+    }
+
+    @Test
+    void createAllowsStartDateOneDayAfterPreviousEndDate() {
+        stubRoomAndTenant();
+        when(contractRepository.findLatestEndDate(1L)).thenReturn(LocalDate.of(2026, 11, 30));
+        when(contractRepository.save(any(Contract.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ContractResponse response = contractService.create(
+                new CreateContractRequest(1L, 2L, LocalDate.of(2026, 12, 1), null, 0, 0, 0));
+
+        assertThat(response.startDate()).isEqualTo(LocalDate.of(2026, 12, 1));
+    }
+
+    @Test
+    void endAllowsEndDateToday() {
+        when(contractRepository.findById(10L)).thenReturn(Optional.of(activeContract(LocalDate.of(2026, 12, 1))));
+
+        ContractResponse response = contractService.end(10L, new EndContractRequest(TODAY));
+
+        assertThat(response.endDate()).isEqualTo(TODAY);
+    }
+
+    @Test
+    void endRejectsEndDateInTheFuture() {
+        Contract contract = activeContract(LocalDate.of(2026, 12, 1));
+        when(contractRepository.findById(10L)).thenReturn(Optional.of(contract));
+
+        assertThatThrownBy(() -> contractService.end(10L, new EndContractRequest(TODAY.plusDays(1))))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(e.getMessage()).isEqualTo("Ngày kết thúc không được ở tương lai");
+                });
+        assertThat(contract.getStatus()).isEqualTo(ContractStatus.ACTIVE);
     }
 }

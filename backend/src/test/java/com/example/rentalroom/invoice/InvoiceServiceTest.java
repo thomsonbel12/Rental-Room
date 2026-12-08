@@ -152,8 +152,8 @@ class InvoiceServiceTest {
     void skipsRoomWithSeveralContractsInTheMonth() {
         RoomResponse room = createRoom("P101");
         ContractResponse first = startContract(room, createTenant("Nguyễn Văn A"), LocalDate.of(2026, 12, 1), 0, 0);
-        contractService.end(first.id(), new EndContractRequest(LocalDate.of(2026, 12, 10)));
-        startContract(room, createTenant("Trần Thị B"), LocalDate.of(2026, 12, 15), 50, 5);
+        contractService.end(first.id(), new EndContractRequest(LocalDate.of(2026, 12, 5)));
+        startContract(room, createTenant("Trần Thị B"), LocalDate.of(2026, 12, 6), 50, 5);
 
         GenerateInvoicesResponse response = invoiceService.generate(DEC);
 

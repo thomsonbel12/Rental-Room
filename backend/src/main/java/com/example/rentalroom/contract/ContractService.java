@@ -8,7 +8,10 @@ import com.example.rentalroom.room.Room;
 import com.example.rentalroom.room.RoomService;
 import com.example.rentalroom.tenant.Tenant;
 import com.example.rentalroom.tenant.TenantService;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,15 +19,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ContractService {
 
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     private final ContractRepository contractRepository;
     private final RoomService roomService;
     private final TenantService tenantService;
+    private final Clock clock;
 
     public ContractService(ContractRepository contractRepository, RoomService roomService,
-            TenantService tenantService) {
+            TenantService tenantService, Clock clock) {
         this.contractRepository = contractRepository;
         this.roomService = roomService;
         this.tenantService = tenantService;
+        this.clock = clock;
     }
 
     /** All contracts, newest start date first; filtered by status when given. */
@@ -44,6 +51,11 @@ public class ContractService {
         if (contractRepository.existsByActiveRoomId(room.getId())) {
             throw BusinessException.conflict("Phòng " + room.getCode() + " đang có hợp đồng hiệu lực");
         }
+        LocalDate latestEndDate = contractRepository.findLatestEndDate(room.getId());
+        if (latestEndDate != null && !request.startDate().isAfter(latestEndDate)) {
+            throw BusinessException.conflict("Ngày bắt đầu phải sau ngày kết thúc hợp đồng trước của phòng "
+                    + room.getCode() + " (" + latestEndDate.format(DATE_FORMAT) + ")");
+        }
         long monthlyRent = request.monthlyRent() != null ? request.monthlyRent() : room.getMonthlyRent();
         Contract contract = contractRepository.save(new Contract(room, tenant, request.startDate(), monthlyRent,
                 request.deposit(), request.startElectricity(), request.startWater()));
@@ -59,6 +71,9 @@ public class ContractService {
         }
         if (request.endDate().isBefore(contract.getStartDate())) {
             throw BusinessException.badRequest("Ngày kết thúc phải sau hoặc bằng ngày bắt đầu");
+        }
+        if (request.endDate().isAfter(LocalDate.now(clock))) {
+            throw BusinessException.badRequest("Ngày kết thúc không được ở tương lai");
         }
         contract.end(request.endDate());
         return toResponse(contract);
