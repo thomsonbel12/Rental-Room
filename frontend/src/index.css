@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Rental Room — design system (Tailwind 4, kính mờ xanh ngọc, mobile-first)
+   Rental Room — design system (Tailwind 4, kính mờ xanh nước biển, mobile-first)
    Mục lục: 1. Tailwind + biến thể  2. Token màu (sáng / tối)  3. Theme Tailwind
             4. Base  5. Khung & form  6. Nút  7. Thông báo & badge  8. Bảng
             9. Kính mờ dự phòng  10. In ấn
@@ -15,50 +15,50 @@
 
 /* 2. Token màu -------------------------------------------------------- */
 :root {
-  /* Nền phía sau lớp kính: màu nền + ba vệt màu (xanh ngọc, xanh dương dịu, xanh bạc hà).
-     Kính chỉ "thấy được" khi phía sau có màu để làm mờ. */
-  --bg: #e4efea;
-  --blob-1: #8fd3b7;
-  --blob-2: #a2c8ea;
-  --blob-3: #b8e2d2;
+  /* Nền phía sau lớp kính: màu nền + ba vệt màu (xanh nước biển, xanh aqua, xanh trời).
+     Kính chỉ "thấy được" khi phía sau có màu để làm mờ — vệt đậm thì kính mới rõ là trong. */
+  --bg: #d8e8f4;
+  --blob-1: #5aa9e6;
+  --blob-2: #6fd0de;
+  --blob-3: #8fb5f0;
   /* Ba độ đặc của kính: thanh (sidebar, thanh trên) < thẻ < bề mặt dày (bảng, nút phụ).
      Hộp nổi (hộp thoại, lịch, chọn tháng) dùng --surface đặc hẳn. */
-  --glass: rgb(255 255 255 / 0.45); /* sidebar, thanh trên */
-  --glass-card: rgb(255 255 255 / 0.55); /* .card, .stat */
-  --glass-strong: rgb(255 255 255 / 0.8); /* khung bảng, hàng bảng (điện thoại), nút phụ */
-  --glass-border: rgb(255 255 255 / 0.6);
-  --glass-highlight: rgb(255 255 255 / 0.7); /* viền sáng mảnh ở mép trên của kính */
-  --surface: #fbfdfc; /* hộp nổi (lịch, chọn tháng): nền đặc, không trong suốt */
+  --glass: rgb(255 255 255 / 0.3); /* sidebar, thanh trên */
+  --glass-card: rgb(255 255 255 / 0.42); /* .card, .stat */
+  --glass-strong: rgb(255 255 255 / 0.66); /* khung bảng, hàng bảng (điện thoại), nút phụ */
+  --glass-border: rgb(255 255 255 / 0.65);
+  --glass-highlight: rgb(255 255 255 / 0.9); /* viền sáng mảnh ở mép trên của kính */
+  --surface: #f9fcfe; /* hộp nổi (lịch, chọn tháng): nền đặc, không trong suốt */
   --shadow:
-    inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(22 48 42 / 0.05), 0 12px 32px -12px rgb(22 48 42 / 0.18);
-  --shadow-popover: 0 2px 6px rgb(22 48 42 / 0.08), 0 20px 48px -12px rgb(22 48 42 / 0.3); /* hộp nổi */
-  --backdrop: rgb(22 48 42 / 0.4); /* nền mờ phía sau hộp thoại */
-  --row-hover: rgb(31 122 92 / 0.07); /* nền dòng bảng bấm được khi rê chuột (phủ lên nền sẵn có) */
-  --row-selected: rgb(31 122 92 / 0.14); /* dòng đang được sửa (vd xe trong hộp thoại Xe) */
-  --ink: #16302a;
-  --ink-muted: #445e58; /* ≥ 5.2:1 trên mọi lớp kính, kể cả chỗ vệt xanh dương đậm nhất */
-  --line: rgb(22 48 42 / 0.12);
-  --primary: #1f7a5c;
-  --primary-hover: #17614a;
+    inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(12 38 56 / 0.06), 0 12px 32px -12px rgb(12 38 56 / 0.22);
+  --shadow-popover: 0 2px 6px rgb(12 38 56 / 0.08), 0 20px 48px -12px rgb(12 38 56 / 0.3); /* hộp nổi */
+  --backdrop: rgb(12 38 56 / 0.4); /* nền mờ phía sau hộp thoại */
+  --row-hover: rgb(11 92 138 / 0.08); /* nền dòng bảng bấm được khi rê chuột (phủ lên nền sẵn có) */
+  --row-selected: rgb(11 92 138 / 0.15); /* dòng đang được sửa (vd xe trong hộp thoại Xe) */
+  --ink: #0c2638;
+  --ink-muted: #2e4a62; /* ≥ 5.0:1 trên mọi lớp kính, kể cả chỗ vệt xanh đậm nhất */
+  --line: rgb(12 38 56 / 0.14);
+  --primary: #0b5c8a;
+  --primary-hover: #094a70;
   --on-primary: #ffffff;
-  --ring: #176a4f;
-  --link: #176a4f; /* chữ link: ≥ 4.8:1 trên mọi lớp kính */
-  --input-bg: rgb(255 255 255 / 0.9);
-  --input-border: #6b8a80;
-  --danger: #b42318;
+  --ring: #0a4f7a;
+  --link: #0a4f7a; /* chữ link: ≥ 4.7:1 trên mọi lớp kính */
+  --input-bg: rgb(255 255 255 / 0.88);
+  --input-border: #5f7f98;
+  --danger: #9a1b12;
   --danger-bg: #fde7e4;
-  --warning: #8a4b00;
-  --warning-bg: #fef1d6;
-  --success: #17614a;
-  --success-bg: #ddf2e8;
+  --warning: #6e3c00;
+  --warning-bg: #fdefd2;
+  --success: #135833; /* xanh lá (đã thu) — tách hẳn khỏi xanh nước biển của thương hiệu */
+  --success-bg: #d9f0e1;
   /* Sắc nhấn cho icon ô số liệu (Tổng quan); xanh lá / vàng dùng lại --success / --warning */
-  --tone-blue: #2a5f9a;
-  --tone-blue-bg: rgb(42 95 154 / 0.12);
-  --tone-teal: #0f6b66;
-  --tone-teal-bg: rgb(15 107 102 / 0.12);
+  --tone-blue: #1d4f91;
+  --tone-blue-bg: rgb(29 79 145 / 0.13);
+  --tone-teal: #08636f;
+  --tone-teal-bg: rgb(8 99 111 / 0.13);
   /* Biểu đồ doanh thu (đã kiểm bằng validator dataviz: tách màu cho người mù màu, có bảng số liệu đi kèm) */
-  --chart-paid: #0f8a62;
-  --chart-outstanding: #e8a33d;
+  --chart-paid: #1f78c1;
+  --chart-outstanding: #b8741a;
 
   color-scheme: light;
 }
@@ -67,42 +67,42 @@
    giá trị sáng ở trên — hoá đơn in ra luôn nền trắng chữ đậm, dù đang bật giao diện tối. */
 @media screen {
   [data-theme='dark'] {
-    --bg: #0b1a16;
-    --blob-1: #1d5f4a;
-    --blob-2: #1b4670;
-    --blob-3: #14493f;
-    --glass: rgb(16 36 30 / 0.45);
-    --glass-card: rgb(18 40 33 / 0.55);
-    --glass-strong: rgb(14 32 27 / 0.82);
-    --glass-border: rgb(255 255 255 / 0.1);
-    --glass-highlight: rgb(255 255 255 / 0.07);
-    --surface: #13261f;
-    --shadow: inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(0 0 0 / 0.2), 0 12px 32px -12px rgb(0 0 0 / 0.5);
+    --bg: #06131f;
+    --blob-1: #175a92;
+    --blob-2: #0d6470;
+    --blob-3: #283f88;
+    --glass: rgb(8 24 40 / 0.34);
+    --glass-card: rgb(10 28 46 / 0.44);
+    --glass-strong: rgb(8 22 36 / 0.72);
+    --glass-border: rgb(255 255 255 / 0.14);
+    --glass-highlight: rgb(255 255 255 / 0.14);
+    --surface: #0e2133;
+    --shadow: inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(0 0 0 / 0.25), 0 12px 32px -12px rgb(0 0 0 / 0.55);
     --shadow-popover: 0 2px 6px rgb(0 0 0 / 0.3), 0 20px 48px -12px rgb(0 0 0 / 0.6);
     --backdrop: rgb(0 0 0 / 0.6);
-    --row-hover: rgb(143 209 181 / 0.08);
-    --row-selected: rgb(143 209 181 / 0.16);
-    --ink: #e3f1eb;
-    --ink-muted: #9db8ae;
-    --line: rgb(255 255 255 / 0.1);
-    --primary: #1f7a5c;
-    --primary-hover: #2a8c6b;
+    --row-hover: rgb(134 202 240 / 0.09);
+    --row-selected: rgb(134 202 240 / 0.17);
+    --ink: #e6f1f9;
+    --ink-muted: #acc5d7;
+    --line: rgb(255 255 255 / 0.12);
+    --primary: #1569a0;
+    --primary-hover: #1a73ad;
     --on-primary: #ffffff;
-    --ring: #8fd1b5;
-    --link: #8fd1b5;
-    --input-bg: rgb(13 29 24 / 0.7);
-    --input-border: #6f9487;
-    --danger: #fda29b;
-    --danger-bg: rgb(180 35 24 / 0.18);
+    --ring: #86caf0;
+    --link: #86caf0;
+    --input-bg: rgb(8 22 36 / 0.7);
+    --input-border: #6a8aa3;
+    --danger: #fdaca6;
+    --danger-bg: rgb(180 35 24 / 0.2);
     --warning: #fec84b;
-    --warning-bg: rgb(138 75 0 / 0.25);
-    --success: #8fd1b5;
-    --success-bg: rgb(31 122 92 / 0.25);
-    --tone-blue: #9cc4ee;
-    --tone-blue-bg: rgb(156 196 238 / 0.14);
-    --tone-teal: #7fd6cf;
-    --tone-teal-bg: rgb(127 214 207 / 0.13);
-    --chart-paid: #1f9068;
+    --warning-bg: rgb(138 75 0 / 0.28);
+    --success: #8cdaa9;
+    --success-bg: rgb(36 130 74 / 0.26);
+    --tone-blue: #a3c3f5;
+    --tone-blue-bg: rgb(163 195 245 / 0.15);
+    --tone-teal: #6fd6e0;
+    --tone-teal-bg: rgb(111 214 224 / 0.14);
+    --chart-paid: #3c94d8;
     --chart-outstanding: #c98a2a;
 
     color-scheme: dark;
@@ -149,7 +149,8 @@
     min-height: 100dvh;
   }
 
-  /* Nền: ba vệt màu lớn phía sau lớp kính (không dùng ảnh). Lớp cố định riêng vì iOS
+  /* Nền: các vệt màu lớn phía sau lớp kính (không dùng ảnh); vệt thứ tư (lặp --blob-1) nằm giữa màn hình,
+     ngay sau các thẻ, để kính thẻ cũng thấy rõ màu xuyên qua. Lớp cố định riêng vì iOS
      không hỗ trợ background-attachment: fixed */
   body::before {
     content: '';
@@ -157,9 +158,10 @@
     inset: 0;
     z-index: -1;
     background:
-      radial-gradient(48rem 36rem at 0% 0%, var(--blob-1), transparent 70%),
-      radial-gradient(44rem 34rem at 100% 20%, var(--blob-2), transparent 70%),
-      radial-gradient(46rem 32rem at 40% 100%, var(--blob-3), transparent 70%),
+      radial-gradient(50rem 38rem at 0% 0%, var(--blob-1), transparent 70%),
+      radial-gradient(46rem 36rem at 100% 15%, var(--blob-2), transparent 70%),
+      radial-gradient(36rem 28rem at 62% 58%, var(--blob-1), transparent 70%),
+      radial-gradient(48rem 34rem at 15% 100%, var(--blob-3), transparent 70%),
       var(--bg);
   }
 
@@ -198,12 +200,12 @@
 
   /* Kính: nền trong (--glass-card), làm mờ + tăng độ bão hoà màu phía sau, viền sáng mảnh */
   .card {
-    @apply mb-4 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-xl backdrop-saturate-150 sm:p-5;
+    @apply mb-4 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-[1.75] sm:p-5;
   }
 
   /* Sidebar và thanh trên (điện thoại): kính trong hơn thẻ */
   .glass-panel {
-    @apply border-glass-border bg-glass shadow-glass backdrop-blur-xl backdrop-saturate-150;
+    @apply border-glass-border bg-glass shadow-glass backdrop-blur-[20px] backdrop-saturate-[1.75];
   }
 
   /* 1 cột trên điện thoại, nhiều cột từ 640px */
@@ -426,7 +428,7 @@
      / .stat-foot (ghi chú). subgrid: 4 phần dùng chung hàng lưới với các ô cùng hàng, nên số lớn và vạch chân ô
      thẳng hàng nhau dù nhãn dài ngắn khác nhau, và ô không còn trống nửa dưới. */
   .stat {
-    @apply row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-xl backdrop-saturate-150 sm:col-span-2 sm:p-5 xl:col-span-1;
+    @apply row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-[1.75] sm:col-span-2 sm:p-5 xl:col-span-1;
   }
 
   /* Cỡ chữ số tiền co theo bề ngang ô (cqi), để số dài không tràn khỏi ô hẹp.

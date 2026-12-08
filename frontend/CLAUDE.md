@@ -35,22 +35,27 @@ Chạy `npm test`, `npm run build` và `npm run lint` pass trước khi báo "xo
 
 ## Giao diện
 
-Phong cách kính mờ tông xanh ngọc, có giao diện tối. Cách tổ chức trong `src/index.css`:
+Phong cách kính mờ tông xanh nước biển (màu chính `--primary` #0b5c8a, tối #1569a0; `--link` #0a4f7a, tối #86caf0), có giao diện tối. Cách tổ chức trong `src/index.css`:
 
 - Màu là **biến CSS** trong `:root` (`--ink`, `--glass`, `--primary`…); giao diện tối chỉ ghi đè biến
   qua `[data-theme='dark']` (đặt trên `<html>` bởi `src/lib/theme.ts`). Không viết mã màu cứng trong JSX.
 - `@theme inline` biến các biến đó thành utility Tailwind: `bg-glass`, `text-ink`, `border-line`…
 - Class dùng chung (bên dưới) viết bằng `@apply` trong `@layer components`. Trang mới dùng lại chúng;
   utility Tailwind chỉ dùng cho bố cục riêng của từng chỗ (sidebar, lưới…).
-- Nền app: `body::before` cố định, ba vệt màu `--blob-1` (xanh ngọc) / `--blob-2` (xanh dương dịu) / `--blob-3` (bạc hà)
-  trên `--bg` — có màu phía sau thì kính mới thấy được. Không dùng ảnh nền.
-- Ba độ đặc của kính: `--glass` (sidebar + thanh trên, class `.glass-panel`, 0.45) < `--glass-card` (`.card`, `.stat`, 0.55)
-  < `--glass-strong` (khung bảng, hàng bảng trên điện thoại, nút phụ, 0.8). Hộp nổi (hộp thoại, lịch, chọn tháng, chú thích
-  biểu đồ) dùng `--surface` đặc + bóng `shadow-pop` (`--shadow-popover`). `--shadow` (`shadow-glass`) có sẵn viền sáng
-  mép trên (`--glass-highlight`).
-- Kính mờ (`backdrop-blur-xl backdrop-saturate-150`) chỉ cho `.glass-panel`, `.card`, `.stat` — không cho từng hàng bảng.
-- Chữ đặt thẳng trên kính phải ≥ 4.5:1 ở chỗ vệt màu đậm nhất (đã tính: `--ink-muted` ≥ 5.2:1, `--link` ≥ 4.8:1 bản sáng;
-  bản tối ≥ 5.1:1). Chữ phụ (`text-ink-muted`) không đặt thẳng lên nền vệt màu — để trong thẻ (`.empty-state` cũng có nền kính).
+- Nền app: `body::before` cố định, vệt màu `--blob-1` (xanh nước biển, có thêm một vệt lặp lại giữa màn hình, sau các thẻ) /
+  `--blob-2` (xanh aqua) / `--blob-3` (xanh trời) trên `--bg`; bản tối là xanh navy / xanh lam ngả ngọc. Vệt màu đậm, bão hoà
+  để kính thấy rõ là trong. Không dùng ảnh nền.
+- Ba độ đặc của kính: `--glass` (sidebar + thanh trên, class `.glass-panel`, trắng 0.3 / tối 0.34) < `--glass-card` (`.card`, `.stat`,
+  0.42 / 0.44) < `--glass-strong` (khung bảng, hàng bảng trên điện thoại, nút phụ, 0.66 / 0.72). Hộp nổi (hộp thoại, ngăn sửa, lịch,
+  chọn tháng, chú thích biểu đồ) dùng `--surface` đặc + bóng `shadow-pop` (`--shadow-popover`). `--shadow` (`shadow-glass`) có sẵn
+  viền sáng mép trên (`--glass-highlight`).
+- Kính mờ (`backdrop-blur-[20px] backdrop-saturate-[1.75]`) chỉ cho `.glass-panel`, `.card`, `.stat` — không cho từng hàng bảng.
+- Màu ngữ nghĩa tách khỏi xanh thương hiệu: `--success` là xanh lá (đã thu), `--warning` hổ phách, `--danger` đỏ.
+- Chữ đặt thẳng trên kính phải ≥ 4.5:1 ở chỗ vệt màu đậm nhất (tính với màu vệt sau `saturate(1.75)`, lớp kính trong nhất).
+  Bản sáng trên `--glass` / `--glass-card`: `--ink` 8.4 / 9.4, `--ink-muted` 5.0 / 5.6, `--link` 4.7 / 5.3, `--success` 4.6 / 5.1,
+  `--warning` 4.9 / 5.5, `--danger` 4.5 / 5.0; chữ trắng trên `--primary` 7.2. Bản tối: `--ink` 7.6 / 8.4, `--ink-muted` và `--link`
+  4.9 / 5.4, `--success` 5.3 / 5.8, `--warning` 5.6 / 6.2, `--danger` 4.8 / 5.3; chữ trắng trên `--primary` 5.9.
+  Chữ phụ (`text-ink-muted`) không đặt thẳng lên nền vệt màu — để trong thẻ (`.empty-state` cũng có nền kính).
 - `prefers-reduced-transparency` → mọi lớp kính thành `--surface` đặc, bỏ blur; `forced-colors` → bỏ nền vệt màu và blur;
   in → nền trắng (biến tối chỉ áp cho `screen`).
 - `Popover` tự đặt chỗ bằng `placeBox` (`src/lib/popover.ts`): neo ở nửa phải màn hình thì canh mép phải, luôn kẹp trong màn hình.
@@ -130,8 +135,8 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Ô "Lãi / lỗ" = tiền **đã thu** của tháng − tổng chi (`profitAndLoss`, khoản chi từ `GET /api/expenses?period=`, nhập ở trang Thu chi `src/pages/ExpensesPage.tsx`).
 - Tình trạng **hiện tại** của phòng (trang Phòng, Chi tiết phòng) lấy từ `RoomResponse.occupied` / `hasDebt` do backend tính.
 - Trạng thái ở Sơ đồ phòng dựa vào **dòng chỉ số của tháng** (có dòng = có người thuê trong tháng), không dựa vào hợp đồng hiện tại.
-- Biểu đồ `src/components/RevenueChart.tsx` vẽ bằng HTML/CSS, màu `--chart-paid` / `--chart-outstanding`
-  (đã kiểm bằng validator của skill dataviz cho cả sáng và tối); luôn kèm chú giải và bảng số liệu ("Xem bảng số liệu").
+- Biểu đồ `src/components/RevenueChart.tsx` vẽ bằng HTML/CSS, màu `--chart-paid` (xanh nước biển #1f78c1, tối #3c94d8) /
+  `--chart-outstanding` (hổ phách #b8741a, tối #c98a2a) (đã kiểm bằng validator của skill dataviz cho cả sáng và tối: CVD ΔE ≥ 23, đều ≥ 3:1 so với nền); luôn kèm chú giải và bảng số liệu ("Xem bảng số liệu").
 - `.stat-grid` dành cho đúng 5 ô: điện thoại 2 cột (ô cuối trải hàng), từ 640px 3 + 2, từ 1280px 5 ô một hàng.
   Cỡ số trong `.stat-value` co theo bề ngang ô (`cqi`, container là `.stat-main`) nên số tiền dài không tràn.
 - Mỗi ô dựng bằng component `Stat` trong `DashboardPage.tsx`, luôn đủ 4 phần `.stat-head` (nhãn + `.stat-icon`) /
