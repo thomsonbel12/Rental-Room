@@ -184,3 +184,19 @@ Trang mới phải dùng lại các class của design system, không tự viế
   Phòng → Chi tiết phòng (giữ nguyên `callerPeriod`, "Quay lại" về đúng tháng của trang đã mở phòng trước đó); người thuê / xe → Hồ sơ.
 - Trang Người thuê cũng dùng `<ResidenceBadge>` cho cột Tạm trú (nhãn giống trang Người đang ở và Hồ sơ).
 - `.page-header` có `h1` cao tối thiểu bằng đầu trang có ô Tháng (`min-h-[3.875rem]`) để tiêu đề mọi trang nằm cùng một chỗ.
+
+## Sửa chữa (báo hỏng)
+
+- Trang `MaintenancePage` (PageKey `maintenance`, menu "Sửa chữa" icon `Wrench`, nhóm Hằng tháng sau Thu chi), API `src/api/maintenance.ts`
+  (`GET|POST /api/maintenance`, `PUT|DELETE /api/maintenance/{id}`, `POST …/{id}/complete`, `POST …/{id}/reopen`), hàm thuần
+  `src/lib/maintenance.ts` (nhãn / badge trạng thái, `placeLabel` — `roomId` null là "Khu chung", `filterMaintenance` dùng `matchesAny`).
+- Thẻ `.list-toolbar`: câu tổng + ô chọn Trạng thái (Tất cả / Chưa xong / Đã xong, lọc ở frontend) + ô tìm. Bảng thường + `clickableRow`
+  (`Sửa phiếu <việc>`) mở `<MaintenanceDrawer>` (dùng chung cho Báo hỏng; phiếu đã xong không có ô Trạng thái).
+  Ô có nhiều dòng (việc + mô tả, nhãn + ngày xong) bọc trong một `<div>` để thẻ trên điện thoại không tách đôi.
+- IconButton: `Hoàn thành <việc>` mở `<CompleteMaintenanceDialog>` (ngày xong ≥ ngày báo, chi phí tuỳ chọn bằng `MoneyInput`; có chi phí thì
+  backend tự ghi khoản chi "Sửa chữa"); `Mở lại <việc>` (confirm báo khoản chi sẽ bị xoá); `Xoá phiếu <việc>` (confirm: khoản chi vẫn giữ).
+  "Xem khoản chi" gọi `onOpenExpenses(tháng của ngày xong)` → `App` mở Thu chi đúng tháng (`callerPeriod`).
+- Chi tiết phòng: `<RoomMaintenanceCard>` tự tải `GET /api/maintenance?roomId=`, liệt kê việc chưa xong + Báo hỏng (điền sẵn phòng) +
+  link "Xem trang Sửa chữa" (`onOpenMaintenance`). Lỗi chỉ hiện trong thẻ.
+- Tổng quan: nhóm "Sửa chữa chưa xong (n)" trong Việc cần làm (tối đa 5 dòng `Phòng: việc`, bấm mở trang Sửa chữa), tải riêng một lần
+  như người đang ở; lỗi / đang tải chỉ hiện trong nhóm đó.

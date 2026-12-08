@@ -32,7 +32,7 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 
 - Dev dùng H2 **file** ở `backend/data/` (git-ignored; xoá thư mục này để reset dữ liệu).
   Test dùng H2 in-memory.
-- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V15`, hiện tại).
+- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V16`, hiện tại).
   **Không sửa migration đã áp dụng** — thêm file `V<n+1>__mo_ta.sql` mới.
 - `spring.jackson.deserialization.accept-float-as-int=false`: JSON `3500.5` cho field số nguyên
   bị từ chối (tiền phải là số nguyên đồng), không âm thầm cắt phần lẻ.
@@ -98,6 +98,25 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 - `GET /api/vehicles/current` (trong `VehicleService`) → `[{ id, type, plate, monthlyFee, note, tenantId, ownerName,
   roomId, roomCode }]`, kể cả xe phí 0; sắp theo mã phòng, chủ xe (tên, id), id xe.
 - Cả hai: 2 truy vấn mỗi lời gọi (người đang ở, rồi xe / số xe theo danh sách id), không N+1.
+
+## Sửa chữa (báo hỏng)
+
+- `V16` thêm bảng `maintenance_request(room_id NULL, title ≤120, description ≤500 NULL, status OPEN|IN_PROGRESS|DONE,
+  reported_date, resolved_date NULL, cost NULL > 0, expense_id NULL)` (package `maintenance`). `room_id` null = khu chung.
+  Xoá phòng thì phiếu của phòng bị xoá theo (`ON DELETE CASCADE`); xoá tay khoản chi liên kết thì phiếu chỉ mất liên kết
+  (`ON DELETE SET NULL`).
+- Hoàn thành (`complete`): ngày xong ≥ ngày báo; có chi phí → tạo `Expense` `REPAIR` ngày = ngày xong, mô tả
+  `Sửa: <việc> — phòng <mã>` / `— khu chung`, lưu `expenseId` (cùng transaction). Mở lại (`reopen`): về `IN_PROGRESS`, bỏ ngày xong,
+  chi phí **và xoá khoản chi liên kết** (không chi trùng khi hoàn thành lại). Xoá phiếu: **giữ** khoản chi. Sửa phiếu không đổi
+  khoản chi đã tạo. Phí sửa **không** cộng vào hoá đơn người thuê.
+- `PUT`: phiếu chưa xong cần `status` OPEN / IN_PROGRESS (DONE → 400, phải qua complete); phiếu DONE bỏ qua `status`, chỉ đổi
+  việc / mô tả / phòng / ngày báo (ngày báo không được sau ngày xong).
+- Endpoint:
+  - `GET /api/maintenance?status=&roomId=` (đều tuỳ chọn) — chưa xong trước, rồi ngày báo mới nhất, rồi id mới nhất.
+  - `POST /api/maintenance` — `{ roomId?, title, description?, reportedDate, status? }` (201; mặc định OPEN, DONE → 400).
+  - `PUT /api/maintenance/{id}`; `POST /api/maintenance/{id}/complete` — `{ resolvedDate, cost? }` (đã DONE → 409);
+    `POST /api/maintenance/{id}/reopen` (chưa DONE → 409); `DELETE /api/maintenance/{id}` (204).
+  - Response `{ id, roomId, roomCode, title, description, status, reportedDate, resolvedDate, cost, expenseId }`.
 
 ## Test
 

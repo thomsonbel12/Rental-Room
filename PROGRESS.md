@@ -86,9 +86,23 @@ Spec: `docs/superpowers/specs/2026-12-08-residents-vehicles-links-design.md` (`e
   chạy từ PowerShell / `d:\` thì bình thường.
 - Để sau: hợp đồng bắt đầu trong tương lai vẫn tính đang ở; gộp người trùng; lịch sử vai trò khi chuyển giao.
 
+## Đợt 6 — Báo hỏng / sửa chữa: XONG
+
+Spec: `docs/superpowers/specs/2026-12-09-maintenance-requests-design.md`.
+
+| Việc | Commit |
+|---|---|
+| Backend V16 `maintenance_request`, `/api/maintenance` (hoàn thành có chi phí → khoản chi REPAIR) | `b0faea4` |
+| Trang Sửa chữa, thẻ Sửa chữa ở Chi tiết phòng, nhóm "Sửa chữa chưa xong" ở Tổng quan | `c3bbbef` |
+
+- Backend: 328 test pass. Frontend: 39 file test, 340 test pass; build, lint sạch. Ảnh chụp desktop sáng + mobile 390px sáng/tối:
+  không lỗi console/HTTP, không tràn ngang (công cụ ui-shot chưa có trang `maintenance` — đã chụp bằng bản sao script).
+- DB dev đã lên V16; bản sao trước khi nâng: `backend/data/rental-room.before-V16.mv.db`.
+- Để sau: ảnh hỏng hóc, người báo là người thuê, tìm phiếu ở GlobalSearch, đồng bộ mô tả khoản chi khi sửa tên phiếu đã xong.
+
 ## Bước tiếp theo
 
-- Review tổng thể cả nhánh `fe-innovation` (đợt 1–5), kèm kiểm tra giao diện bằng `ui-reviewer`.
+- Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.
 - Quyết định merge vào `main`.
 - Tính năng gợi ý (chưa làm): mã QR chuyển khoản trên hoá đơn, thu từng phần, báo hỏng / bảo trì phòng,
-  đặt phòng trước + lịch phòng, ảnh CCCD + sổ lưu trú.
+  đặt phòng trước + lịch phòng, ảnh CCCD + sổ lưu trú. (Báo hỏng: xong ở đợt 6.)
