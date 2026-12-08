@@ -105,6 +105,11 @@ public class Contract {
         return member;
     }
 
+    /** Deletes the member row (orphan removal); used to undo adding a person. */
+    public void removeMember(ContractMember member) {
+        members.remove(member);
+    }
+
     /** Members still living here. */
     public List<ContractMember> currentMembers() {
         return members.stream().filter(ContractMember::isCurrent).toList();

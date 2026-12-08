@@ -37,6 +37,9 @@ class ContractServiceTest {
     ContractMemberRepository memberRepository;
 
     @Mock
+    ContractMemberEventRepository eventRepository;
+
+    @Mock
     RoomService roomService;
 
     @Mock
@@ -51,7 +54,8 @@ class ContractServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(TODAY.atStartOfDay(ZONE).toInstant(), ZONE);
-        contractService = new ContractService(contractRepository, memberRepository, roomService, tenantService, clock);
+        contractService = new ContractService(contractRepository, memberRepository, eventRepository, roomService,
+                tenantService, clock);
     }
 
     private Room roomWithId(Long id, String code, long rent) {

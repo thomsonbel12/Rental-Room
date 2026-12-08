@@ -1,9 +1,12 @@
 package com.example.rentalroom.contract;
 
+import com.example.rentalroom.contract.dto.AddMemberRequest;
 import com.example.rentalroom.contract.dto.ContractResponse;
 import com.example.rentalroom.contract.dto.CreateContractRequest;
 import com.example.rentalroom.contract.dto.EndContractRequest;
 import com.example.rentalroom.contract.dto.LivingTenantResponse;
+import com.example.rentalroom.contract.dto.MoveOutRequest;
+import com.example.rentalroom.contract.dto.TransferRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -46,5 +49,27 @@ public class ContractController {
     @PostMapping("/{id}/end")
     public ContractResponse end(@PathVariable Long id, @Valid @RequestBody EndContractRequest request) {
         return contractService.end(id, request);
+    }
+
+    @PostMapping("/{id}/members")
+    public ContractResponse addMember(@PathVariable Long id, @Valid @RequestBody AddMemberRequest request) {
+        return contractService.addMember(id, request);
+    }
+
+    @PostMapping("/{id}/members/{memberId}/move-out")
+    public ContractResponse moveOut(@PathVariable Long id, @PathVariable Long memberId,
+            @Valid @RequestBody MoveOutRequest request) {
+        return contractService.moveOut(id, memberId, request);
+    }
+
+    @PostMapping("/{id}/transfer")
+    public ContractResponse transfer(@PathVariable Long id, @Valid @RequestBody TransferRequest request) {
+        return contractService.transfer(id, request);
+    }
+
+    /** Undoes the latest member change (add / move out / transfer) of an ACTIVE contract. */
+    @PostMapping("/{id}/undo")
+    public ContractResponse undo(@PathVariable Long id) {
+        return contractService.undo(id);
     }
 }

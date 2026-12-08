@@ -1,12 +1,16 @@
 package com.example.rentalroom.contract;
 
 import com.example.rentalroom.common.BusinessException;
+import com.example.rentalroom.contract.dto.AddMemberRequest;
 import com.example.rentalroom.contract.dto.ContractMemberResponse;
 import com.example.rentalroom.contract.dto.ContractResponse;
 import com.example.rentalroom.contract.dto.CreateContractRequest;
 import com.example.rentalroom.contract.dto.EndContractRequest;
 import com.example.rentalroom.contract.dto.LivingTenantResponse;
+import com.example.rentalroom.contract.dto.MoveOutRequest;
 import com.example.rentalroom.contract.dto.OccupantResponse;
+import com.example.rentalroom.contract.dto.TransferRequest;
+import com.example.rentalroom.contract.dto.UndoableChangeResponse;
 import com.example.rentalroom.room.Room;
 import com.example.rentalroom.room.RoomService;
 import com.example.rentalroom.tenant.Tenant;
@@ -33,16 +37,22 @@ public class ContractService {
             .comparing(ContractMember::getMoveInDate)
             .thenComparing(ContractMember::getId, Comparator.nullsLast(Comparator.naturalOrder()));
 
+    /** Same limit as the occupant list when creating a contract (CreateContractRequest). */
+    private static final int MAX_OCCUPANTS = 10;
+
     private final ContractRepository contractRepository;
     private final ContractMemberRepository memberRepository;
+    private final ContractMemberEventRepository eventRepository;
     private final RoomService roomService;
     private final TenantService tenantService;
     private final Clock clock;
 
     public ContractService(ContractRepository contractRepository, ContractMemberRepository memberRepository,
-            RoomService roomService, TenantService tenantService, Clock clock) {
+            ContractMemberEventRepository eventRepository, RoomService roomService, TenantService tenantService,
+            Clock clock) {
         this.contractRepository = contractRepository;
         this.memberRepository = memberRepository;
+        this.eventRepository = eventRepository;
         this.roomService = roomService;
         this.tenantService = tenantService;
         this.clock = clock;
@@ -109,6 +119,108 @@ public class ContractService {
         return toResponse(contract);
     }
 
+    /** A co-occupant moves in after the contract was created. */
+    @Transactional
+    public ContractResponse addMember(Long id, AddMemberRequest request) {
+        Contract contract = getActive(id);
+        Tenant tenant = tenantService.getEntity(request.tenantId());
+        LocalDate moveIn = request.moveInDate();
+        checkNotFuture(moveIn);
+        if (moveIn.isBefore(contract.getStartDate())) {
+            throw BusinessException.badRequest("Ngày vào phải từ ngày bắt đầu hợp đồng ("
+                    + contract.getStartDate().format(DATE_FORMAT) + ")");
+        }
+        checkCanMoveIn(tenant, moveIn);
+        long occupantCount = contract.currentMembers().stream()
+                .filter(m -> m.getRole() == MemberRole.OCCUPANT)
+                .count();
+        if (occupantCount >= MAX_OCCUPANTS) {
+            throw BusinessException.badRequest("Tối đa 10 người ở cùng");
+        }
+        // Saved right away so the event below can point at it.
+        ContractMember member = memberRepository.save(contract.addMember(tenant, MemberRole.OCCUPANT, moveIn));
+        eventRepository.save(new ContractMemberEvent(contract, MemberEventType.ADD, member, null, moveIn));
+        return toResponse(contract);
+    }
+
+    /** A co-occupant moves out; the row stays, with its move-out date. The holder must transfer instead. */
+    @Transactional
+    public ContractResponse moveOut(Long id, Long memberId, MoveOutRequest request) {
+        Contract contract = getActive(id);
+        ContractMember member = getMember(contract, memberId);
+        LocalDate moveOut = request.moveOutDate();
+        checkNotFuture(moveOut);
+        if (!member.isCurrent()) {
+            throw BusinessException.conflict("Người này đã dọn đi");
+        }
+        if (member.getRole() == MemberRole.HOLDER) {
+            throw BusinessException.badRequest("Người đứng tên không dọn đi trực tiếp, hãy chuyển giao hợp đồng");
+        }
+        if (moveOut.isBefore(member.getMoveInDate())) {
+            throw BusinessException.badRequest("Ngày dọn đi phải từ ngày vào ("
+                    + member.getMoveInDate().format(DATE_FORMAT) + ")");
+        }
+        member.moveOut(moveOut);
+        eventRepository.save(new ContractMemberEvent(contract, MemberEventType.MOVE_OUT, member, null, moveOut));
+        return toResponse(contract);
+    }
+
+    /**
+     * The holder moves out and a co-occupant living here takes over the contract (deposit, rent and all).
+     * The old HOLDER row keeps its role and gets the move-out date; the receiver's row becomes HOLDER.
+     */
+    @Transactional
+    public ContractResponse transfer(Long id, TransferRequest request) {
+        Contract contract = getActive(id);
+        ContractMember receiver = getMember(contract, request.memberId());
+        LocalDate date = request.date();
+        checkNotFuture(date);
+        if (!receiver.isCurrent() || receiver.getRole() != MemberRole.OCCUPANT) {
+            throw BusinessException.badRequest("Người nhận phải đang ở cùng trong phòng");
+        }
+        ContractMember holder = contract.currentMembers().stream()
+                .filter(m -> m.getRole() == MemberRole.HOLDER)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Active contract " + id + " has no current holder"));
+        if (date.isBefore(holder.getMoveInDate()) || date.isBefore(receiver.getMoveInDate())) {
+            throw BusinessException.badRequest("Ngày chuyển giao phải từ ngày vào của cả hai người");
+        }
+        holder.moveOut(date);
+        receiver.setRole(MemberRole.HOLDER);
+        contract.changeHolder(receiver.getTenant());
+        eventRepository.save(new ContractMemberEvent(contract, MemberEventType.TRANSFER, receiver, holder, date));
+        return toResponse(contract);
+    }
+
+    /** Undoes the contract's latest member change, then forgets it (so the one before can be undone next). */
+    @Transactional
+    public ContractResponse undo(Long id) {
+        Contract contract = getActive(id);
+        ContractMemberEvent event = eventRepository.findFirstByContractIdOrderByIdDesc(id)
+                .orElseThrow(() -> BusinessException.conflict("Không có thay đổi nào để hoàn tác"));
+        ContractMember member = event.getMember();
+        switch (event.getType()) {
+            case ADD -> {
+                eventRepository.delete(event);
+                contract.removeMember(member);
+            }
+            case MOVE_OUT -> {
+                checkNotLivingElsewhere(member.getTenant());
+                eventRepository.delete(event);
+                member.clearMoveOut();
+            }
+            case TRANSFER -> {
+                ContractMember previousHolder = event.getPreviousHolder();
+                checkNotLivingElsewhere(previousHolder.getTenant());
+                eventRepository.delete(event);
+                previousHolder.clearMoveOut();
+                member.setRole(MemberRole.OCCUPANT);
+                contract.changeHolder(previousHolder.getTenant());
+            }
+        }
+        return toResponse(contract);
+    }
+
     /** Contracts of the room that overlap any day of the given month. Used by billing. */
     @Transactional(readOnly = true)
     public List<Contract> findOverlapping(Long roomId, YearMonth period) {
@@ -141,11 +253,7 @@ public class ContractService {
      * and the move-in date is not before the day they last moved out, so their stays never overlap.
      */
     private void checkCanMoveIn(Tenant person, LocalDate moveIn) {
-        List<ContractMember> living = memberRepository.findCurrentLivingIn(person.getId());
-        if (!living.isEmpty()) {
-            throw BusinessException.conflict(person.getFullName() + " đang ở phòng "
-                    + living.get(0).getContract().getRoom().getCode() + " (hợp đồng còn hiệu lực)");
-        }
+        checkNotLivingElsewhere(person);
         memberRepository.findLatestMoveOut(person.getId()).ifPresent(latest -> {
             if (moveIn.isBefore(latest.getMoveOutDate())) {
                 throw BusinessException.badRequest(person.getFullName() + " dọn khỏi phòng "
@@ -153,6 +261,52 @@ public class ContractService {
                         + latest.getMoveOutDate().format(DATE_FORMAT) + ", ngày vào phải từ ngày đó trở đi");
             }
         });
+    }
+
+    /**
+     * 409 if the person is living under any ACTIVE contract. Used before someone (re)joins a contract;
+     * when undoing a move-out the person is not current here, so this only finds other rooms.
+     */
+    private void checkNotLivingElsewhere(Tenant person) {
+        List<ContractMember> living = memberRepository.findCurrentLivingIn(person.getId());
+        if (!living.isEmpty()) {
+            throw BusinessException.conflict(person.getFullName() + " đang ở phòng "
+                    + living.get(0).getContract().getRoom().getCode() + " (hợp đồng còn hiệu lực)");
+        }
+    }
+
+    private Contract getActive(Long id) {
+        Contract contract = contractRepository.findById(id)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy hợp đồng"));
+        if (contract.getStatus() == ContractStatus.ENDED) {
+            throw BusinessException.conflict("Hợp đồng đã kết thúc");
+        }
+        return contract;
+    }
+
+    /** A member row of this contract (404 if the id belongs to no member or to another contract). */
+    private ContractMember getMember(Contract contract, Long memberId) {
+        return contract.getMembers().stream()
+                .filter(m -> m.getId().equals(memberId))
+                .findFirst()
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy người ở"));
+    }
+
+    private void checkNotFuture(LocalDate date) {
+        if (date.isAfter(LocalDate.now(clock))) {
+            throw BusinessException.badRequest("Ngày không được ở tương lai");
+        }
+    }
+
+    /** The latest member change of an ACTIVE contract; for a transfer the name is the receiver's. */
+    private UndoableChangeResponse undoableChange(Contract contract) {
+        if (contract.getStatus() != ContractStatus.ACTIVE || contract.getId() == null) {
+            return null;
+        }
+        return eventRepository.findFirstByContractIdOrderByIdDesc(contract.getId())
+                .map(e -> new UndoableChangeResponse(e.getType(), e.getMember().getTenant().getFullName(),
+                        e.getHappenedOn()))
+                .orElse(null);
     }
 
     private ContractResponse toResponse(Contract contract) {
@@ -173,7 +327,7 @@ public class ContractService {
                 tenant.getFullName(), contract.getStartDate(), contract.getEndDate(), contract.getMonthlyRent(),
                 contract.getDeposit(), contract.getStartElectricity(), contract.getStartWater(),
                 contract.getStatus(), contract.getExpectedEndDate(), occupants, members,
-                null, // undoableChange: filled in once member changes are logged
+                undoableChange(contract),
                 refundedTo == null ? null : refundedTo.getId(),
                 refundedTo == null ? null : refundedTo.getFullName(),
                 contract.getDepositRefundedDate());

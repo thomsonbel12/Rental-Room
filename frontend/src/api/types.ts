@@ -112,6 +112,22 @@ export interface EndContractRequest {
   endDate: string
 }
 
+// Thêm người ở cùng vào hợp đồng đang hiệu lực
+export interface AddMemberRequest {
+  tenantId: number
+  moveInDate: string // 'YYYY-MM-DD'
+}
+
+export interface MoveOutRequest {
+  moveOutDate: string // 'YYYY-MM-DD'
+}
+
+// Chuyển giao hợp đồng cho một người ở cùng (memberId = dòng thành viên của người nhận)
+export interface TransferRequest {
+  memberId: number
+  date: string // 'YYYY-MM-DD'
+}
+
 // Billing settings
 export interface FeeItem {
   name: string

@@ -12,11 +12,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.common.GlobalExceptionHandler;
+import com.example.rentalroom.contract.dto.AddMemberRequest;
 import com.example.rentalroom.contract.dto.ContractResponse;
 import com.example.rentalroom.contract.dto.CreateContractRequest;
 import com.example.rentalroom.contract.dto.EndContractRequest;
 import com.example.rentalroom.contract.dto.LivingTenantResponse;
+import com.example.rentalroom.contract.dto.MoveOutRequest;
 import com.example.rentalroom.contract.dto.OccupantResponse;
+import com.example.rentalroom.contract.dto.TransferRequest;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -146,5 +149,99 @@ class ContractControllerTest {
                                 + "\"occupantIds\":[3,4,5,6,7,8,9,10,11,12,13]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Tối đa 10 người ở cùng"));
+    }
+
+    @Test
+    void addMemberReturns200() throws Exception {
+        when(contractService.addMember(eq(10L), any(AddMemberRequest.class)))
+                .thenReturn(sampleResponse(ContractStatus.ACTIVE));
+
+        mockMvc.perform(post("/api/contracts/10/members")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tenantId\":3,\"moveInDate\":\"2026-12-01\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10));
+        verify(contractService).addMember(10L, new AddMemberRequest(3L, LocalDate.of(2026, 12, 1)));
+    }
+
+    @Test
+    void addMemberRequiresTenantAndDate() throws Exception {
+        mockMvc.perform(post("/api/contracts/10/members")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"moveInDate\":\"2026-12-01\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Chưa chọn người"));
+        mockMvc.perform(post("/api/contracts/10/members")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tenantId\":3}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Chưa nhập ngày vào"));
+    }
+
+    @Test
+    void moveOutReturns200() throws Exception {
+        when(contractService.moveOut(eq(10L), eq(5L), any(MoveOutRequest.class)))
+                .thenReturn(sampleResponse(ContractStatus.ACTIVE));
+
+        mockMvc.perform(post("/api/contracts/10/members/5/move-out")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"moveOutDate\":\"2026-12-05\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10));
+        verify(contractService).moveOut(10L, 5L, new MoveOutRequest(LocalDate.of(2026, 12, 5)));
+    }
+
+    @Test
+    void moveOutRequiresDate() throws Exception {
+        mockMvc.perform(post("/api/contracts/10/members/5/move-out")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Chưa nhập ngày dọn đi"));
+    }
+
+    @Test
+    void transferReturns200() throws Exception {
+        when(contractService.transfer(eq(10L), any(TransferRequest.class)))
+                .thenReturn(sampleResponse(ContractStatus.ACTIVE));
+
+        mockMvc.perform(post("/api/contracts/10/transfer")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"memberId\":5,\"date\":\"2026-12-05\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10));
+        verify(contractService).transfer(10L, new TransferRequest(5L, LocalDate.of(2026, 12, 5)));
+    }
+
+    @Test
+    void transferRequiresMemberAndDate() throws Exception {
+        mockMvc.perform(post("/api/contracts/10/transfer")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"date\":\"2026-12-05\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Chưa chọn người nhận hợp đồng"));
+        mockMvc.perform(post("/api/contracts/10/transfer")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"memberId\":5}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Chưa nhập ngày chuyển giao"));
+    }
+
+    @Test
+    void undoReturns200() throws Exception {
+        when(contractService.undo(10L)).thenReturn(sampleResponse(ContractStatus.ACTIVE));
+
+        mockMvc.perform(post("/api/contracts/10/undo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10));
+    }
+
+    @Test
+    void undoWithNothingToUndoReturns409() throws Exception {
+        when(contractService.undo(10L)).thenThrow(BusinessException.conflict("Không có thay đổi nào để hoàn tác"));
+
+        mockMvc.perform(post("/api/contracts/10/undo"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Không có thay đổi nào để hoàn tác"));
     }
 }
