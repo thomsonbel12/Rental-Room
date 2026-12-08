@@ -35,10 +35,13 @@ type Draft = { mode: 'create' } | { mode: 'edit'; item: MaintenanceResponse }
 function MaintenancePage({
   onOpenRoom,
   onOpenExpenses,
+  initialOpenId,
 }: {
   onOpenRoom?: OpenRoom
   // Mở trang Thu chi ở tháng của khoản chi
   onOpenExpenses?: (period: Period) => void
+  // Phiếu chọn từ ô tìm kiếm chung: tải xong thì mở ngăn sửa của nó (không còn thì chỉ hiện danh sách)
+  initialOpenId?: number
 }) {
   const [items, setItems] = useState<MaintenanceResponse[] | null>(null)
   const [rooms, setRooms] = useState<RoomResponse[]>([])
@@ -51,12 +54,17 @@ function MaintenancePage({
   // Tải riêng: danh sách phòng (chỉ để chọn trong khung sửa) lỗi thì vẫn hiện các phiếu
   useEffect(() => {
     listMaintenance()
-      .then(setItems)
+      .then((list) => {
+        setItems(list)
+        const chosen = list.find((m) => m.id === initialOpenId)
+        if (chosen) setDraft({ mode: 'edit', item: chosen })
+      })
       .catch((e: Error) => setError(e.message))
     listRooms()
       .then(setRooms)
       .catch((e: Error) => setError(e.message))
-  }, [])
+    // Thực tế chỉ chạy lúc mở trang: App đổi key (dựng lại trang) mỗi khi initialOpenId đổi
+  }, [initialOpenId])
 
   async function reload() {
     setItems(await listMaintenance())

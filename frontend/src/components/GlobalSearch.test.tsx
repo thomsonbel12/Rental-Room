@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { CurrentVehicleResponse, RoomResponse, TenantResponse } from '../api/types'
+import type { CurrentVehicleResponse, MaintenanceResponse, RoomResponse, TenantResponse } from '../api/types'
 import { jsonResponse, mockApi } from '../pages/testUtils'
 import GlobalSearch from './GlobalSearch'
 
@@ -45,27 +45,55 @@ const vehicles: CurrentVehicleResponse[] = [
   },
 ]
 
-function mockSearchData() {
+function repair(id: number, title: string, status: MaintenanceResponse['status'], roomCode: string | null): MaintenanceResponse {
+  return {
+    id,
+    roomId: roomCode ? 1 : null,
+    roomCode,
+    title,
+    description: null,
+    status,
+    reportedDate: '2026-12-01',
+    resolvedDate: status === 'DONE' ? '2026-12-02' : null,
+    cost: null,
+    expenseId: null,
+  }
+}
+
+const maintenance: MaintenanceResponse[] = [
+  repair(11, 'Vòi nước rỉ', 'OPEN', 'P101'),
+  repair(12, 'Đèn cầu thang', 'IN_PROGRESS', null),
+  repair(13, 'Vòi sen hỏng', 'DONE', 'P102'),
+]
+
+function mockSearchData(repairs = maintenance) {
   return mockApi({
     'GET /api/rooms': () => jsonResponse(rooms),
     'GET /api/tenants': () => jsonResponse(tenants),
     'GET /api/vehicles/current': () => jsonResponse(vehicles),
+    'GET /api/maintenance': () => jsonResponse(repairs),
   })
 }
 
 function setup({ shortcutEnabled = true } = {}) {
   const onOpenRoom = vi.fn()
   const onOpenProfile = vi.fn()
+  const onOpenMaintenance = vi.fn()
   render(
     <>
-      <GlobalSearch onOpenRoom={onOpenRoom} onOpenProfile={onOpenProfile} shortcutEnabled={shortcutEnabled} />
+      <GlobalSearch
+        onOpenRoom={onOpenRoom}
+        onOpenProfile={onOpenProfile}
+        onOpenMaintenance={onOpenMaintenance}
+        shortcutEnabled={shortcutEnabled}
+      />
       <label>
         Ô khác
         <input />
       </label>
     </>,
   )
-  return { onOpenRoom, onOpenProfile, input: screen.getByRole('combobox', { name: /Tìm/ }) }
+  return { onOpenRoom, onOpenProfile, onOpenMaintenance, input: screen.getByRole('combobox', { name: /Tìm/ }) }
 }
 
 describe('GlobalSearch', () => {
@@ -75,10 +103,10 @@ describe('GlobalSearch', () => {
     expect(fetchMock).not.toHaveBeenCalled()
 
     await userEvent.click(input)
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
     await userEvent.tab()
     await userEvent.click(input)
-    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 
   it('needs at least 2 characters before suggesting', async () => {
@@ -108,7 +136,9 @@ describe('GlobalSearch', () => {
     const { input } = setup()
     await userEvent.type(input, 'p10')
     let listbox = await screen.findByRole('listbox')
-    expect(within(listbox).getAllByRole('option')).toHaveLength(2)
+    expect(within(within(listbox).getByRole('group', { name: 'Phòng' })).getAllByRole('option')).toHaveLength(2)
+    // phiếu chưa xong của phòng cũng khớp theo mã phòng
+    expect(within(within(listbox).getByRole('group', { name: 'Sửa chữa' })).getAllByRole('option')).toHaveLength(1)
 
     await userEvent.clear(input)
     await userEvent.type(input, '59x1111')
@@ -123,7 +153,7 @@ describe('GlobalSearch', () => {
   })
 
   it('moves with arrow keys and opens the chosen item with Enter', async () => {
-    mockSearchData()
+    mockSearchData([])
     const { input, onOpenRoom, onOpenProfile } = setup()
     await userEvent.type(input, 'p10')
     await screen.findByRole('listbox')
@@ -150,6 +180,25 @@ describe('GlobalSearch', () => {
     await userEvent.type(input, '59x1')
     await userEvent.click(await screen.findByRole('option', { name: /59X1-111\.11/ }))
     expect(onOpenProfile).toHaveBeenCalledWith(7)
+  })
+
+  it('suggests unfinished repairs by title or place and opens the chosen one', async () => {
+    mockSearchData()
+    const { input, onOpenMaintenance, onOpenRoom } = setup()
+    await userEvent.type(input, 'voi')
+
+    const listbox = await screen.findByRole('listbox')
+    const group = within(listbox).getByRole('group', { name: 'Sửa chữa' })
+    // phiếu đã xong (Vòi sen hỏng) không gợi ý
+    expect(within(group).getAllByRole('option').map((o) => o.textContent)).toEqual(['Vòi nước rỉP101 · Mới báo'])
+
+    await userEvent.clear(input)
+    await userEvent.type(input, 'khu chung')
+    const option = await screen.findByRole('option', { name: /Đèn cầu thang/ })
+    expect(option).toHaveTextContent('Khu chung · Đang sửa')
+    await userEvent.click(option)
+    expect(onOpenMaintenance).toHaveBeenCalledWith(12)
+    expect(onOpenRoom).not.toHaveBeenCalled()
   })
 
   it('closes the list with Escape, then clears the text with a second Escape', async () => {
@@ -191,6 +240,7 @@ describe('GlobalSearch', () => {
         return tenantCalls === 1 ? jsonResponse({ message: 'Không tải được người thuê' }, 404) : jsonResponse(tenants)
       },
       'GET /api/vehicles/current': () => jsonResponse(vehicles),
+      'GET /api/maintenance': () => jsonResponse(maintenance),
     })
     const { input } = setup()
     await userEvent.type(input, 'duc')
@@ -219,6 +269,7 @@ describe('GlobalSearch', () => {
         })
       },
       'GET /api/vehicles/current': () => jsonResponse(vehicles),
+      'GET /api/maintenance': () => jsonResponse(maintenance),
     })
     const { input } = setup()
     await userEvent.click(input)

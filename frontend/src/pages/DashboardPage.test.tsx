@@ -12,6 +12,7 @@ import type {
   RoomResponse,
 } from '../api/types'
 import { formatVnd } from '../lib/format'
+import { OpenProfileContext } from '../navigation'
 import DashboardPage from './DashboardPage'
 import { jsonResponse, mockApi, pickMonth } from './testUtils'
 
@@ -296,6 +297,7 @@ describe('DashboardPage', () => {
 describe('DashboardPage month input', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.useRealTimers()
   })
 
   it('uses a Vietnamese month picker', async () => {
@@ -339,6 +341,62 @@ describe('DashboardPage month input', () => {
     expect(within(group).getAllByRole('button')).toHaveLength(1)
     await userEvent.click(within(group).getByRole('button', { name: 'Xem tất cả sửa chữa' }))
     expect(onNavigate).toHaveBeenCalledWith('maintenance')
+  })
+
+  it('lists residents whose temporary residence needs renewing, with profile links and badges', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 8, 10, 0))
+    const person = (tenantId: number, until: string | null, roomCode = 'P101'): ResidentResponse => ({
+      tenantId,
+      fullName: `NGƯỜI ${tenantId}`,
+      phone: '0900',
+      roomId: 1,
+      roomCode,
+      contractId: 1,
+      role: 'HOLDER',
+      moveInDate: '2026-01-01',
+      temporaryResidenceUntil: until,
+      vehicleCount: 0,
+    })
+    mockDashboard({
+      ...sample,
+      residents: [person(1, '2027-06-30'), person(2, null, 'P102'), person(3, '2026-12-01'), person(4, '2026-12-20')],
+    })
+    const openProfile = vi.fn()
+    const onNavigate = vi.fn()
+    render(
+      <OpenProfileContext.Provider value={openProfile}>
+        <DashboardPage initialPeriod="2026-11" onNavigate={onNavigate} />
+      </OpenProfileContext.Provider>,
+    )
+
+    const heading = await screen.findByRole('heading', { name: 'Tạm trú cần gia hạn (3)' })
+    const group = heading.closest('.todo-group') as HTMLElement
+    const rows = within(group).getAllByRole('listitem').slice(0, 3)
+    expect(rows.map((li) => li.textContent)).toEqual([
+      'NGƯỜI 3 · P101 Hết hạn 01/12/2026',
+      'NGƯỜI 4 · P101 Sắp hết, còn 12 ngày',
+      'NGƯỜI 2 · P102 Chưa đăng ký',
+    ])
+    expect(within(group).queryByText('NGƯỜI 1')).not.toBeInTheDocument()
+
+    await userEvent.click(within(group).getByRole('button', { name: 'NGƯỜI 3' }))
+    expect(openProfile).toHaveBeenCalledWith(3)
+    await userEvent.click(within(group).getByRole('button', { name: 'Xem người đang ở' }))
+    expect(onNavigate).toHaveBeenCalledWith('residents')
+  })
+
+  it('shows a residents load failure inside the residence to-do group too', async () => {
+    const fetchMock = mockDashboard(sample)
+    const routes = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      url === '/api/residents' ? jsonResponse({ message: 'Không tải được người đang ở' }, 500) : routes(url, init),
+    )
+    render(<DashboardPage initialPeriod="2026-11" />)
+
+    const heading = await screen.findByRole('heading', { name: 'Tạm trú cần gia hạn (–)' })
+    const group = heading.closest('.todo-group') as HTMLElement
+    expect(await within(group).findByText('Không tải được người đang ở')).toHaveClass('text-danger')
   })
 
   it('shows a maintenance load failure only inside its to-do group', async () => {

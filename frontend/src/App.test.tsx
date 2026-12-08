@@ -184,6 +184,27 @@ describe('App links', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await screen.findByText('Phòng chưa có hoá đơn nào')
   })
+
+  it('opens the maintenance page with the request chosen in the global search', async () => {
+    const repair = { id: 5, roomId: null, roomCode: null, title: 'Đèn cầu thang', description: null, status: 'OPEN', reportedDate: '2026-12-01', resolvedDate: null, cost: null, expenseId: null }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url === '/api/maintenance') return new Response(JSON.stringify([repair]))
+        return new Response('[]')
+      }),
+    )
+    render(<App />)
+    await screen.findByText(DASHBOARD_LOADED)
+
+    const search = screen.getByRole('combobox', { name: 'Tìm phòng, người thuê, biển số' })
+    await userEvent.type(search, 'den cau')
+    await userEvent.click(await screen.findByRole('option', { name: /Đèn cầu thang/ }))
+
+    expect(screen.getByRole('button', { name: 'Sửa chữa' })).toHaveAttribute('aria-current', 'page')
+    const drawer = await screen.findByRole('dialog', { name: 'Sửa phiếu sửa chữa' })
+    expect(within(drawer).getByDisplayValue('Đèn cầu thang')).toBeInTheDocument()
+  })
 })
 
 describe('App', () => {

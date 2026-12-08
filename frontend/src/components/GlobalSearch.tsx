@@ -1,16 +1,18 @@
-import { DoorOpen, Motorbike, Search, UserRound, type LucideIcon } from 'lucide-react'
+import { DoorOpen, Motorbike, Search, UserRound, Wrench, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { listMaintenance } from '../api/maintenance'
 import { listRooms } from '../api/rooms'
 import { listTenants } from '../api/tenants'
-import type { CurrentVehicleResponse, RoomResponse, TenantResponse } from '../api/types'
+import type { CurrentVehicleResponse, MaintenanceResponse, RoomResponse, TenantResponse } from '../api/types'
 import { listCurrentVehicles } from '../api/vehicles'
+import { isUnfinished, MAINTENANCE_STATUS_LABELS, placeLabel } from '../lib/maintenance'
 import { matchesAny } from '../lib/search'
 import { VEHICLE_TYPE_LABELS } from '../lib/vehicles'
 
-// Tìm kiếm chung ở thanh trên: gõ ≥ 2 ký tự → gợi ý theo nhóm Phòng / Người thuê / Xe.
+// Tìm kiếm chung ở thanh trên: gõ ≥ 2 ký tự → gợi ý theo nhóm Phòng / Người thuê / Xe / Sửa chữa (phiếu chưa xong).
 // Mẫu ARIA combobox + listbox: ô nhập giữ focus, mũi tên ↑↓ chọn gợi ý (aria-activedescendant),
 // Enter mở, Escape đóng danh sách (lần nữa thì xoá chữ). Phím "/" ở bất kỳ đâu (trừ khi đang gõ trong ô khác)
-// đưa con trỏ vào ô tìm. Dữ liệu (phòng, người thuê, xe đang ở) tải khi ô được focus lần đầu, và tải lại khi focus
+// đưa con trỏ vào ô tìm. Dữ liệu (phòng, người thuê, xe đang ở, phiếu sửa chữa) tải khi ô được focus lần đầu, và tải lại khi focus
 // nếu lần tải trước đã quá STALE_MS (trong lúc tải lại vẫn gợi ý theo dữ liệu cũ).
 
 const MIN_CHARS = 2
@@ -21,10 +23,14 @@ interface SearchData {
   rooms: RoomResponse[]
   tenants: TenantResponse[]
   vehicles: CurrentVehicleResponse[]
+  maintenance: MaintenanceResponse[]
 }
 
-// Mở gì khi chọn: phòng → Chi tiết phòng; người thuê / xe → Hồ sơ (của chủ xe)
-type Target = { kind: 'room'; roomId: number } | { kind: 'profile'; tenantId: number }
+// Mở gì khi chọn: phòng → Chi tiết phòng; người thuê / xe → Hồ sơ (của chủ xe); phiếu sửa chữa → trang Sửa chữa (mở phiếu đó)
+type Target =
+  | { kind: 'room'; roomId: number }
+  | { kind: 'profile'; tenantId: number }
+  | { kind: 'maintenance'; maintenanceId: number }
 
 interface Suggestion {
   key: string
@@ -64,10 +70,20 @@ function buildGroups(data: SearchData, query: string): Group[] {
       detail: `${VEHICLE_TYPE_LABELS[v.type]} của ${v.ownerName}, phòng ${v.roomCode}`,
       target: { kind: 'profile', tenantId: v.tenantId },
     }))
+  // Chỉ phiếu chưa xong: tìm để mở phiếu cần làm tiếp
+  const repairs = data.maintenance
+    .filter((m) => isUnfinished(m) && matchesAny([m.title, placeLabel(m)], query))
+    .map<Suggestion>((m) => ({
+      key: `maintenance-${m.id}`,
+      title: m.title,
+      detail: `${placeLabel(m)} · ${MAINTENANCE_STATUS_LABELS[m.status]}`,
+      target: { kind: 'maintenance', maintenanceId: m.id },
+    }))
   return [
     { label: 'Phòng', icon: DoorOpen, items: rooms.slice(0, MAX_PER_GROUP) },
     { label: 'Người thuê', icon: UserRound, items: tenants.slice(0, MAX_PER_GROUP) },
     { label: 'Xe', icon: Motorbike, items: vehicles.slice(0, MAX_PER_GROUP) },
+    { label: 'Sửa chữa', icon: Wrench, items: repairs.slice(0, MAX_PER_GROUP) },
   ].filter((g) => g.items.length > 0)
 }
 
@@ -80,10 +96,13 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export default function GlobalSearch({
   onOpenRoom,
   onOpenProfile,
+  onOpenMaintenance,
   shortcutEnabled = true,
 }: {
   onOpenRoom: (roomId: number) => void
   onOpenProfile: (tenantId: number) => void
+  // Mở trang Sửa chữa và ngăn sửa của phiếu này
+  onOpenMaintenance: (maintenanceId: number) => void
   // false khi đang mở ngăn kéo menu (điện thoại): phím "/" không nhảy ra sau ngăn kéo
   shortcutEnabled?: boolean
 }) {
@@ -125,10 +144,10 @@ export default function GlobalSearch({
     loading.current = true
     const request = ++latestRequest.current
     setError('')
-    Promise.all([listRooms(), listTenants(), listCurrentVehicles()])
-      .then(([rooms, tenants, vehicles]) => {
+    Promise.all([listRooms(), listTenants(), listCurrentVehicles(), listMaintenance()])
+      .then(([rooms, tenants, vehicles, maintenance]) => {
         if (request !== latestRequest.current) return
-        setData({ rooms, tenants, vehicles })
+        setData({ rooms, tenants, vehicles, maintenance })
         loadedAt.current = Date.now()
       })
       .catch((e: Error) => {
@@ -158,6 +177,7 @@ export default function GlobalSearch({
     reset()
     inputRef.current?.blur()
     if (item.target.kind === 'room') onOpenRoom(item.target.roomId)
+    else if (item.target.kind === 'maintenance') onOpenMaintenance(item.target.maintenanceId)
     else onOpenProfile(item.target.tenantId)
   }
 

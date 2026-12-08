@@ -33,6 +33,9 @@ function App() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
   // Hồ sơ người thuê đang mở (khung trượt chỉ xem, nổi trên trang hiện tại); mọi trang mở qua OpenProfileContext
   const [profileId, setProfileId] = useState<number | null>(null)
+  // Phiếu sửa chữa chọn từ ô tìm kiếm chung; `seq` tăng mỗi lần chọn để trang Sửa chữa dựng lại (kể cả khi đang mở)
+  const [maintenanceOpen, setMaintenanceOpen] = useState<{ id: number; seq: number } | null>(null)
+  const maintenanceSeq = useRef(0)
 
   useEffect(() => {
     applyTheme(theme)
@@ -48,6 +51,15 @@ function App() {
     setRoomDetail(null)
     setCallerPeriod(undefined)
     setDrawerOpen(false)
+    setMaintenanceOpen(null)
+  }
+
+  // Chọn phiếu sửa chữa ở ô tìm kiếm chung: mở trang Sửa chữa với ngăn sửa của phiếu đó
+  function openMaintenance(id: number) {
+    navigate('maintenance')
+    setProfileId(null)
+    maintenanceSeq.current += 1
+    setMaintenanceOpen({ id, seq: maintenanceSeq.current })
   }
 
   // "Xem khoản chi" ở trang Sửa chữa: mở Thu chi đúng tháng của khoản chi
@@ -112,6 +124,7 @@ function App() {
         <GlobalSearch
           onOpenRoom={openRoomKeepingCaller}
           onOpenProfile={setProfileId}
+          onOpenMaintenance={openMaintenance}
           shortcutEnabled={!drawerOpen}
         />
       </header>
@@ -180,7 +193,14 @@ function App() {
               {page === 'readings' && <ReadingsPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
               {page === 'invoices' && <InvoicesPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
               {page === 'expenses' && <ExpensesPage initialPeriod={callerPeriod} />}
-              {page === 'maintenance' && <MaintenancePage onOpenRoom={openRoom} onOpenExpenses={openExpenses} />}
+              {page === 'maintenance' && (
+                <MaintenancePage
+                  key={maintenanceOpen?.seq ?? 0}
+                  initialOpenId={maintenanceOpen?.id}
+                  onOpenRoom={openRoom}
+                  onOpenExpenses={openExpenses}
+                />
+              )}
               {page === 'settings' && <SettingsPage />}
             </>
           )}

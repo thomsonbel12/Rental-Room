@@ -53,6 +53,22 @@ describe('MaintenancePage', () => {
     vi.unstubAllGlobals()
   })
 
+  it('opens the edit drawer of the request chosen in the global search', async () => {
+    mockPage(() => [tap, light, aircon])
+    render(<MaintenancePage initialOpenId={2} />)
+
+    const drawer = await screen.findByRole('dialog', { name: 'Sửa phiếu sửa chữa' })
+    expect(within(drawer).getByDisplayValue('Đèn cầu thang')).toBeInTheDocument()
+  })
+
+  it('just shows the list when the chosen request no longer exists', async () => {
+    mockPage(() => [tap])
+    render(<MaintenancePage initialOpenId={99} />)
+
+    await screen.findByRole('table', { name: 'Phiếu sửa chữa' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('lists requests with place, status badge, cost and a link to the expense month', async () => {
     mockPage(() => [tap, light, aircon])
     const onOpenRoom = vi.fn()

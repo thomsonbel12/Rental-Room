@@ -49,7 +49,9 @@ import {
 } from '../lib/dashboard'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
 import { isUnfinished, placeLabel } from '../lib/maintenance'
-import { summarizeResidents } from '../lib/residents'
+import { residencesToRenew, summarizeResidents } from '../lib/residents'
+import ResidenceBadge from '../components/ResidenceBadge'
+import TenantLink from '../components/TenantLink'
 import { summarizeVehicles } from '../lib/vehicles'
 import type { OpenRoom, PageKey } from '../navigation'
 import MonthInput from '../components/MonthInput'
@@ -58,6 +60,8 @@ const MONTHS_OF_REVENUE = 6
 const EXPIRING_WITHIN_DAYS = 30
 // Số việc sửa chữa chưa xong hiện tên ở Việc cần làm (còn lại ghi "và N việc khác")
 const MAINTENANCE_SHOWN = 5
+// Số người cần lo tạm trú hiện ở Việc cần làm (còn lại ghi "và N người khác")
+const RESIDENCE_SHOWN = 5
 
 interface DashboardData {
   rooms: RoomResponse[]
@@ -343,6 +347,7 @@ function DashboardBody({
             ))}
           </TodoGroup>
           <MaintenanceTodo maintenance={maintenance} onOpen={goTo('maintenance')} />
+          <ResidenceTodo current={current} openRoom={open} onOpen={goTo('residents')} />
         </section>
 
         <section className="card" aria-labelledby="dash-board">
@@ -558,6 +563,53 @@ function MaintenanceTodo({ maintenance, onOpen }: { maintenance: MaintenanceData
         <li className="basis-full">
           <button type="button" className="link-button" onClick={onOpen}>
             Xem tất cả sửa chữa
+          </button>
+        </li>
+      )}
+    </TodoGroup>
+  )
+}
+
+// Nhóm "Tạm trú cần gia hạn": người đang ở có tạm trú hết hạn / sắp hết / chưa đăng ký (residencesToRenew),
+// mỗi người một dòng (tên mở Hồ sơ · phòng · nhãn tạm trú), tối đa RESIDENCE_SHOWN người + nút mở trang Người đang ở.
+// Dùng chung dữ liệu với ô Người đang ở nên đang tải / lỗi giống ô đó, chỉ trong nhóm này.
+function ResidenceTodo({
+  current,
+  openRoom,
+  onOpen,
+}: {
+  current: CurrentData
+  openRoom: (roomId: number) => (() => void) | undefined
+  onOpen?: () => void
+}) {
+  const title = 'Tạm trú cần gia hạn'
+  if (current.state !== 'ready') {
+    return (
+      <div className="todo-group">
+        <h3>{title} (–)</h3>
+        <p className={`mb-0 ${current.state === 'error' ? 'text-danger' : 'text-ink-muted'}`}>
+          {current.state === 'error' ? current.message : 'Đang tải...'}
+        </p>
+      </div>
+    )
+  }
+  const list = residencesToRenew(current.residents, today())
+  const more = list.length - RESIDENCE_SHOWN
+  return (
+    <TodoGroup title={title} count={list.length}>
+      {list.slice(0, RESIDENCE_SHOWN).map((r) => (
+        <li key={`${r.tenantId}-${r.contractId}`} className="flex basis-full flex-wrap items-center gap-x-1.5 gap-y-1">
+          <TenantLink tenantId={r.tenantId} name={r.fullName} />
+          {' · '}
+          <RoomLink code={r.roomCode} onOpen={openRoom(r.roomId)} />{' '}
+          <ResidenceBadge until={r.temporaryResidenceUntil} />
+        </li>
+      ))}
+      {more > 0 && <li className="text-ink-muted">và {more} người khác</li>}
+      {onOpen && (
+        <li className="basis-full">
+          <button type="button" className="link-button" onClick={onOpen}>
+            Xem người đang ở
           </button>
         </li>
       )}
