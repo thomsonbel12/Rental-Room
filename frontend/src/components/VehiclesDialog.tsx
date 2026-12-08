@@ -211,7 +211,7 @@ export default function VehiclesDialog({
       )}
 
       <form
-        className="form-grid mt-4"
+        className="form-grid vehicle-form mt-4"
         aria-label={editing ? 'Sửa xe' : 'Thêm xe'}
         onSubmit={(event) => void handleSubmit(event)}
       >

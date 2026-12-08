@@ -193,6 +193,16 @@
     @apply min-w-0;
   }
 
+  /* Form thêm xe: loại / biển số / phí cùng một hàng, ghi chú và nút chiếm trọn hàng dưới */
+  .form-grid.vehicle-form {
+    @apply sm:grid-cols-3 sm:items-start;
+  }
+
+  .vehicle-form > .field:nth-child(4),
+  .vehicle-form > .form-actions {
+    @apply sm:col-span-3;
+  }
+
   .form-grid .field select,
   .form-grid .field input:not([type='checkbox'], [type='radio']) {
     @apply w-full min-w-0;
