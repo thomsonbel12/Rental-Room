@@ -1,6 +1,12 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
-// Hộp nổi ngay dưới phần tử cha có class `relative`.
+// Phần tử bấm được đầu tiên trong hộp (để Tab từ nút mở nhảy vào hộp)
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select, [tabindex]:not([tabindex="-1"])'
+
+// Hộp nổi ngay dưới phần tử cha (ô nhập + nút mở).
+// Hộp được vẽ vào <body> (portal) với position: fixed, nên không bị cắt bởi khung cuộn
+// (vd `.table-wrap` có overflow-x: auto). Toạ độ tính lại khi cuộn / đổi cỡ cửa sổ.
 // Đóng khi bấm Escape hoặc bấm ra ngoài; khi đóng, focus trả về phần tử đã mở nó.
 export default function Popover({
   open,
@@ -13,7 +19,10 @@ export default function Popover({
   children: ReactNode
   label: string
 }) {
+  // Mốc ẩn nằm tại chỗ trong cây DOM; phần tử cha của nó là "neo" của hộp
+  const markerRef = useRef<HTMLSpanElement>(null)
   const ref = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   // onClose thường là hàm mới mỗi lần render; giữ trong ref để effect chỉ chạy lại khi open đổi
   // (nếu không, mỗi lần render sẽ trả focus về nút mở)
   const onCloseRef = useRef(onClose)
@@ -21,17 +30,53 @@ export default function Popover({
     onCloseRef.current = onClose
   })
 
+  // Đặt hộp dưới neo; nếu bên dưới không đủ chỗ mà bên trên đủ thì lật lên trên.
+  // Không cho tràn mép phải màn hình.
+  useLayoutEffect(() => {
+    if (!open) return
+    function place() {
+      const anchor = markerRef.current?.parentElement
+      const box = ref.current
+      if (!anchor || !box) return
+      const gap = 4
+      const a = anchor.getBoundingClientRect()
+      const height = box.offsetHeight
+      const width = box.offsetWidth
+      let top = a.bottom + gap
+      if (top + height > window.innerHeight && a.top - gap - height >= 0) top = a.top - gap - height
+      const left = Math.max(gap, Math.min(a.left, window.innerWidth - width - gap))
+      setPosition({ top, left })
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true) // true: bắt cả cuộn của khung con (bảng)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     const opener = document.activeElement as HTMLElement | null
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onCloseRef.current()
+      // Hộp nằm cuối <body> nên Tab tự nhiên không tới; Tab từ nút mở thì nhảy vào hộp
+      if (event.key === 'Tab' && !event.shiftKey && opener && document.activeElement === opener) {
+        const first = ref.current?.querySelector<HTMLElement>(FOCUSABLE)
+        if (first) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
     }
     function handleMouseDown(event: MouseEvent) {
-      // Bấm vào phần tử cha (ô nhập + nút mở) không tính là bấm ra ngoài
-      const parent = ref.current?.parentElement
-      if (parent && !parent.contains(event.target as Node)) onCloseRef.current()
+      // Bấm vào neo (ô nhập + nút mở) hoặc trong hộp không tính là bấm ra ngoài
+      const target = event.target as Node
+      const anchor = markerRef.current?.parentElement
+      if (anchor?.contains(target) || ref.current?.contains(target)) return
+      onCloseRef.current()
     }
     document.addEventListener('keydown', handleKeyDown)
     document.addEventListener('mousedown', handleMouseDown)
@@ -42,10 +87,23 @@ export default function Popover({
     }
   }, [open])
 
-  if (!open) return null
   return (
-    <div ref={ref} role="dialog" aria-label={label} className="popover">
-      {children}
-    </div>
+    <>
+      <span ref={markerRef} hidden />
+      {open &&
+        createPortal(
+          <div
+            ref={ref}
+            role="dialog"
+            aria-label={label}
+            className="popover"
+            // Lần vẽ đầu chưa có toạ độ: ẩn đi để đo kích thước rồi mới hiện
+            style={position ? { top: position.top, left: position.left } : { visibility: 'hidden' }}
+          >
+            {children}
+          </div>,
+          document.body,
+        )}
+    </>
   )
 }

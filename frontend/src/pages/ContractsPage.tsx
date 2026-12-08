@@ -296,16 +296,19 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                   </td>
                   <td data-label="" className="actions">
                     {contract.status === 'ACTIVE' && (
-                      <div className="flex flex-nowrap items-center gap-2">
-                        <DateInput
-                          aria-label={`Ngày kết thúc hợp đồng ${contract.roomCode}`}
-                          max={today()}
-                          value={endDates[contract.id] ?? today()}
-                          onChange={(iso) => setEndDates({ ...endDates, [contract.id]: iso })}
-                        />
+                      // Điện thoại: ô ngày chiếm cả dòng, nút xuống dòng dưới; từ sm: cùng một dòng
+                      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
+                        <div className="w-full sm:w-auto">
+                          <DateInput
+                            aria-label={`Ngày kết thúc hợp đồng ${contract.roomCode}`}
+                            max={today()}
+                            value={endDates[contract.id] ?? today()}
+                            onChange={(iso) => setEndDates({ ...endDates, [contract.id]: iso })}
+                          />
+                        </div>
                         <button
                           type="button"
-                          className="btn btn-secondary"
+                          className="btn btn-secondary whitespace-nowrap"
                           onClick={() => handleEnd(contract)}
                         >
                           Kết thúc

@@ -21,6 +21,7 @@
   --glass: rgb(255 255 255 / 0.62); /* sidebar, thanh trên */
   --glass-strong: rgb(255 255 255 / 0.82); /* card: gần đặc để bảng số dễ đọc */
   --glass-border: rgb(255 255 255 / 0.75);
+  --surface: #fbfdfc; /* hộp nổi (lịch, chọn tháng): nền đặc, không trong suốt */
   --shadow: 0 8px 32px rgb(22 48 42 / 0.1);
   --ink: #16302a;
   --ink-muted: #4d6660;
@@ -55,6 +56,7 @@
     --glass: rgb(22 44 37 / 0.55);
     --glass-strong: rgb(18 38 32 / 0.82);
     --glass-border: rgb(255 255 255 / 0.1);
+    --surface: #13261f;
     --shadow: 0 8px 32px rgb(0 0 0 / 0.35);
     --ink: #e3f1eb;
     --ink-muted: #9db8ae;
@@ -85,6 +87,7 @@
   --color-glass: var(--glass);
   --color-glass-strong: var(--glass-strong);
   --color-glass-border: var(--glass-border);
+  --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
@@ -164,7 +167,7 @@
 
   /* 1 cột trên điện thoại, nhiều cột từ 640px */
   .form-grid {
-    @apply grid grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:items-end;
+    @apply grid grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:items-end;
   }
 
   .field {
@@ -181,6 +184,16 @@
   /* Đủ rộng để chữ "-- Chọn người thuê --" không bị cắt */
   .field select {
     min-width: 14rem;
+  }
+
+  /* Trong lưới (form, hàng phí / nội thất): ô co theo cột, không tràn sang cột bên cạnh */
+  .form-grid > .field {
+    @apply min-w-0;
+  }
+
+  .form-grid .field select,
+  .form-grid .field input:not([type='checkbox'], [type='radio']) {
+    @apply w-full min-w-0;
   }
 
   .form-actions {
@@ -817,7 +830,7 @@
 }
 
 @layer components {
-  /* Ô nhập ngày + nút lịch; phần tử cha của .popover phải là relative */
+  /* Ô nhập ngày + nút lịch (cũng là "neo" của .popover) */
   .date-input {
     @apply relative flex flex-wrap items-center gap-2;
   }
@@ -834,8 +847,9 @@
     @apply w-full text-sm font-normal text-red-600;
   }
 
+  /* Vẽ vào <body> bằng portal; top/left do Popover.tsx tính từ vị trí neo */
   .popover {
-    @apply absolute top-full left-0 z-50 mt-1 rounded-xl border border-glass-border bg-glass-strong p-3 text-ink shadow-glass backdrop-blur-md;
+    @apply fixed z-50 rounded-xl border border-line bg-surface p-3 text-ink shadow-glass;
   }
 
   .month-input-button {
@@ -855,6 +869,25 @@
   }
 
   .month-picker-month[aria-pressed='true'] {
-    @apply border-transparent bg-ink text-white;
+    @apply border-transparent bg-primary text-on-primary;
   }
+}
+
+/* Lịch react-day-picker: đổi màu xanh dương mặc định sang token xanh ngọc.
+   Để ngoài @layer vì style.css của thư viện không nằm trong layer (CSS trong layer luôn thua),
+   và dùng `.popover .rdp-root` để thắng `.rdp-root` của thư viện. */
+.popover .rdp-root {
+  --rdp-accent-color: var(--link);
+  --rdp-accent-background-color: var(--success-bg);
+  --rdp-today-color: var(--link);
+  --rdp-selected-border: 2px solid var(--primary);
+}
+
+.popover .rdp-today:not(.rdp-outside) {
+  font-weight: 700;
+}
+
+.popover .rdp-selected .rdp-day_button {
+  background: var(--primary);
+  color: var(--on-primary);
 }
