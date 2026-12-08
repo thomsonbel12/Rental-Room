@@ -25,6 +25,11 @@ const activeContract = {
   startWater: 5,
   status: 'ACTIVE',
 }
+const catalog = [
+  { id: 1, name: 'Máy lạnh' },
+  { id: 2, name: 'Giường' },
+]
+const airCon = { amenityId: 1, name: 'Máy lạnh', quantity: 1, condition: 'GOOD', note: null }
 const settings = { electricityPrice: 3500, waterPrice: 15000, fixedFees: [{ name: 'Rác', amount: 20000 }] }
 
 function readingRow(overrides = {}) {
@@ -55,6 +60,8 @@ function mockRoomApi(routes: Record<string, (url: string, init: RequestInit) => 
       jsonResponse([readingRow(), readingRow({ roomId: 2, roomCode: 'P102', previousElectricity: 7 })]),
     'GET /api/invoices/room/1': () => jsonResponse([]),
     'GET /api/rooms/1/fees': () => jsonResponse([]),
+    'GET /api/amenities': () => jsonResponse(catalog),
+    'GET /api/rooms/1/amenities': () => jsonResponse([airCon]),
     ...routes,
   })
 }
@@ -188,6 +195,58 @@ describe('RoomDetailPage', () => {
 
     expect(await within(card).findByText('Đã lưu phí riêng')).toBeInTheDocument()
     expect(sentBody(fetchMock, 'PUT', '/api/rooms/1/fees')).toEqual({ fees: [{ name: 'Máy lạnh', amount: 200_000 }] })
+  })
+
+  it('saves the room furniture', async () => {
+    const fetchMock = mockRoomApi({ 'PUT /api/rooms/1/amenities': () => jsonResponse([]) })
+    renderPage()
+
+    const card = await screen.findByRole('form', { name: 'Nội thất của phòng' })
+    expect(within(card).getByLabelText('Nội thất')).toHaveValue('1')
+    await userEvent.click(within(card).getByRole('button', { name: 'Thêm nội thất' }))
+    // dòng mới tự chọn món chưa có trong phòng
+    expect(within(card).getAllByLabelText('Nội thất')[1]).toHaveValue('2')
+    const quantity = within(card).getAllByLabelText('Số lượng')[1]
+    await userEvent.clear(quantity)
+    await userEvent.type(quantity, '2')
+    await userEvent.selectOptions(within(card).getAllByLabelText('Tình trạng')[1], 'Hỏng')
+    await userEvent.type(within(card).getAllByLabelText('Ghi chú')[1], 'Gãy chân')
+    await userEvent.click(within(card).getByRole('button', { name: 'Lưu nội thất' }))
+
+    expect(await within(card).findByText('Đã lưu nội thất')).toBeInTheDocument()
+    expect(sentBody(fetchMock, 'PUT', '/api/rooms/1/amenities')).toEqual({
+      items: [
+        { amenityId: 1, quantity: 1, condition: 'GOOD', note: null },
+        { amenityId: 2, quantity: 2, condition: 'BROKEN', note: 'Gãy chân' },
+      ],
+    })
+  })
+
+  it('blocks saving furniture with an invalid quantity', async () => {
+    mockRoomApi()
+    renderPage()
+
+    const card = await screen.findByRole('form', { name: 'Nội thất của phòng' })
+    const quantity = within(card).getByLabelText('Số lượng')
+    await userEvent.clear(quantity)
+    await userEvent.type(quantity, '0')
+
+    expect(within(card).getByText('Số lượng phải từ 1 đến 99')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Lưu nội thất' })).toBeDisabled()
+  })
+
+  it('points to Settings when the furniture catalog is empty', async () => {
+    mockRoomApi({
+      'GET /api/amenities': () => jsonResponse([]),
+      'GET /api/rooms/1/amenities': () => jsonResponse([]),
+    })
+    const onOpenSettings = vi.fn()
+    render(<RoomDetailPage roomId={1} initialPeriod={NOV} onBack={vi.fn()} onOpenSettings={onOpenSettings} />)
+
+    const card = await screen.findByRole('form', { name: 'Nội thất của phòng' })
+    expect(within(card).getByRole('button', { name: 'Thêm nội thất' })).toBeDisabled()
+    await userEvent.click(within(card).getByRole('button', { name: 'Thêm danh mục ở Cài đặt' }))
+    expect(onOpenSettings).toHaveBeenCalled()
   })
 
   it('explains a reading lower than the previous one', async () => {

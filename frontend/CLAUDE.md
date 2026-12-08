@@ -66,6 +66,9 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Tạm tính (`src/lib/estimate.ts`) chỉ để xem trước, phải cùng công thức với `BillingCalculator` ở backend.
 - Phí riêng của phòng (`RoomFeesCard`, API `GET|PUT /api/rooms/{id}/fees`) được cộng **sau** phí chung — cả ở hoá đơn
   (backend ghép danh sách trước khi gọi `BillingCalculator`) lẫn tạm tính (`estimateBill({ ..., roomFees })`).
+- Nội thất: danh mục chung ở Cài đặt (`AmenityCatalogCard`, `/api/amenities`), mỗi phòng chọn từ danh mục
+  (`RoomAmenitiesCard`, `GET|PUT /api/rooms/{id}/amenities`, thay cả danh sách). Nội thất **không** kèm tiền — thu thêm thì dùng phí riêng.
+  Nhãn tình trạng trong `src/lib/amenities.ts`.
 
 ## Trang Tổng quan
 

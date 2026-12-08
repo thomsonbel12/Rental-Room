@@ -282,6 +282,7 @@ Mỗi dòng: quyết định — lý do — giá phải trả nếu sai.
 - **B5: xong** — `MoneyInput` (5 test, có kiểm tra đột biến cho vị trí con trỏ) dùng cho Tiền phòng (Phòng, Hợp đồng), Tiền cọc, Đơn giá điện/nước, Số tiền phí. Ruling: test cũ "số thập phân/âm" viết lại thành "chỉ nhận chữ số, ô trống thì khoá Lưu" vì không còn gõ được số âm/thập phân.
 - **B2: xong** — `RoomResponse` thêm `occupied` (có hợp đồng ACTIVE) và `hasDebt` (có hoá đơn UNPAID). Trang Phòng có cột "Tình trạng" (Đang thuê / Trống + Còn nợ); Chi tiết phòng thêm nhãn "Còn nợ" cạnh tiêu đề. BE 131/131, FE 128/128. Ruling: không có trạng thái "đặt cọc giữ chỗ" (đã quyết ở trên); Tổng quan vẫn tính theo dòng chỉ số của tháng, cột Tình trạng là trạng thái **hiện tại**.
 - **B4: xong** — bảng `room_fee` (V9, xoá phòng thì xoá phí), `GET|PUT /api/rooms/{id}/fees`, hoá đơn cộng phí riêng sau phí chung (dòng `FIXED_FEE`, snapshot), tạm tính cùng công thức; thẻ "Phí riêng của phòng" ở Chi tiết phòng. BE 142/142, FE 131/131. Ruling: dùng lại `FIXED_FEE` thay vì thêm `ROOM_FEE` — không đổi enum/hoá đơn cũ; hoá đơn không phân biệt phí chung/riêng (nếu cần thì thêm loại dòng sau). Ruling: tách `FeeListEditor` + `lib/fees.ts` dùng chung với Cài đặt (test Cài đặt giữ nguyên, vẫn xanh).
+- **B3: xong** — `amenity` + `room_amenity` (V10, 5 món mẫu), `/api/amenities` (thêm/sửa tên/xoá; trùng tên hoặc đang có trong phòng → 409) và `GET|PUT /api/rooms/{id}/amenities` (trùng món → 400). Cài đặt có thẻ "Danh mục nội thất", Chi tiết phòng có thẻ "Nội thất" (món, số lượng 1–99, Tốt/Hỏng/Đang sửa, ghi chú). BE 165/165, FE 137/137. Ruling: bỏ cột tóm tắt ở trang Phòng (xem Task B3). Ruling: dòng nội thất mới tự chọn món chưa có, ô chọn ẩn món đã có ở dòng khác — tránh lỗi 400 trùng món ngay từ giao diện.
 
 ### Task B4 (chi tiết)
 - **BE:** `V9__room_fees.sql` — `room_fee(id, room_id FK room ON DELETE CASCADE, name VARCHAR(50), amount BIGINT, position INT)`.
@@ -290,3 +291,11 @@ Mỗi dòng: quyết định — lý do — giá phải trả nếu sai.
 - **Hoá đơn:** `InvoiceService.buildInvoice` đưa `phí chung + phí riêng` (theo thứ tự đó) vào `BillingCalculator` — công thức không đổi; dòng phí riêng dùng `FIXED_FEE`, snapshot như phí chung.
 - **FE:** `getRoomFees` / `saveRoomFees` trong `api/rooms.ts`; `estimateBill` nhận thêm `roomFees`; Chi tiết phòng có thẻ "Phí riêng của phòng" (tên + `MoneyInput`, Thêm/Xoá, Lưu) và tạm tính cộng phí riêng.
 - **Test trước:** RoomFeeServiceTest (thay danh sách, 404), RoomControllerTest (GET/PUT, validate), InvoiceServiceTest (hoá đơn có dòng phí riêng, tổng đúng), estimate.test (cộng phí riêng), RoomDetailPage.test (lưu phí riêng, tạm tính có phí riêng).
+
+### Task B3 (chi tiết)
+- **BE:** `V10__amenities.sql` — `amenity(id, name VARCHAR(50) UNIQUE)` có sẵn 5 mục mẫu; `room_amenity(id, room_id FK CASCADE, amenity_id FK, quantity INT, item_condition VARCHAR(20), note VARCHAR(200), position INT, UNIQUE(room_id, amenity_id))`.
+  Package `amenity`: `AmenityService` (list theo id, create/rename trim + trùng tên → 409, delete đang gắn cho phòng → 409) + `/api/amenities` GET/POST/PUT/DELETE;
+  `RoomAmenityService.list/replace` + `GET|PUT /api/rooms/{roomId}/amenities` (thay cả danh sách; trùng nội thất → 400, nội thất/phòng không có → 404; số lượng 1–99; tình trạng `GOOD|BROKEN|REPAIRING`).
+- **FE:** `api/amenities.ts`, `lib/amenities.ts` (nhãn Tốt / Hỏng / Đang sửa). Cài đặt: thẻ "Danh mục nội thất" (thêm, sửa tên, xoá). Chi tiết phòng: thẻ "Nội thất" (chọn nội thất, số lượng, tình trạng, ghi chú; Thêm/Xoá; Lưu).
+- **Test trước:** AmenityServiceTest, RoomAmenityServiceTest, AmenityControllerTest, RoomAmenityControllerTest, SettingsPage.test (danh mục), RoomDetailPage.test (lưu nội thất).
+- Ruling: bỏ "cột tóm tắt ở trang Phòng" — bảng Phòng đã 5 cột, xem nội thất ở Chi tiết phòng; cần thì thêm sau.

@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
+import { listAmenities, listRoomAmenities } from '../api/amenities'
 import { listContracts } from '../api/contracts'
 import { generateInvoices, listRoomInvoices, payInvoice } from '../api/invoices'
 import { listReadings, saveReading } from '../api/readings'
 import { getRoomFees, listRooms } from '../api/rooms'
 import { getBillingSettings } from '../api/settings'
 import type {
+  AmenityResponse,
   BillingSettingsResponse,
   ContractResponse,
   FeeItem,
   InvoiceSummary,
   Period,
   ReadingRow,
+  RoomAmenityResponse,
   RoomResponse,
 } from '../api/types'
+import RoomAmenitiesCard from '../components/RoomAmenitiesCard'
 import RoomFeesCard from '../components/RoomFeesCard'
 import { estimateBill } from '../lib/estimate'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
@@ -324,6 +328,8 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
   const [settings, setSettings] = useState<BillingSettingsResponse | null>(null)
   const [history, setHistory] = useState<InvoiceSummary[] | null>(null)
   const [roomFees, setRoomFees] = useState<FeeItem[] | null>(null)
+  const [catalog, setCatalog] = useState<AmenityResponse[] | null>(null)
+  const [roomAmenities, setRoomAmenities] = useState<RoomAmenityResponse[] | null>(null)
   // undefined: đang tải; null: phòng không có hợp đồng trong tháng (API không trả dòng nào)
   const [reading, setReading] = useState<ReadingRow | null | undefined>(undefined)
   const [error, setError] = useState('')
@@ -331,8 +337,16 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
 
   useEffect(() => {
     let ignore = false
-    Promise.all([listRooms(), listContracts(), getBillingSettings(), listRoomInvoices(roomId), getRoomFees(roomId)])
-      .then(([rooms, allContracts, loadedSettings, invoices, fees]) => {
+    Promise.all([
+      listRooms(),
+      listContracts(),
+      getBillingSettings(),
+      listRoomInvoices(roomId),
+      getRoomFees(roomId),
+      listAmenities(),
+      listRoomAmenities(roomId),
+    ])
+      .then(([rooms, allContracts, loadedSettings, invoices, fees, amenities, items]) => {
         if (ignore) return
         const found = rooms.find((r) => r.id === roomId)
         if (!found) {
@@ -344,6 +358,8 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
         setSettings(loadedSettings)
         setHistory(invoices)
         setRoomFees(fees)
+        setCatalog(amenities)
+        setRoomAmenities(items)
       })
       .catch((e: Error) => {
         if (!ignore) setError(e.message)
@@ -455,6 +471,10 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
       )}
 
       {room && roomFees && <RoomFeesCard roomId={roomId} fees={roomFees} onSaved={setRoomFees} />}
+
+      {room && catalog && roomAmenities && (
+        <RoomAmenitiesCard roomId={roomId} catalog={catalog} items={roomAmenities} onOpenSettings={onOpenSettings} />
+      )}
 
       <div className="card">
         <div className="page-header">

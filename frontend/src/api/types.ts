@@ -161,3 +161,30 @@ export interface GenerateInvoicesResponse {
   created: InvoiceSummary[]
   skipped: SkippedRoom[]
 }
+
+// Furniture (amenities): shared catalog + what each room has. No money here.
+export type AmenityCondition = 'GOOD' | 'BROKEN' | 'REPAIRING'
+
+export interface AmenityResponse {
+  id: number
+  name: string
+}
+
+export interface AmenityRequest {
+  name: string
+}
+
+export interface RoomAmenityItem {
+  amenityId: number
+  quantity: number
+  condition: AmenityCondition
+  note: string | null
+}
+
+export interface RoomAmenityResponse {
+  amenityId: number
+  name: string
+  quantity: number
+  condition: AmenityCondition
+  note: string | null
+}

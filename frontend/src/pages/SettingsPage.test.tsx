@@ -20,6 +20,7 @@ describe('SettingsPage', () => {
 
   it('loads settings, lets the user edit/add/remove fees, and saves the exact request body', async () => {
     const fetchMock = mockApi({
+      'GET /api/amenities': () => jsonResponse([]),
       'GET /api/settings/billing': () => jsonResponse(settings),
       'PUT /api/settings/billing': () => jsonResponse({}),
     })
@@ -58,6 +59,7 @@ describe('SettingsPage', () => {
 
   it('shows the validation message from the API', async () => {
     mockApi({
+      'GET /api/amenities': () => jsonResponse([]),
       'GET /api/settings/billing': () => jsonResponse(settings),
       'PUT /api/settings/billing': () =>
         jsonResponse({ message: 'Tên phí không được để trống' }, 400),
@@ -75,7 +77,10 @@ describe('SettingsPage', () => {
 
   // Ô tiền chỉ nhận chữ số (MoneyInput): dấu trừ, dấu phẩy bị bỏ qua; ô trống thì báo lỗi và khoá nút Lưu
   it('accepts digits only in money fields and disables saving when one is empty', async () => {
-    const fetchMock = mockApi({ 'GET /api/settings/billing': () => jsonResponse(settings) })
+    const fetchMock = mockApi({
+      'GET /api/amenities': () => jsonResponse([]),
+      'GET /api/settings/billing': () => jsonResponse(settings),
+    })
     render(<SettingsPage />)
     const electricity = await screen.findByLabelText(/^Đơn giá điện/)
 
@@ -92,7 +97,10 @@ describe('SettingsPage', () => {
 
   it('disables Thêm phí at 10 fees', async () => {
     const many = Array.from({ length: 10 }, (_, i) => ({ name: `Phí ${i}`, amount: 1000 }))
-    mockApi({ 'GET /api/settings/billing': () => jsonResponse({ ...settings, fixedFees: many }) })
+    mockApi({
+      'GET /api/amenities': () => jsonResponse([]),
+      'GET /api/settings/billing': () => jsonResponse({ ...settings, fixedFees: many }),
+    })
     render(<SettingsPage />)
     await screen.findByLabelText(/^Đơn giá điện/)
 
@@ -102,7 +110,10 @@ describe('SettingsPage', () => {
   })
 
   it('shows the validation message when a price or fee amount is empty', async () => {
-    mockApi({ 'GET /api/settings/billing': () => jsonResponse(settings) })
+    mockApi({
+      'GET /api/amenities': () => jsonResponse([]),
+      'GET /api/settings/billing': () => jsonResponse(settings),
+    })
     render(<SettingsPage />)
     const electricity = await screen.findByLabelText(/^Đơn giá điện/)
 

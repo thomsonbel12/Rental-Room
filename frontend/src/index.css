@@ -196,6 +196,24 @@
     @apply flex flex-col gap-3;
   }
 
+  /* Danh mục nội thất (Cài đặt): mỗi món một hàng "tên ... Sửa Xoá" */
+  .amenity-list {
+    @apply mb-4 flex list-none flex-col divide-y divide-line p-0;
+  }
+
+  .amenity-list > li {
+    @apply py-2;
+  }
+
+  .amenity-row {
+    @apply flex flex-wrap items-end gap-2;
+  }
+
+  .amenity-row > span,
+  .amenity-row > .field {
+    @apply min-w-[10rem] flex-1 self-center;
+  }
+
   /* Trang chưa có dữ liệu: một câu hướng dẫn thay cho bảng trống */
   .empty-state {
     @apply mb-4 rounded-2xl border border-dashed border-line px-4 py-10 text-center text-ink-muted;
