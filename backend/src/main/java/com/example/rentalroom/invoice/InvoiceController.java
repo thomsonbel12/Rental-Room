@@ -32,12 +32,18 @@ public class InvoiceController {
     /** Returns 200 (not 201): a run may create nothing and only list skipped rooms. */
     @PostMapping("/generate")
     public GenerateInvoicesResponse generate(@Valid @RequestBody GenerateInvoicesRequest request) {
-        return invoiceService.generate(request.period());
+        return invoiceService.generate(request.period(), request.roomId());
     }
 
     @GetMapping
     public List<InvoiceSummary> list(@RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth period) {
         return invoiceService.list(period);
+    }
+
+    /** Invoice history of one room, newest month first. */
+    @GetMapping("/room/{roomId}")
+    public List<InvoiceSummary> listByRoom(@PathVariable Long roomId) {
+        return invoiceService.listByRoom(roomId);
     }
 
     @GetMapping("/{id}")

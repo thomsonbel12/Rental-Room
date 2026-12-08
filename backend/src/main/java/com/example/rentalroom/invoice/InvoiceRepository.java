@@ -20,4 +20,6 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     List<YearMonth> findPeriodsFrom(@Param("roomId") Long roomId, @Param("period") YearMonth period, Limit limit);
 
     List<Invoice> findAllByPeriodOrderByRoomCodeAsc(YearMonth period);
+
+    List<Invoice> findAllByRoomIdOrderByPeriodDesc(Long roomId);
 }

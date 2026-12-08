@@ -251,4 +251,73 @@ class InvoiceServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessage("Không tìm thấy hoá đơn");
     }
+
+    /** A second billable room (P102) next to P101, both with a December reading. */
+    private RoomResponse secondRoomWithDecemberReading() {
+        RoomResponse room = createRoom("P102");
+        startContract(room, createTenant("Trần Thị B"), LocalDate.of(2026, 12, 1), 500, 100);
+        saveReading(room, DEC, 560, 104);
+        return room;
+    }
+
+    @Test
+    void generateForOneRoomOnlyBillsThatRoom() {
+        RoomResponse p101 = roomWithDecemberReading();
+        RoomResponse p102 = secondRoomWithDecemberReading();
+
+        GenerateInvoicesResponse response = invoiceService.generate(DEC, p101.id());
+
+        assertThat(response.created()).extracting(InvoiceSummary::roomCode).containsExactly("P101");
+        assertThat(response.skipped()).isEmpty();
+        assertThat(invoiceRepository.existsByRoomIdAndPeriod(p102.id(), DEC)).isFalse();
+    }
+
+    @Test
+    void generateForOneRoomReportsWhySkipped() {
+        RoomResponse p101 = roomWithDecemberReading();
+        invoiceService.generate(DEC, p101.id());
+
+        GenerateInvoicesResponse second = invoiceService.generate(DEC, p101.id());
+
+        assertThat(second.created()).isEmpty();
+        assertThat(second.skipped()).containsExactly(new SkippedRoom("P101", "Đã có hoá đơn"));
+    }
+
+    @Test
+    void generateForUnknownRoomThrowsNotFound() {
+        assertThatThrownBy(() -> invoiceService.generate(DEC, 999L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Không tìm thấy phòng");
+    }
+
+    @Test
+    void listByRoomReturnsNewestFirstWithRoomId() {
+        RoomResponse room = createRoom("P101");
+        startContract(room, createTenant("Nguyễn Văn A"), LocalDate.of(2026, 10, 1), 1400, 300);
+        saveReading(room, YearMonth.of(2026, 10), 1500, 310);
+        saveReading(room, YearMonth.of(2026, 11), 1560, 318);
+        invoiceService.generate(YearMonth.of(2026, 10), room.id());
+        invoiceService.generate(YearMonth.of(2026, 11), room.id());
+        roomWithOtherInvoice();
+        flushAndClear();
+
+        List<InvoiceSummary> history = invoiceService.listByRoom(room.id());
+
+        assertThat(history).extracting(InvoiceSummary::period)
+                .containsExactly(YearMonth.of(2026, 11), YearMonth.of(2026, 10));
+        assertThat(history).extracting(InvoiceSummary::roomId).containsOnly(room.id());
+    }
+
+    /** An invoice for another room, which must never show up in P101's history. */
+    private void roomWithOtherInvoice() {
+        RoomResponse other = secondRoomWithDecemberReading();
+        invoiceService.generate(DEC, other.id());
+    }
+
+    @Test
+    void listByUnknownRoomThrowsNotFound() {
+        assertThatThrownBy(() -> invoiceService.listByRoom(999L))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Không tìm thấy phòng");
+    }
 }

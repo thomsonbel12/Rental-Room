@@ -63,11 +63,25 @@ public class InvoiceService {
      */
     @Transactional
     public GenerateInvoicesResponse generate(YearMonth period) {
+        return generate(period, null);
+    }
+
+    /**
+     * Same as {@link #generate(YearMonth)}, limited to one room when roomId is not null (room detail page).
+     * The room is looked up with the repository, not RoomService: a not-found thrown from another
+     * @Transactional bean would mark this transaction rollback-only (see above).
+     */
+    @Transactional
+    public GenerateInvoicesResponse generate(YearMonth period, Long roomId) {
+        List<Room> rooms = roomId == null
+                ? roomRepository.findAllByOrderByCodeAsc()
+                : List.of(roomRepository.findById(roomId)
+                        .orElseThrow(() -> BusinessException.notFound("Không tìm thấy phòng")));
         BillingSettingsResponse settings = settingsService.get();
         List<InvoiceSummary> created = new ArrayList<>();
         List<SkippedRoom> skipped = new ArrayList<>();
 
-        for (Room room : roomRepository.findAllByOrderByCodeAsc()) {
+        for (Room room : rooms) {
             if (invoiceRepository.existsByRoomIdAndPeriod(room.getId(), period)) {
                 skipped.add(new SkippedRoom(room.getCode(), "Đã có hoá đơn"));
                 continue;
@@ -102,6 +116,15 @@ public class InvoiceService {
     @Transactional(readOnly = true)
     public List<InvoiceSummary> list(YearMonth period) {
         return invoiceRepository.findAllByPeriodOrderByRoomCodeAsc(period).stream().map(this::toSummary).toList();
+    }
+
+    /** Every invoice of one room, newest month first. */
+    @Transactional(readOnly = true)
+    public List<InvoiceSummary> listByRoom(Long roomId) {
+        if (!roomRepository.existsById(roomId)) {
+            throw BusinessException.notFound("Không tìm thấy phòng");
+        }
+        return invoiceRepository.findAllByRoomIdOrderByPeriodDesc(roomId).stream().map(this::toSummary).toList();
     }
 
     @Transactional(readOnly = true)
@@ -148,7 +171,8 @@ public class InvoiceService {
     }
 
     private InvoiceSummary toSummary(Invoice invoice) {
-        return new InvoiceSummary(invoice.getId(), invoice.getRoom().getCode(), invoice.getTenantName(),
+        return new InvoiceSummary(invoice.getId(), invoice.getRoom().getId(), invoice.getRoom().getCode(),
+                invoice.getTenantName(),
                 invoice.getPeriod(), invoice.getTotal(), invoice.getStatus());
     }
 

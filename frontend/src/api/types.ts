@@ -112,6 +112,7 @@ export interface SaveReadingResponse {
 // Invoices
 export interface InvoiceSummary {
   id: number
+  roomId: number
   roomCode: string
   tenantName: string
   period: Period
@@ -144,6 +145,7 @@ export interface InvoiceDetail {
 
 export interface GenerateInvoicesRequest {
   period: Period
+  roomId?: number // bỏ trống: lập cho mọi phòng; có giá trị: chỉ phòng đó
 }
 
 export interface SkippedRoom {

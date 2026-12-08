@@ -7,8 +7,9 @@ import type {
   Period,
 } from './types'
 
-export function generateInvoices(period: Period) {
-  const body: GenerateInvoicesRequest = { period }
+// Không truyền roomId: lập cho mọi phòng (trang Hoá đơn); có roomId: chỉ phòng đó (trang Chi tiết phòng)
+export function generateInvoices(period: Period, roomId?: number) {
+  const body: GenerateInvoicesRequest = roomId === undefined ? { period } : { period, roomId }
   return apiFetch<GenerateInvoicesResponse>('/api/invoices/generate', {
     method: 'POST',
     body: JSON.stringify(body),
@@ -17,6 +18,11 @@ export function generateInvoices(period: Period) {
 
 export function listInvoices(period: Period) {
   return apiFetch<InvoiceSummary[]>(`/api/invoices?period=${period}`)
+}
+
+// Lịch sử hoá đơn của một phòng, tháng mới nhất trước
+export function listRoomInvoices(roomId: number) {
+  return apiFetch<InvoiceSummary[]>(`/api/invoices/room/${roomId}`)
 }
 
 export function getInvoice(id: number) {

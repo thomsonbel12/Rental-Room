@@ -47,8 +47,8 @@ class InvoiceControllerTest {
 
     @Test
     void generateReturnsCreatedAndSkipped() throws Exception {
-        when(invoiceService.generate(YearMonth.of(2026, 12))).thenReturn(new GenerateInvoicesResponse(
-                List.of(new InvoiceSummary(1L, "P101", "Nguyễn Văn A", YearMonth.of(2026, 12), 3_307_500,
+        when(invoiceService.generate(YearMonth.of(2026, 12), null)).thenReturn(new GenerateInvoicesResponse(
+                List.of(new InvoiceSummary(1L, 5L, "P101", "Nguyễn Văn A", YearMonth.of(2026, 12), 3_307_500,
                         InvoiceStatus.UNPAID)),
                 List.of(new SkippedRoom("P102", "Không có hợp đồng trong tháng"))));
 
@@ -117,11 +117,44 @@ class InvoiceControllerTest {
     @Test
     void listReturnsInvoicesOfPeriod() throws Exception {
         when(invoiceService.list(YearMonth.of(2026, 12))).thenReturn(List.of(
-                new InvoiceSummary(1L, "P101", "Nguyễn Văn A", YearMonth.of(2026, 12), 3_307_500,
+                new InvoiceSummary(1L, 5L, "P101", "Nguyễn Văn A", YearMonth.of(2026, 12), 3_307_500,
                         InvoiceStatus.UNPAID)));
 
         mockMvc.perform(get("/api/invoices").param("period", "2026-12"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("UNPAID"));
+    }
+
+    @Test
+    void generatePassesRoomIdToService() throws Exception {
+        when(invoiceService.generate(YearMonth.of(2026, 11), 5L))
+                .thenReturn(new GenerateInvoicesResponse(List.of(), List.of(new SkippedRoom("P101", "Đã có hoá đơn"))));
+
+        mockMvc.perform(post("/api/invoices/generate").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"period\":\"2026-11\",\"roomId\":5}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.skipped[0].reason").value("Đã có hoá đơn"));
+        verify(invoiceService).generate(YearMonth.of(2026, 11), 5L);
+    }
+
+    @Test
+    void listByRoomReturnsHistoryWithRoomId() throws Exception {
+        when(invoiceService.listByRoom(5L)).thenReturn(List.of(
+                new InvoiceSummary(2L, 5L, "P101", "Nguyễn Văn A", YearMonth.of(2026, 11), 3_000_000,
+                        InvoiceStatus.PAID)));
+
+        mockMvc.perform(get("/api/invoices/room/5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].roomId").value(5))
+                .andExpect(jsonPath("$[0].period").value("2026-11"));
+    }
+
+    @Test
+    void listByUnknownRoomReturns404() throws Exception {
+        when(invoiceService.listByRoom(999L)).thenThrow(BusinessException.notFound("Không tìm thấy phòng"));
+
+        mockMvc.perform(get("/api/invoices/room/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Không tìm thấy phòng"));
     }
 }
