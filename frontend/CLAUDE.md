@@ -51,7 +51,7 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Bảng danh sách có sắp xếp / sửa trên dòng: `<DataTable>` (`src/components/DataTable.tsx`, cột khai báo bằng `columnsFor<T>()` trong `src/lib/dataTable.ts`; `meta.className` cho `num`/`actions`). Sửa trên dòng: trạng thái đang sửa đi qua **React context** tới component ô (TanStack ghi nhớ ô, closure trong khai báo cột sẽ bị cũ) — xem `RoomsPage`.
 - Bảng thường: `<div className="table-wrap">` bọc `<table className="table-responsive">` (khung viền + cuộn ngang ở div, bảng luôn rộng 100%), **mỗi `<td>` có `data-label`** trùng chữ tiêu đề cột (điện thoại hiện bảng dạng thẻ nhờ nó); số tiền/chỉ số thêm `.num`.
 - Link dạng nút: `.link-button` (mã phòng, "Sửa phí ở Cài đặt"); các bước có thứ tự: `<ol className="steps">`.
-- Danh sách rỗng: `<p className="empty-state">` với câu hướng dẫn, thay cho bảng trống. Hàng lặp lại trong form (vd phí cố định): bọc trong `.fee-list`.
+- Danh sách rỗng: `<p className="empty-state">` với câu hướng dẫn, thay cho bảng trống. Danh sách phí (Tên phí / Số tiền / Xoá): dùng `<FeeListEditor>` + helper trong `src/lib/fees.ts`.
 - Thứ không được in (nút, điều hướng): `.no-print`.
 - Mobile-first, điểm ngắt 640px; input/select giữ cỡ chữ ≥ 16px để iOS không tự phóng to.
 
@@ -64,6 +64,8 @@ Trang mới phải dùng lại các class của design system, không tự viế
   trang gọi để tải dữ liệu mới, với đúng tháng đang xem (`initialPeriod` của trang Chỉ số / Hoá đơn).
 - "Lập hoá đơn" chỉ bật khi số trong ô khớp số đã lưu — hoá đơn luôn lập theo chỉ số đã lưu.
 - Tạm tính (`src/lib/estimate.ts`) chỉ để xem trước, phải cùng công thức với `BillingCalculator` ở backend.
+- Phí riêng của phòng (`RoomFeesCard`, API `GET|PUT /api/rooms/{id}/fees`) được cộng **sau** phí chung — cả ở hoá đơn
+  (backend ghép danh sách trước khi gọi `BillingCalculator`) lẫn tạm tính (`estimateBill({ ..., roomFees })`).
 
 ## Trang Tổng quan
 

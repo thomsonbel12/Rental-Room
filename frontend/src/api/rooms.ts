@@ -1,5 +1,5 @@
 import { apiFetch } from './client'
-import type { RoomRequest, RoomResponse } from './types'
+import type { FeeItem, FixedFeeRequest, RoomRequest, RoomResponse } from './types'
 
 export function listRooms() {
   return apiFetch<RoomResponse[]>('/api/rooms')
@@ -15,4 +15,13 @@ export function updateRoom(id: number, req: RoomRequest) {
 
 export function deleteRoom(id: number) {
   return apiFetch<void>(`/api/rooms/${id}`, { method: 'DELETE' })
+}
+
+export function getRoomFees(id: number) {
+  return apiFetch<FeeItem[]>(`/api/rooms/${id}/fees`)
+}
+
+// Thay cả danh sách phí riêng của phòng
+export function saveRoomFees(id: number, fees: FixedFeeRequest[]) {
+  return apiFetch<FeeItem[]>(`/api/rooms/${id}/fees`, { method: 'PUT', body: JSON.stringify({ fees }) })
 }

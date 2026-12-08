@@ -11,6 +11,7 @@ describe('estimateBill', () => {
       electricity: 150,
       water: 15,
       settings,
+      roomFees: [],
       rent: 2_500_000,
     })
 
@@ -25,10 +26,10 @@ describe('estimateBill', () => {
 
   it('returns null when a new reading is lower than the previous one', () => {
     expect(
-      estimateBill({ previousElectricity: 100, previousWater: 10, electricity: 99, water: 15, settings, rent: 0 }),
+      estimateBill({ previousElectricity: 100, previousWater: 10, electricity: 99, water: 15, settings, roomFees: [], rent: 0 }),
     ).toBeNull()
     expect(
-      estimateBill({ previousElectricity: 100, previousWater: 10, electricity: 150, water: 9, settings, rent: 0 }),
+      estimateBill({ previousElectricity: 100, previousWater: 10, electricity: 150, water: 9, settings, roomFees: [], rent: 0 }),
     ).toBeNull()
   })
 
@@ -39,10 +40,29 @@ describe('estimateBill', () => {
       electricity: 100,
       water: 10,
       settings,
+      roomFees: [],
       rent: 1_000_000,
     })
 
     expect(estimate?.electricity).toBe(0)
     expect(estimate?.total).toBe(1_020_000)
+  })
+
+  it('adds the room fees after the shared fees', () => {
+    const estimate = estimateBill({
+      previousElectricity: 100,
+      previousWater: 10,
+      electricity: 100,
+      water: 10,
+      settings,
+      roomFees: [{ name: 'Máy lạnh', amount: 200_000 }],
+      rent: 1_000_000,
+    })
+
+    expect(estimate?.fees).toEqual([
+      { name: 'Rác', amount: 20000 },
+      { name: 'Máy lạnh', amount: 200_000 },
+    ])
+    expect(estimate?.total).toBe(1_220_000)
   })
 })

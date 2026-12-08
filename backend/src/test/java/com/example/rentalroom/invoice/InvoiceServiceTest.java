@@ -18,8 +18,10 @@ import com.example.rentalroom.reading.MeterReading;
 import com.example.rentalroom.reading.MeterReadingRepository;
 import com.example.rentalroom.reading.ReadingService;
 import com.example.rentalroom.reading.dto.SaveReadingRequest;
+import com.example.rentalroom.room.RoomFeeService;
 import com.example.rentalroom.room.RoomRepository;
 import com.example.rentalroom.room.RoomService;
+import com.example.rentalroom.room.dto.RoomFeesRequest;
 import com.example.rentalroom.room.dto.RoomRequest;
 import com.example.rentalroom.room.dto.RoomResponse;
 import com.example.rentalroom.settings.SettingsService;
@@ -70,6 +72,9 @@ class InvoiceServiceTest {
 
     @Autowired
     SettingsService settingsService;
+
+    @Autowired
+    RoomFeeService roomFeeService;
 
     @Autowired
     EntityManager entityManager;
@@ -131,6 +136,36 @@ class InvoiceServiceTest {
         assertThat(detail.waterNew()).isEqualTo(352);
         assertThat(detail.tenantName()).isEqualTo("NGUYỄN VĂN A");
         assertThat(detail.lines().stream().mapToLong(line -> line.amount()).sum()).isEqualTo(detail.total());
+    }
+
+    @Test
+    void roomFeesAreAddedAfterSharedFees() {
+        RoomResponse room = roomWithDecemberReading();
+        roomFeeService.replace(room.id(), new RoomFeesRequest(List.of(
+                new FixedFeeRequest("Máy lạnh", 200_000),
+                new FixedFeeRequest("Chỗ để xe", 100_000))));
+
+        InvoiceSummary summary = invoiceService.generate(DEC).created().get(0);
+        flushAndClear();
+
+        assertThat(summary.total()).isEqualTo(3_307_500 + 300_000);
+        InvoiceDetail detail = invoiceService.get(summary.id());
+        assertThat(detail.lines()).extracting(InvoiceLineResponse::description)
+                .containsExactly("Tiền phòng", "Điện", "Nước", "Internet", "Rác, vệ sinh", "Máy lạnh", "Chỗ để xe");
+        assertThat(detail.lines().subList(5, 7)).extracting(InvoiceLineResponse::type)
+                .containsOnly(LineType.FIXED_FEE);
+    }
+
+    @Test
+    void roomFeeChangeDoesNotAffectExistingInvoice() {
+        RoomResponse room = roomWithDecemberReading();
+        roomFeeService.replace(room.id(), new RoomFeesRequest(List.of(new FixedFeeRequest("Máy lạnh", 200_000))));
+        InvoiceSummary summary = invoiceService.generate(DEC).created().get(0);
+
+        roomFeeService.replace(room.id(), new RoomFeesRequest(List.of(new FixedFeeRequest("Máy lạnh", 500_000))));
+        flushAndClear();
+
+        assertThat(invoiceService.get(summary.id()).total()).isEqualTo(3_307_500 + 200_000);
     }
 
     @Test

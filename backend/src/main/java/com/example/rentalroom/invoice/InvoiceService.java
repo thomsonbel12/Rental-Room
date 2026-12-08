@@ -2,6 +2,7 @@ package com.example.rentalroom.invoice;
 
 import com.example.rentalroom.billing.BillingCalculator;
 import com.example.rentalroom.billing.BillingInput;
+import com.example.rentalroom.billing.FeeItem;
 import com.example.rentalroom.billing.BillingResult;
 import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.contract.Contract;
@@ -16,6 +17,7 @@ import com.example.rentalroom.reading.MeterReadingRepository;
 import com.example.rentalroom.reading.PreviousReading;
 import com.example.rentalroom.reading.ReadingService;
 import com.example.rentalroom.room.Room;
+import com.example.rentalroom.room.RoomFeeService;
 import com.example.rentalroom.room.RoomRepository;
 import com.example.rentalroom.settings.SettingsService;
 import com.example.rentalroom.settings.dto.BillingSettingsResponse;
@@ -39,11 +41,13 @@ public class InvoiceService {
     private final MeterReadingRepository meterReadingRepository;
     private final SettingsService settingsService;
     private final BillingCalculator billingCalculator;
+    private final RoomFeeService roomFeeService;
 
     public InvoiceService(InvoiceRepository invoiceRepository, RoomRepository roomRepository,
             ContractService contractService, ReadingService readingService,
             MeterReadingRepository meterReadingRepository, SettingsService settingsService,
-            BillingCalculator billingCalculator) {
+            BillingCalculator billingCalculator, RoomFeeService roomFeeService) {
+        this.roomFeeService = roomFeeService;
         this.invoiceRepository = invoiceRepository;
         this.roomRepository = roomRepository;
         this.contractService = contractService;
@@ -160,11 +164,14 @@ public class InvoiceService {
     private Invoice buildInvoice(Room room, Contract contract, YearMonth period, MeterReading reading,
             BillingSettingsResponse settings) {
         PreviousReading previous = readingService.findPrevious(contract, period);
+        // Shared fees first, then the fees of this room only (B4); feesOf never throws.
+        List<FeeItem> fees = new ArrayList<>(settings.fixedFees());
+        fees.addAll(roomFeeService.feesOf(room.getId()));
         BillingResult result = billingCalculator.calculate(new BillingInput(
                 contract.getMonthlyRent(),
                 previous.electricity(), reading.getElectricity(),
                 previous.water(), reading.getWater(),
-                settings.electricityPrice(), settings.waterPrice(), settings.fixedFees()));
+                settings.electricityPrice(), settings.waterPrice(), fees));
         return new Invoice(room, contract, period, contract.getTenant().getFullName(),
                 previous.electricity(), reading.getElectricity(), previous.water(), reading.getWater(),
                 result.lines(), result.total());

@@ -1,5 +1,7 @@
 package com.example.rentalroom.room;
 
+import com.example.rentalroom.billing.FeeItem;
+import com.example.rentalroom.room.dto.RoomFeesRequest;
 import com.example.rentalroom.room.dto.RoomRequest;
 import com.example.rentalroom.room.dto.RoomResponse;
 import jakarta.validation.Valid;
@@ -20,9 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class RoomController {
 
     private final RoomService roomService;
+    private final RoomFeeService roomFeeService;
 
-    public RoomController(RoomService roomService) {
+    public RoomController(RoomService roomService, RoomFeeService roomFeeService) {
         this.roomService = roomService;
+        this.roomFeeService = roomFeeService;
     }
 
     @GetMapping
@@ -45,5 +49,15 @@ public class RoomController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         roomService.delete(id);
+    }
+
+    @GetMapping("/{id}/fees")
+    public List<FeeItem> listFees(@PathVariable Long id) {
+        return roomFeeService.list(id);
+    }
+
+    @PutMapping("/{id}/fees")
+    public List<FeeItem> replaceFees(@PathVariable Long id, @Valid @RequestBody RoomFeesRequest request) {
+        return roomFeeService.replace(id, request);
     }
 }

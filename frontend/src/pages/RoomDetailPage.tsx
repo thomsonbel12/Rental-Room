@@ -2,16 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { listContracts } from '../api/contracts'
 import { generateInvoices, listRoomInvoices, payInvoice } from '../api/invoices'
 import { listReadings, saveReading } from '../api/readings'
-import { listRooms } from '../api/rooms'
+import { getRoomFees, listRooms } from '../api/rooms'
 import { getBillingSettings } from '../api/settings'
 import type {
   BillingSettingsResponse,
   ContractResponse,
+  FeeItem,
   InvoiceSummary,
   Period,
   ReadingRow,
   RoomResponse,
 } from '../api/types'
+import RoomFeesCard from '../components/RoomFeesCard'
 import { estimateBill } from '../lib/estimate'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
 import InvoiceDetail from './InvoiceDetail'
@@ -59,6 +61,7 @@ interface MonthStepsProps {
   row: ReadingRow
   rent: number
   settings: BillingSettingsResponse
+  roomFees: FeeItem[]
   invoice: InvoiceSummary | undefined
   onSaved: (row: ReadingRow, period: Period) => void
   onGenerated: () => void
@@ -69,7 +72,7 @@ interface MonthStepsProps {
 
 // Ba bước của một tháng. Được gắn key theo tháng nên đổi tháng là có ô nhập mới, trống.
 function MonthSteps(props: MonthStepsProps) {
-  const { roomId, roomCode, period, row, rent, settings, invoice } = props
+  const { roomId, roomCode, period, row, rent, settings, roomFees, invoice } = props
   const [electricity, setElectricity] = useState(row.electricity === null ? '' : String(row.electricity))
   const [water, setWater] = useState(row.water === null ? '' : String(row.water))
   const [saving, setSaving] = useState(false)
@@ -89,6 +92,7 @@ function MonthSteps(props: MonthStepsProps) {
           electricity: Number(electricity),
           water: Number(water),
           settings,
+          roomFees,
           rent,
         })
   const decreased = !incomplete && !invalidNumber && estimate === null
@@ -319,6 +323,7 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
   const [contracts, setContracts] = useState<ContractResponse[]>([])
   const [settings, setSettings] = useState<BillingSettingsResponse | null>(null)
   const [history, setHistory] = useState<InvoiceSummary[] | null>(null)
+  const [roomFees, setRoomFees] = useState<FeeItem[] | null>(null)
   // undefined: đang tải; null: phòng không có hợp đồng trong tháng (API không trả dòng nào)
   const [reading, setReading] = useState<ReadingRow | null | undefined>(undefined)
   const [error, setError] = useState('')
@@ -326,8 +331,8 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
 
   useEffect(() => {
     let ignore = false
-    Promise.all([listRooms(), listContracts(), getBillingSettings(), listRoomInvoices(roomId)])
-      .then(([rooms, allContracts, loadedSettings, invoices]) => {
+    Promise.all([listRooms(), listContracts(), getBillingSettings(), listRoomInvoices(roomId), getRoomFees(roomId)])
+      .then(([rooms, allContracts, loadedSettings, invoices, fees]) => {
         if (ignore) return
         const found = rooms.find((r) => r.id === roomId)
         if (!found) {
@@ -338,6 +343,7 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
         setContracts(allContracts.filter((c) => c.roomId === roomId))
         setSettings(loadedSettings)
         setHistory(invoices)
+        setRoomFees(fees)
       })
       .catch((e: Error) => {
         if (!ignore) setError(e.message)
@@ -448,6 +454,8 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
         </div>
       )}
 
+      {room && roomFees && <RoomFeesCard roomId={roomId} fees={roomFees} onSaved={setRoomFees} />}
+
       <div className="card">
         <div className="page-header">
           <h2 className="mb-0">Tháng {formatPeriod(period)}</h2>
@@ -456,7 +464,7 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
             <input type="month" value={period} onChange={(e) => handlePeriodChange(e.target.value)} />
           </label>
         </div>
-        {reading === undefined || !room || !settings ? (
+        {reading === undefined || !room || !settings || !roomFees ? (
           !error && <p>Đang tải...</p>
         ) : reading === null ? (
           <p className="mb-0 text-ink-muted">Tháng này phòng không có hợp đồng, không cần nhập chỉ số</p>
@@ -469,6 +477,7 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
             row={reading}
             rent={rent}
             settings={settings}
+            roomFees={roomFees}
             invoice={monthInvoice}
             onSaved={handleSaved}
             onGenerated={reloadHistory}

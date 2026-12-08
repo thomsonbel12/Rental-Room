@@ -2,7 +2,7 @@ import type { BillingSettingsResponse, FeeItem } from '../api/types'
 
 // Tạm tính hoá đơn tháng trên trang Chi tiết phòng, trước khi lập hoá đơn thật.
 // Cùng công thức với backend (BillingCalculator): tiền điện = (mới − cũ) × đơn giá, nước tương tự,
-// cộng tiền phòng theo hợp đồng và mọi phí chung. Số chính thức luôn là số trên hoá đơn.
+// cộng tiền phòng theo hợp đồng, mọi phí chung rồi tới phí riêng của phòng. Số chính thức luôn là số trên hoá đơn.
 
 export interface Estimate {
   electricity: number
@@ -18,6 +18,7 @@ export interface EstimateInput {
   electricity: number
   water: number
   settings: BillingSettingsResponse
+  roomFees: FeeItem[]
   rent: number
 }
 
@@ -29,7 +30,7 @@ export function estimateBill(input: EstimateInput): Estimate | null {
 
   const electricity = electricityUsed * input.settings.electricityPrice
   const water = waterUsed * input.settings.waterPrice
-  const fees = input.settings.fixedFees
+  const fees = [...input.settings.fixedFees, ...input.roomFees]
   const feeTotal = fees.reduce((sum, fee) => sum + fee.amount, 0)
 
   return {

@@ -54,6 +54,7 @@ function mockRoomApi(routes: Record<string, (url: string, init: RequestInit) => 
     [`GET /api/readings?period=${NOV}`]: () =>
       jsonResponse([readingRow(), readingRow({ roomId: 2, roomCode: 'P102', previousElectricity: 7 })]),
     'GET /api/invoices/room/1': () => jsonResponse([]),
+    'GET /api/rooms/1/fees': () => jsonResponse([]),
     ...routes,
   })
 }
@@ -157,6 +158,36 @@ describe('RoomDetailPage', () => {
     // tiền phòng lấy theo hợp đồng (2.500.000), không theo giá phòng (2.000.000)
     expect(within(estimate).getByText(formatVnd(2_500_000))).toBeInTheDocument()
     expect(within(estimate).getByText(formatVnd(2_770_000))).toBeInTheDocument()
+  })
+
+  it('adds the room fees to the estimate', async () => {
+    mockRoomApi({ 'GET /api/rooms/1/fees': () => jsonResponse([{ name: 'Máy lạnh', amount: 200_000 }]) })
+    renderPage()
+
+    await typeReadings('150', '15')
+
+    const estimate = screen.getByRole('table', { name: 'Tạm tính' })
+    expect(within(estimate).getByText('Máy lạnh')).toBeInTheDocument()
+    expect(within(estimate).getByText(formatVnd(2_970_000))).toBeInTheDocument()
+  })
+
+  it('saves the room fees', async () => {
+    const fetchMock = mockRoomApi({
+      'PUT /api/rooms/1/fees': () => jsonResponse([{ name: 'Máy lạnh', amount: 200_000 }]),
+    })
+    renderPage()
+
+    const card = await screen.findByRole('form', { name: 'Phí riêng của phòng' })
+    expect(within(card).getByText('Chưa có phí riêng. Phí riêng được cộng thêm vào phí chung ở Cài đặt.')).toBeInTheDocument()
+    await userEvent.click(within(card).getByRole('button', { name: 'Thêm phí' }))
+    await userEvent.type(within(card).getByLabelText('Tên phí'), 'Máy lạnh')
+    const amount = within(card).getByLabelText('Số tiền')
+    await userEvent.clear(amount)
+    await userEvent.type(amount, '200000')
+    await userEvent.click(within(card).getByRole('button', { name: 'Lưu phí riêng' }))
+
+    expect(await within(card).findByText('Đã lưu phí riêng')).toBeInTheDocument()
+    expect(sentBody(fetchMock, 'PUT', '/api/rooms/1/fees')).toEqual({ fees: [{ name: 'Máy lạnh', amount: 200_000 }] })
   })
 
   it('explains a reading lower than the previous one', async () => {
