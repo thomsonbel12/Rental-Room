@@ -11,9 +11,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 @Entity
 @Table(name = "contract")
@@ -60,6 +66,14 @@ public class Contract {
     @Column(name = "active_room_id", unique = true)
     private Long activeRoomId;
 
+    /** People living in the room besides the named tenant; chosen when the contract is created. */
+    @ManyToMany
+    @JoinTable(name = "contract_occupant",
+            joinColumns = @JoinColumn(name = "contract_id"),
+            inverseJoinColumns = @JoinColumn(name = "tenant_id"))
+    @OrderBy("fullName")
+    private List<Tenant> occupants = new ArrayList<>();
+
     protected Contract() {
         // required by JPA
     }
@@ -76,6 +90,11 @@ public class Contract {
         this.expectedEndDate = expectedEndDate;
         this.status = ContractStatus.ACTIVE;
         this.activeRoomId = room.getId();
+    }
+
+    public void addOccupants(List<Tenant> tenants) {
+        occupants.addAll(tenants);
+        occupants.sort(Comparator.comparing(Tenant::getFullName));
     }
 
     /** Ends the contract and frees the room for a new active contract. */
@@ -127,6 +146,10 @@ public class Contract {
 
     public ContractStatus getStatus() {
         return status;
+    }
+
+    public List<Tenant> getOccupants() {
+        return List.copyOf(occupants);
     }
 
     public Long getActiveRoomId() {

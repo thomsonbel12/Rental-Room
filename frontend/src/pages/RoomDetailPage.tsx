@@ -451,6 +451,12 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
               </dd>
               <dt className="text-ink-muted">Người thuê</dt>
               <dd>{activeContract.tenantName}</dd>
+              {activeContract.occupants.length > 0 && (
+                <>
+                  <dt className="text-ink-muted">Người ở cùng</dt>
+                  <dd>{activeContract.occupants.map((o) => o.fullName).join(', ')}</dd>
+                </>
+              )}
               <dt className="text-ink-muted">Bắt đầu</dt>
               <dd>{formatDate(activeContract.startDate)}</dd>
               <dt className="text-ink-muted">Giá phòng</dt>

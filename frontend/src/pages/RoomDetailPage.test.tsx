@@ -24,6 +24,8 @@ const activeContract = {
   startElectricity: 50,
   startWater: 5,
   status: 'ACTIVE',
+  expectedEndDate: null,
+  occupants: [],
 }
 const catalog = [
   { id: 1, name: 'Máy lạnh' },
@@ -89,6 +91,17 @@ describe('RoomDetailPage', () => {
     expect(screen.getByText('Đang thuê')).toBeInTheDocument()
     expect(screen.getAllByText('Nguyễn Văn A').length).toBeGreaterThan(0)
     expect(screen.getByText('01/10/2026')).toBeInTheDocument()
+  })
+
+  it('lists the co-occupants of the active contract', async () => {
+    mockRoomApi({
+      'GET /api/contracts': () =>
+        jsonResponse([{ ...activeContract, occupants: [{ id: 8, fullName: 'TRẦN THỊ B' }, { id: 9, fullName: 'LÊ VĂN C' }] }]),
+    })
+    renderPage()
+
+    expect(await screen.findByText('Người ở cùng')).toBeInTheDocument()
+    expect(screen.getByText('TRẦN THỊ B, LÊ VĂN C')).toBeInTheDocument()
   })
 
   it('shows a vacant room', async () => {

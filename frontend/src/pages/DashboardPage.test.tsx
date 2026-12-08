@@ -29,6 +29,7 @@ function contract(id: number, roomId: number, overrides: Partial<ContractRespons
     startWater: 0,
     status: 'ACTIVE',
     expectedEndDate: null,
+    occupants: [],
     ...overrides,
   }
 }

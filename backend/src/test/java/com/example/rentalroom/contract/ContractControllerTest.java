@@ -13,6 +13,7 @@ import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.common.GlobalExceptionHandler;
 import com.example.rentalroom.contract.dto.ContractResponse;
 import com.example.rentalroom.contract.dto.CreateContractRequest;
+import com.example.rentalroom.contract.dto.OccupantResponse;
 import com.example.rentalroom.contract.dto.EndContractRequest;
 import java.time.LocalDate;
 import java.util.List;
@@ -36,7 +37,7 @@ class ContractControllerTest {
 
     private ContractResponse sampleResponse(ContractStatus status) {
         return new ContractResponse(10L, 1L, "P101", 2L, "Nguyễn Văn A", LocalDate.of(2026, 12, 1), null,
-                2_500_000, 1_000_000, 120, 45, status, null);
+                2_500_000, 1_000_000, 120, 45, status, null, List.of(new OccupantResponse(3L, "TRẦN THỊ B")));
     }
 
     @Test
@@ -49,7 +50,8 @@ class ContractControllerTest {
                                 + "\"deposit\":1000000,\"startElectricity\":120,\"startWater\":45}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.roomCode").value("P101"))
-                .andExpect(jsonPath("$.status").value("ACTIVE"));
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.occupants[0].fullName").value("TRẦN THỊ B"));
     }
 
     @Test
@@ -120,5 +122,16 @@ class ContractControllerTest {
         mockMvc.perform(get("/api/contracts"))
                 .andExpect(status().isOk());
         verify(contractService).findAll(null);
+    }
+
+    @Test
+    void rejectsTooManyOccupants() throws Exception {
+        mockMvc.perform(post("/api/contracts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"roomId\":1,\"tenantId\":2,\"startDate\":\"2026-12-01\","
+                                + "\"deposit\":0,\"startElectricity\":0,\"startWater\":0,"
+                                + "\"occupantIds\":[3,4,5,6,7,8,9,10,11,12,13]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Tối đa 10 người ở cùng"));
     }
 }

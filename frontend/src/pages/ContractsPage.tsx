@@ -43,6 +43,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [deposit, setDeposit] = useState('')
   const [startElectricity, setStartElectricity] = useState('')
   const [startWater, setStartWater] = useState('')
+  const [occupantIds, setOccupantIds] = useState<number[]>([])
 
   async function reload() {
     setContracts(await listContracts(statusFilter || undefined))
@@ -63,6 +64,25 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
       .catch((e: Error) => setError(e.message))
   }, [])
 
+  // Người đang ở theo một hợp đồng còn hiệu lực (đứng tên hoặc ở cùng) không được chọn làm người ở cùng nữa.
+  // Khi lọc "Đã kết thúc" thì danh sách không có hợp đồng hiệu lực — backend vẫn chặn (409) nên chỉ là gợi ý.
+  const livingIds = new Set(
+    (contracts ?? [])
+      .filter((c) => c.status === 'ACTIVE')
+      .flatMap((c) => [c.tenantId, ...c.occupants.map((o) => o.id)]),
+  )
+  const occupantCandidates = tenants.filter((t) => String(t.id) !== tenantId && !livingIds.has(t.id))
+
+  function handleTenantChange(value: string) {
+    setTenantId(value)
+    // người đứng tên không đồng thời là người ở cùng
+    setOccupantIds((current) => current.filter((id) => String(id) !== value))
+  }
+
+  function toggleOccupant(id: number, checked: boolean) {
+    setOccupantIds((current) => (checked ? [...current, id] : current.filter((x) => x !== id)))
+  }
+
   function handleRoomChange(value: string) {
     setRoomId(value)
     const room = rooms.find((r) => r.id === Number(value))
@@ -81,6 +101,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         startElectricity: Number(startElectricity),
         startWater: Number(startWater),
         expectedEndDate: expectedEndDate || null,
+        occupantIds,
       })
       await reload()
       setRoomId('')
@@ -90,6 +111,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
       setStartElectricity('')
       setStartWater('')
       setExpectedEndDate('')
+      setOccupantIds([])
       setError('')
     } catch (e) {
       setError((e as Error).message)
@@ -133,7 +155,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         </label>
         <label className="field">
           Người thuê
-          <select value={tenantId} onChange={(e) => setTenantId(e.target.value)} required>
+          <select value={tenantId} onChange={(e) => handleTenantChange(e.target.value)} required>
             <option value="">-- Chọn người thuê --</option>
             {tenants.map((tenant) => (
               <option key={tenant.id} value={tenant.id}>
@@ -190,6 +212,23 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
             required
           />
         </label>
+        <fieldset className="occupant-picker">
+          <legend>Người ở cùng</legend>
+          {occupantCandidates.length === 0 ? (
+            <p className="mb-0 text-ink-muted">Không còn người thuê nào khác để chọn (thêm ở trang Người thuê).</p>
+          ) : (
+            occupantCandidates.map((t) => (
+              <label key={t.id} className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={occupantIds.includes(t.id)}
+                  onChange={(e) => toggleOccupant(t.id, e.target.checked)}
+                />
+                {t.fullName}
+              </label>
+            ))
+          )}
+        </fieldset>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary">
             Tạo hợp đồng
@@ -220,6 +259,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
               <tr>
                 <th>Phòng</th>
                 <th>Người thuê</th>
+                <th>Người ở cùng</th>
                 <th>Ngày bắt đầu</th>
                 <th>Hết hạn dự kiến</th>
                 <th>Ngày kết thúc</th>
@@ -238,6 +278,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                     <RoomLink code={contract.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(contract.roomId))} />
                   </td>
                   <td data-label="Người thuê">{contract.tenantName}</td>
+                  <td data-label="Người ở cùng">{contract.occupants.map((o) => o.fullName).join(', ')}</td>
                   <td data-label="Ngày bắt đầu">{formatDate(contract.startDate)}</td>
                   <td data-label="Hết hạn dự kiến">
                     {contract.expectedEndDate ? formatDate(contract.expectedEndDate) : ''}

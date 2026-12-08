@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ContractsPage from './ContractsPage'
@@ -19,6 +19,8 @@ const activeContract = {
   startElectricity: 100,
   startWater: 20,
   status: 'ACTIVE',
+  expectedEndDate: null,
+  occupants: [],
 }
 
 // Các ô số bắt buộc của form tạo hợp đồng (tiền phòng tự điền khi chọn phòng)
@@ -32,6 +34,69 @@ describe('ContractsPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it('sends the chosen co-occupants, offering only people not living elsewhere', async () => {
+    const people = [
+      ...tenants,
+      { id: 8, fullName: 'Bình', phone: '0900000001', idNumber: null },
+      { id: 9, fullName: 'Chi', phone: '0900000002', idNumber: null },
+    ]
+    const fetchMock = mockApi({
+      // An đang đứng tên hợp đồng P101 còn hiệu lực
+      'GET /api/contracts': () => jsonResponse([activeContract]),
+      'GET /api/rooms': () => jsonResponse([...rooms, { id: 2, code: 'P102', monthlyRent: 2000000, note: null }]),
+      'GET /api/tenants': () => jsonResponse(people),
+      'POST /api/contracts': () => jsonResponse(activeContract, 201),
+    })
+    render(<ContractsPage />)
+    await screen.findByRole('option', { name: 'P102' })
+    await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P102')
+    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'Bình')
+    await fillRequiredNumbers()
+
+    const group = screen.getByRole('group', { name: 'Người ở cùng' })
+    expect(within(group).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual(['Chi'])
+    await userEvent.click(within(group).getByRole('checkbox', { name: 'Chi' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
+
+    await waitFor(() => expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ tenantId: 8, occupantIds: [9] }))
+    expect(within(group).getByRole('checkbox', { name: 'Chi' })).not.toBeChecked()
+  })
+
+  it('drops a co-occupant who becomes the named tenant', async () => {
+    const people = [
+      { id: 8, fullName: 'Bình', phone: '0900000001', idNumber: null },
+      { id: 9, fullName: 'Chi', phone: '0900000002', idNumber: null },
+    ]
+    const fetchMock = mockApi({
+      'GET /api/contracts': () => jsonResponse([]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(people),
+      'POST /api/contracts': () => jsonResponse(activeContract, 201),
+    })
+    render(<ContractsPage />)
+    await screen.findByRole('option', { name: 'P101' })
+    await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Chi' }))
+    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'Chi')
+    await fillRequiredNumbers()
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
+
+    await waitFor(() => expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ tenantId: 9, occupantIds: [] }))
+  })
+
+  it('shows co-occupants in the table', async () => {
+    mockApi({
+      'GET /api/contracts': () =>
+        jsonResponse([{ ...activeContract, occupants: [{ id: 8, fullName: 'Bình' }, { id: 9, fullName: 'Chi' }] }]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+    })
+    render(<ContractsPage />)
+
+    expect(await screen.findByRole('columnheader', { name: 'Người ở cùng' })).toBeInTheDocument()
+    expect(screen.getByText('Bình, Chi')).toBeInTheDocument()
   })
 
   it('shows an empty state when there are no contracts', async () => {

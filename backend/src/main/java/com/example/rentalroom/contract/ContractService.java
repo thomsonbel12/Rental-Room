@@ -4,6 +4,7 @@ import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.contract.dto.ContractResponse;
 import com.example.rentalroom.contract.dto.CreateContractRequest;
 import com.example.rentalroom.contract.dto.EndContractRequest;
+import com.example.rentalroom.contract.dto.OccupantResponse;
 import com.example.rentalroom.room.Room;
 import com.example.rentalroom.room.RoomService;
 import com.example.rentalroom.tenant.Tenant;
@@ -12,7 +13,10 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,10 +63,12 @@ public class ContractService {
         if (request.expectedEndDate() != null && !request.expectedEndDate().isAfter(request.startDate())) {
             throw BusinessException.badRequest("Ngày hết hạn dự kiến phải sau ngày bắt đầu");
         }
+        List<Tenant> occupants = loadOccupants(tenant, request.occupantIds());
         long monthlyRent = request.monthlyRent() != null ? request.monthlyRent() : room.getMonthlyRent();
-        Contract contract = contractRepository.save(new Contract(room, tenant, request.startDate(), monthlyRent,
-                request.deposit(), request.startElectricity(), request.startWater(), request.expectedEndDate()));
-        return toResponse(contract);
+        Contract contract = new Contract(room, tenant, request.startDate(), monthlyRent,
+                request.deposit(), request.startElectricity(), request.startWater(), request.expectedEndDate());
+        contract.addOccupants(occupants);
+        return toResponse(contractRepository.save(contract));
     }
 
     @Transactional
@@ -88,12 +94,43 @@ public class ContractService {
         return contractRepository.findOverlapping(roomId, period.atEndOfMonth(), period.atDay(1));
     }
 
+    /**
+     * Co-occupants: not the named tenant, each once, and not living under another ACTIVE contract
+     * (as tenant or occupant). The named tenant may still rent several rooms, as before.
+     */
+    private List<Tenant> loadOccupants(Tenant tenant, List<Long> occupantIds) {
+        if (occupantIds == null || occupantIds.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> seen = new HashSet<>();
+        List<Tenant> occupants = new ArrayList<>();
+        for (Long id : occupantIds) {
+            if (id.equals(tenant.getId())) {
+                throw BusinessException.badRequest("Người đứng tên hợp đồng không cần chọn lại ở mục người ở cùng");
+            }
+            if (!seen.add(id)) {
+                throw BusinessException.badRequest("Mỗi người ở cùng chỉ chọn một lần");
+            }
+            Tenant occupant = tenantService.getEntity(id);
+            List<Contract> living = contractRepository.findActiveLivingIn(id);
+            if (!living.isEmpty()) {
+                throw BusinessException.conflict(occupant.getFullName() + " đang ở phòng "
+                        + living.get(0).getRoom().getCode() + " (hợp đồng còn hiệu lực)");
+            }
+            occupants.add(occupant);
+        }
+        return occupants;
+    }
+
     private ContractResponse toResponse(Contract contract) {
         Room room = contract.getRoom();
         Tenant tenant = contract.getTenant();
         return new ContractResponse(contract.getId(), room.getId(), room.getCode(), tenant.getId(),
                 tenant.getFullName(), contract.getStartDate(), contract.getEndDate(), contract.getMonthlyRent(),
                 contract.getDeposit(), contract.getStartElectricity(), contract.getStartWater(),
-                contract.getStatus(), contract.getExpectedEndDate());
+                contract.getStatus(), contract.getExpectedEndDate(),
+                contract.getOccupants().stream()
+                        .map(o -> new OccupantResponse(o.getId(), o.getFullName()))
+                        .toList());
     }
 }

@@ -214,6 +214,23 @@
     @apply min-w-[10rem] flex-1 self-center;
   }
 
+  /* Chọn nhiều người (người ở cùng): cả hàng của form, các ô đánh dấu xếp ngang, tự xuống dòng */
+  .occupant-picker {
+    @apply col-span-full m-0 flex flex-wrap gap-x-5 gap-y-2 border-0 p-0;
+  }
+
+  .occupant-picker > legend {
+    @apply mb-1 w-full p-0 text-sm font-semibold;
+  }
+
+  .checkbox {
+    @apply inline-flex min-h-11 cursor-pointer items-center gap-2;
+  }
+
+  .checkbox > input {
+    @apply size-5 accent-primary;
+  }
+
   /* Trang chưa có dữ liệu: một câu hướng dẫn thay cho bảng trống */
   .empty-state {
     @apply mb-4 rounded-2xl border border-dashed border-line px-4 py-10 text-center text-ink-muted;

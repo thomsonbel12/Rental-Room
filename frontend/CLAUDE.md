@@ -69,6 +69,8 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Nội thất: danh mục chung ở Cài đặt (`AmenityCatalogCard`, `/api/amenities`), mỗi phòng chọn từ danh mục
   (`RoomAmenitiesCard`, `GET|PUT /api/rooms/{id}/amenities`, thay cả danh sách). Nội thất **không** kèm tiền — thu thêm thì dùng phí riêng.
   Nhãn tình trạng trong `src/lib/amenities.ts`.
+- Người ở cùng (`ContractResponse.occupants`, gửi `occupantIds` khi tạo hợp đồng): chỉ chọn lúc tạo. Form chỉ gợi ý người
+  chưa ở theo hợp đồng còn hiệu lực nào; backend là chốt chặn thật (409 nếu người đó đang ở phòng khác).
 
 ## Trang Tổng quan
 

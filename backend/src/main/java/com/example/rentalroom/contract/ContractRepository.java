@@ -29,4 +29,12 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
     List<Contract> findOverlapping(@Param("roomId") Long roomId,
             @Param("periodEnd") LocalDate periodEnd,
             @Param("periodStart") LocalDate periodStart);
+
+    /** Active contracts where the person is the named tenant or a co-occupant. */
+    @Query("""
+            select distinct c from Contract c left join c.occupants o
+            where c.status = com.example.rentalroom.contract.ContractStatus.ACTIVE
+              and (c.tenant.id = :tenantId or o.id = :tenantId)
+            """)
+    List<Contract> findActiveLivingIn(@Param("tenantId") Long tenantId);
 }

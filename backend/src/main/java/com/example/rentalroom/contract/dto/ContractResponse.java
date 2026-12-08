@@ -2,6 +2,7 @@ package com.example.rentalroom.contract.dto;
 
 import com.example.rentalroom.contract.ContractStatus;
 import java.time.LocalDate;
+import java.util.List;
 
 public record ContractResponse(
         Long id,
@@ -16,5 +17,6 @@ public record ContractResponse(
         long startElectricity,
         long startWater,
         ContractStatus status,
-        LocalDate expectedEndDate) {
+        LocalDate expectedEndDate,
+        List<OccupantResponse> occupants) {
 }

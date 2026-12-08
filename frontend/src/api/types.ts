@@ -37,6 +37,12 @@ export interface TenantRequest {
 }
 
 // Contract
+// A person living in the room besides the tenant named on the contract
+export interface OccupantResponse {
+  id: number
+  fullName: string
+}
+
 export interface ContractResponse {
   id: number
   roomId: number
@@ -51,6 +57,7 @@ export interface ContractResponse {
   startWater: number
   status: ContractStatus
   expectedEndDate: string | null // ngày hết hạn dự kiến, tuỳ chọn
+  occupants: OccupantResponse[] // người ở cùng, sắp theo tên
 }
 
 export interface CreateContractRequest {
@@ -62,6 +69,7 @@ export interface CreateContractRequest {
   startElectricity: number
   startWater: number
   expectedEndDate: string | null
+  occupantIds: number[] // người ở cùng (không gồm người đứng tên)
 }
 
 export interface EndContractRequest {

@@ -31,6 +31,7 @@ function contract(overrides: Partial<ContractResponse>): ContractResponse {
     startWater: 0,
     status: 'ACTIVE',
     expectedEndDate: null,
+    occupants: [],
     ...overrides,
   }
 }
