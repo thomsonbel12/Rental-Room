@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
-const navLabels = ['Phòng', 'Người thuê', 'Hợp đồng', 'Chỉ số điện nước', 'Hoá đơn', 'Cài đặt']
-// Trang Phòng khi API trả danh sách rỗng (dấu hiệu trang đã tải xong)
-const EMPTY_ROOMS = 'Chưa có phòng nào. Thêm phòng đầu tiên ở khung phía trên.'
+const navLabels = ['Tổng quan', 'Phòng', 'Người thuê', 'Hợp đồng', 'Chỉ số điện nước', 'Hoá đơn', 'Cài đặt']
+// Trang Tổng quan (mặc định) khi API trả danh sách rỗng — dấu hiệu trang đã tải xong
+const DASHBOARD_LOADED = 'Không còn hoá đơn nào chưa thu từ các tháng trước.'
 
 // API giả có một phòng P101 (các danh sách khác rỗng) để mở được trang Chi tiết phòng
 function stubFetchWithOneRoom() {
@@ -38,6 +38,7 @@ describe('App room detail', () => {
 
   it('opens the room detail from the rooms list and goes back', async () => {
     render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Phòng' }))
 
     await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
 
@@ -67,6 +68,18 @@ describe('App room detail', () => {
     // vẫn tháng 10 như lúc rời đi, và tải lại để thấy chỉ số / hoá đơn vừa làm ở trang phòng
     expect(await screen.findByLabelText('Tháng')).toHaveValue('2026-10')
     await waitFor(() => expect(loadsOfOctober()).toBe(before + 1))
+  })
+
+  it('goes back to the dashboard with the same month after opening a room', async () => {
+    render(<App />)
+    fireEvent.change(await screen.findByLabelText('Tháng'), { target: { value: '2026-10' } })
+    await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
+    await screen.findByRole('heading', { name: 'Phòng P101' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tổng quan' })).toBeInTheDocument()
+    expect(await screen.findByLabelText('Tháng')).toHaveValue('2026-10')
   })
 
   it('leaves the room detail when choosing another page in the sidebar', async () => {
@@ -118,29 +131,37 @@ describe('App', () => {
     expect(localStorage.getItem('rental-room-theme')).toBe('dark')
     await userEvent.click(toggle)
     expect(document.documentElement.dataset.theme).toBe('light')
-    await screen.findByText(EMPTY_ROOMS)
+    await screen.findByText(DASHBOARD_LOADED)
   })
 
-  it('renders all six navigation buttons', async () => {
+  it('opens on the dashboard', async () => {
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tổng quan' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tổng quan' })).toHaveAttribute('aria-current', 'page')
+    await screen.findByText(DASHBOARD_LOADED)
+  })
+
+  it('renders all seven navigation buttons', async () => {
     render(<App />)
 
     for (const label of navLabels) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
     }
-    // chờ trang Phòng tải xong để không còn cập nhật state sau khi test kết thúc
-    expect(await screen.findByText(EMPTY_ROOMS)).toBeInTheDocument()
+    // chờ trang Tổng quan tải xong để không còn cập nhật state sau khi test kết thúc
+    expect(await screen.findByText(DASHBOARD_LOADED)).toBeInTheDocument()
   })
 
   it('marks only the open page button with aria-current="page"', async () => {
     render(<App />)
-    expect(screen.getByRole('button', { name: 'Phòng' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Tổng quan' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('button', { name: 'Hợp đồng' })).not.toHaveAttribute('aria-current')
-    await screen.findByText(EMPTY_ROOMS)
+    await screen.findByText(DASHBOARD_LOADED)
 
     await userEvent.click(screen.getByRole('button', { name: 'Hoá đơn' }))
 
     expect(screen.getByRole('button', { name: 'Hoá đơn' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('button', { name: 'Phòng' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('button', { name: 'Tổng quan' })).not.toHaveAttribute('aria-current')
     await screen.findByText('Chưa có hoá đơn tháng này')
   })
 
@@ -175,7 +196,7 @@ describe('App', () => {
     await userEvent.keyboard('{Escape}')
     expect(menu).toHaveAttribute('aria-expanded', 'false')
     expect(menu).toHaveFocus()
-    await screen.findByText(EMPTY_ROOMS)
+    await screen.findByText(DASHBOARD_LOADED)
   })
 
   it('groups navigation under "Quản lý" and "Hằng tháng"', async () => {
@@ -183,6 +204,6 @@ describe('App', () => {
     const nav = screen.getByRole('navigation', { name: 'Điều hướng chính' })
     expect(within(nav).getByText('Quản lý')).toBeInTheDocument()
     expect(within(nav).getByText('Hằng tháng')).toBeInTheDocument()
-    await screen.findByText(EMPTY_ROOMS)
+    await screen.findByText(DASHBOARD_LOADED)
   })
 })

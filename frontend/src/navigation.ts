@@ -1,7 +1,7 @@
-import { DoorOpen, FileText, Gauge, ReceiptText, Settings, Users, type LucideIcon } from 'lucide-react'
+import { DoorOpen, FileText, Gauge, LayoutDashboard, ReceiptText, Settings, Users, type LucideIcon } from 'lucide-react'
 import type { Period } from './api/types'
 
-export type PageKey = 'rooms' | 'tenants' | 'contracts' | 'readings' | 'invoices' | 'settings'
+export type PageKey = 'dashboard' | 'rooms' | 'tenants' | 'contracts' | 'readings' | 'invoices' | 'settings'
 
 export interface NavItem {
   key: PageKey
@@ -9,8 +9,10 @@ export interface NavItem {
   icon: LucideIcon
 }
 
-// Nhóm theo cách chủ trọ làm việc: quản lý lâu dài, rồi việc lặp lại mỗi tháng
+// Nhóm theo cách chủ trọ làm việc: tổng quan trước, quản lý lâu dài, rồi việc lặp lại mỗi tháng.
+// Nhóm không có label (Tổng quan) thì không hiện tiêu đề nhóm.
 export const navGroups: { label: string; items: NavItem[] }[] = [
+  { label: '', items: [{ key: 'dashboard', label: 'Tổng quan', icon: LayoutDashboard }] },
   {
     label: 'Quản lý',
     items: [

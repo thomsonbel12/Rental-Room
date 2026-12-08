@@ -60,3 +60,15 @@ Trang mới phải dùng lại các class của design system, không tự viế
   trang gọi để tải dữ liệu mới, với đúng tháng đang xem (`initialPeriod` của trang Chỉ số / Hoá đơn).
 - "Lập hoá đơn" chỉ bật khi số trong ô khớp số đã lưu — hoá đơn luôn lập theo chỉ số đã lưu.
 - Tạm tính (`src/lib/estimate.ts`) chỉ để xem trước, phải cùng công thức với `BillingCalculator` ở backend.
+
+## Trang Tổng quan
+
+- `src/pages/DashboardPage.tsx` là trang mặc định (mục đầu menu). Mọi con số tính ở frontend bằng hàm thuần trong
+  `src/lib/dashboard.ts` (có test riêng) từ API sẵn có: phòng, hợp đồng, chỉ số của tháng và hoá đơn **6 tháng**
+  (`recentPeriods`). Đổi tháng nhanh thì kết quả cũ bị bỏ qua (cờ `cancelled` trong `useEffect`).
+- Trạng thái ở Sơ đồ phòng dựa vào **dòng chỉ số của tháng** (có dòng = có người thuê trong tháng), không dựa vào hợp đồng hiện tại.
+- Biểu đồ `src/components/RevenueChart.tsx` vẽ bằng HTML/CSS, màu `--chart-paid` / `--chart-outstanding`
+  (đã kiểm bằng validator của skill dataviz cho cả sáng và tối); luôn kèm chú giải và bảng số liệu ("Xem bảng số liệu").
+- Class riêng: `.stat-grid` + `.stat` (`.stat-label`, `.stat-value`, `.stat-note`), `.meter`, `.dashboard-grid`,
+  `.todo-group`, `.room-board` + `.room-tile-<trạng thái>`, `.chart-*`, `.badge-warning`.
+- Test: số tiền định dạng có NBSP trước ₫ — `getByText(formatVnd(...))` không khớp, hãy so `textContent`.

@@ -5,6 +5,7 @@ import { applyTheme, getInitialTheme, type Theme } from './lib/theme'
 import type { Period } from './api/types'
 import { pageLabel, type PageKey } from './navigation'
 import ContractsPage from './pages/ContractsPage'
+import DashboardPage from './pages/DashboardPage'
 import InvoicesPage from './pages/InvoicesPage'
 import ReadingsPage from './pages/ReadingsPage'
 import RoomDetailPage from './pages/RoomDetailPage'
@@ -13,7 +14,7 @@ import SettingsPage from './pages/SettingsPage'
 import TenantsPage from './pages/TenantsPage'
 
 function App() {
-  const [page, setPage] = useState<PageKey>('rooms')
+  const [page, setPage] = useState<PageKey>('dashboard')
   // Trang Chi tiết phòng thay chỗ trang hiện tại; "Quay lại" về đúng trang đó (page không đổi).
   // Trang gọi được dựng lại khi quay về để tải dữ liệu mới (vừa thu tiền, lưu chỉ số… ở trang phòng);
   // callerPeriod giữ tháng nó đang xem để dựng lại đúng tháng đó.
@@ -130,6 +131,7 @@ function App() {
             />
           ) : (
             <>
+              {page === 'dashboard' && <DashboardPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
               {page === 'rooms' && <RoomsPage onOpenRoom={openRoom} />}
               {page === 'tenants' && <TenantsPage />}
               {page === 'contracts' && <ContractsPage onOpenRoom={openRoom} />}

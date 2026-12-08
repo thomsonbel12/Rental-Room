@@ -15,7 +15,8 @@
 - **Task 2: xong** (FE 92/92, BE 130/130). Ruling: `CreateContractRequest` có thêm constructor 7 tham số (expectedEndDate = null) vì field là tuỳ chọn; còn constructor entity `Contract` thì sửa các chỗ gọi trong test (thêm `null`).
 - **Task 3: xong** (`src/lib/dashboard.ts`, 11 test).
 - **Task 4: xong** (trang Tổng quan + `RevenueChart`, 7 test; FE 110/110). Màu biểu đồ qua validator dataviz: sáng `#0f8a62`/`#e8a33d` (CVD ΔE 15.7, tương phản cam 2.03 → có chú giải + bảng số liệu), tối `#1f9068`/`#c98a2a` (ALL PASS). Ruling: test số tiền so `textContent` vì `getByText` không khớp NBSP của `formatVnd` (giống test trang Phòng).
-- Task 5 chưa làm; Phần B đã có quyết định (cuối file). Người dùng đã duyệt, cách chạy: Native. (Câu hỏi cũ:
+- **Task 5: xong** (Tổng quan là trang mặc định; FE 112/112). Tiếp theo: review toàn nhánh (subagent), rồi Phần B.
+- Phần B đã có quyết định (cuối file). Người dùng đã duyệt, cách chạy: Native. (Câu hỏi cũ:
   (1) plan đã đúng ý chưa, thêm/bớt khối nào ở Tổng quan, (2) cách chạy — đề xuất **Native**
   (superpowers:executing-plans, tự làm từng task + 1 subagent review cuối, model mạnh nhất).)
 - Ledger khi chạy: `.superpowers/sdd/2026-12-08-layout-dashboard/progress.md`.

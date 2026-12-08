@@ -47,7 +47,7 @@ function Sidebar({ current, onNavigate, onClose, closeButtonRef, footer }: Sideb
       <nav aria-label="Điều hướng chính" className="flex flex-1 flex-col gap-4 overflow-y-auto">
         {navGroups.map((group) => (
           <div key={group.label} className="flex flex-col gap-1">
-            <p className="mb-1 px-3 text-sm text-ink-muted">{group.label}</p>
+            {group.label && <p className="mb-1 px-3 text-sm text-ink-muted">{group.label}</p>}
             {group.items.map((item) => (
               <NavButton key={item.key} item={item} current={current} onNavigate={onNavigate} />
             ))}
