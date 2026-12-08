@@ -61,6 +61,11 @@ describe('maintenance helpers', () => {
     expect(summarizeMaintenance([])).toEqual({ total: 0, unfinished: 0, cost: 0 })
   })
 
+  it('counts only costs still recorded as an expense (expense deleted by hand is not spent twice)', () => {
+    const orphan = { ...aircon, id: 4, cost: 99_000, expenseId: null }
+    expect(summarizeMaintenance([...all, orphan]).cost).toBe(300_000)
+  })
+
   it('suggests today as resolved date, but never before the reported date', () => {
     expect(defaultResolvedDate('2026-12-01', '2026-12-09')).toBe('2026-12-09')
     expect(defaultResolvedDate('2026-12-10', '2026-12-09')).toBe('2026-12-10')

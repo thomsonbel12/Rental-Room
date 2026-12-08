@@ -13,11 +13,15 @@ export default function CompleteMaintenanceDialog({
   item,
   onClose,
   onCompleted,
+  onFailed,
 }: {
   item: MaintenanceResponse
   onClose: () => void
   onCompleted: () => Promise<void> | void
+  // Hoàn thành lỗi (vd 409: phiếu đã được hoàn thành ở tab khác): trang tải lại danh sách, hộp vẫn mở để thấy lỗi
+  onFailed?: () => void
 }) {
+  const today = todayIso()
   const [resolvedDate, setResolvedDate] = useState(() => defaultResolvedDate(item.reportedDate, todayIso()))
   const [cost, setCost] = useState('')
   const [error, setError] = useState('')
@@ -33,6 +37,7 @@ export default function CompleteMaintenanceDialog({
       await onCompleted()
     } catch (e) {
       setError((e as Error).message)
+      onFailed?.()
     } finally {
       setBusy(false)
     }
@@ -51,7 +56,7 @@ export default function CompleteMaintenanceDialog({
         </p>
         <label className="field">
           Ngày sửa xong
-          <DateInput value={resolvedDate} onChange={setResolvedDate} min={item.reportedDate} required />
+          <DateInput value={resolvedDate} onChange={setResolvedDate} min={item.reportedDate} max={today} required />
         </label>
         <label className="field">
           Chi phí (không bắt buộc)

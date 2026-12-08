@@ -248,7 +248,7 @@ describe('RoomsPage', () => {
     expect(button).toHaveAttribute('title', 'Xoá phòng P101')
     await userEvent.click(button)
 
-    expect(confirm).toHaveBeenCalledWith('Xoá phòng P101?')
+    expect(confirm).toHaveBeenCalledWith('Xoá phòng P101? Các phiếu sửa chữa của phòng cũng bị xoá.')
     await screen.findByText('Chưa có phòng nào. Thêm phòng đầu tiên ở khung phía trên.')
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true)
   })

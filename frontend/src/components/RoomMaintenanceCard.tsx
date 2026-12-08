@@ -99,6 +99,7 @@ export default function RoomMaintenanceCard({
         <MaintenanceDrawer
           rooms={[{ id: roomId, code: roomCode }]}
           defaultRoomId={roomId}
+          roomFixed
           onClose={() => setReporting(false)}
           onSaved={reloadAfterSave}
         />

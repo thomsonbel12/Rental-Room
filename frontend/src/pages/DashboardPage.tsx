@@ -530,18 +530,17 @@ function NoBreakParts({ parts }: { parts: string[] }) {
   ))
 }
 
-// Nhóm "Sửa chữa chưa xong": vài việc đầu (bấm mở trang Sửa chữa); đang tải / lỗi chỉ hiện trong nhóm này
+// Nhóm "Sửa chữa chưa xong": vài việc đầu (chữ thường) + một nút mở trang Sửa chữa.
+// Đang tải / lỗi giống ô Người đang ở: số thành "–", ghi chú (lỗi màu --danger) chỉ trong nhóm này.
 function MaintenanceTodo({ maintenance, onOpen }: { maintenance: MaintenanceData; onOpen?: () => void }) {
   const title = 'Sửa chữa chưa xong'
   if (maintenance.state !== 'ready') {
     return (
       <div className="todo-group">
-        <h3>{title}</h3>
-        {maintenance.state === 'error' ? (
-          <p className="mb-0 text-danger">{maintenance.message}</p>
-        ) : (
-          <p className="mb-0 text-ink-muted">Đang tải...</p>
-        )}
+        <h3>{title} (–)</h3>
+        <p className={`mb-0 ${maintenance.state === 'error' ? 'text-danger' : 'text-ink-muted'}`}>
+          {maintenance.state === 'error' ? maintenance.message : 'Đang tải...'}
+        </p>
       </div>
     )
   }
@@ -549,21 +548,19 @@ function MaintenanceTodo({ maintenance, onOpen }: { maintenance: MaintenanceData
   const more = unfinished.length - MAINTENANCE_SHOWN
   return (
     <TodoGroup title={title} count={unfinished.length}>
-      {unfinished.slice(0, MAINTENANCE_SHOWN).map((m) => {
-        const text = `${placeLabel(m)}: ${m.title}`
-        return (
-          <li key={m.id}>
-            {onOpen ? (
-              <button type="button" className="link-button" onClick={onOpen}>
-                {text}
-              </button>
-            ) : (
-              text
-            )}
-          </li>
-        )
-      })}
+      {unfinished.slice(0, MAINTENANCE_SHOWN).map((m) => (
+        <li key={m.id}>
+          {placeLabel(m)}: {m.title}
+        </li>
+      ))}
       {more > 0 && <li className="text-ink-muted">và {more} việc khác</li>}
+      {onOpen && (
+        <li className="basis-full">
+          <button type="button" className="link-button" onClick={onOpen}>
+            Xem tất cả sửa chữa
+          </button>
+        </li>
+      )}
     </TodoGroup>
   )
 }

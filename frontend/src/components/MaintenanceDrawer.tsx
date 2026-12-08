@@ -13,6 +13,7 @@ export default function MaintenanceDrawer({
   rooms,
   editing,
   defaultRoomId = null,
+  roomFixed = false,
   onClose,
   onSaved,
 }: {
@@ -20,6 +21,8 @@ export default function MaintenanceDrawer({
   editing?: MaintenanceResponse
   // Báo hỏng từ trang phòng: điền sẵn phòng đó
   defaultRoomId?: number | null
+  // Mở từ trang phòng: không đổi được phòng (không có "Khu chung")
+  roomFixed?: boolean
   onClose: () => void
   onSaved: () => Promise<void> | void
 }) {
@@ -33,6 +36,14 @@ export default function MaintenanceDrawer({
   const [reportedDate, setReportedDate] = useState(editing?.reportedDate ?? todayIso())
   const [status, setStatus] = useState<MaintenanceStatus>(editing?.status ?? 'OPEN')
   const done = editing?.status === 'DONE'
+  // Phòng của phiếu luôn có trong danh sách chọn, kể cả khi danh sách phòng chưa tải được
+  const roomOptions =
+    editing?.roomId != null && editing.roomCode !== null && !rooms.some((r) => r.id === editing.roomId)
+      ? [...rooms, { id: editing.roomId, code: editing.roomCode }]
+      : rooms
+  // Ngày báo không ở tương lai, và phiếu đã xong thì không sau ngày xong (backend cũng chặn)
+  const today = todayIso()
+  const maxReported = editing?.resolvedDate && editing.resolvedDate < today ? editing.resolvedDate : today
 
   async function save() {
     const request = {
@@ -59,9 +70,9 @@ export default function MaintenanceDrawer({
     >
       <label className="field">
         Phòng
-        <select value={roomId} onChange={(e) => setRoomId(e.target.value)}>
-          <option value="">{COMMON_AREA}</option>
-          {rooms.map((room) => (
+        <select value={roomId} onChange={(e) => setRoomId(e.target.value)} disabled={roomFixed}>
+          {!roomFixed && <option value="">{COMMON_AREA}</option>}
+          {roomOptions.map((room) => (
             <option key={room.id} value={String(room.id)}>
               {room.code}
             </option>
@@ -84,7 +95,7 @@ export default function MaintenanceDrawer({
       </label>
       <label className="field">
         Ngày báo
-        <DateInput value={reportedDate} onChange={setReportedDate} max={editing?.resolvedDate ?? undefined} required />
+        <DateInput value={reportedDate} onChange={setReportedDate} max={maxReported} required />
       </label>
       {!done && (
         <label className="field">

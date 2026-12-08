@@ -332,9 +332,12 @@ describe('DashboardPage month input', () => {
     render(<DashboardPage initialPeriod="2026-11" onNavigate={onNavigate} />)
 
     const group = (await screen.findByRole('heading', { name: 'Sửa chữa chưa xong (2)' })).closest('.todo-group') as HTMLElement
-    expect(within(group).getByRole('button', { name: 'P101: Vòi nước rỉ' })).toBeInTheDocument()
+    expect(within(group).getByText('P101: Vòi nước rỉ')).toBeInTheDocument()
+    expect(within(group).getByText('Khu chung: Đèn cầu thang')).toBeInTheDocument()
     expect(within(group).queryByText(/Máy lạnh/)).not.toBeInTheDocument()
-    await userEvent.click(within(group).getByRole('button', { name: 'Khu chung: Đèn cầu thang' }))
+    // các việc là chữ thường; chỉ một nút mở trang Sửa chữa
+    expect(within(group).getAllByRole('button')).toHaveLength(1)
+    await userEvent.click(within(group).getByRole('button', { name: 'Xem tất cả sửa chữa' }))
     expect(onNavigate).toHaveBeenCalledWith('maintenance')
   })
 
@@ -346,9 +349,11 @@ describe('DashboardPage month input', () => {
     )
     render(<DashboardPage initialPeriod="2026-11" />)
 
-    const heading = await screen.findByRole('heading', { name: 'Sửa chữa chưa xong' })
+    // như ô Người đang ở: số thành "–", lời nhắn màu --danger, phần còn lại của trang vẫn hiện
+    const heading = await screen.findByRole('heading', { name: 'Sửa chữa chưa xong (–)' })
     const group = heading.closest('.todo-group') as HTMLElement
-    expect(await within(group).findByText('Không tải được phiếu sửa chữa')).toBeInTheDocument()
+    const message = await within(group).findByText('Không tải được phiếu sửa chữa')
+    expect(message).toHaveClass('text-danger')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

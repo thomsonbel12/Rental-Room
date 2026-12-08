@@ -152,7 +152,8 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   }
 
   async function handleDelete(room: RoomResponse) {
-    if (!window.confirm(`Xoá phòng ${room.code}?`)) return
+    // Phiếu sửa chữa của phòng bị xoá theo (FK ON DELETE CASCADE)
+    if (!window.confirm(`Xoá phòng ${room.code}? Các phiếu sửa chữa của phòng cũng bị xoá.`)) return
     try {
       await deleteRoom(room.id)
       await reload()

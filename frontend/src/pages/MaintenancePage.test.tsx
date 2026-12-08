@@ -255,6 +255,89 @@ describe('MaintenancePage', () => {
     expect(await screen.findByText(/Chưa có phiếu sửa chữa nào/)).toBeInTheDocument()
   })
 
+  it('does not count a cost whose expense was deleted by hand and marks that row', async () => {
+    const orphan = request(4, {
+      title: 'Cửa sổ',
+      status: 'DONE',
+      resolvedDate: '2026-12-03',
+      cost: 99_000,
+      expenseId: null,
+    })
+    mockPage(() => [aircon, orphan])
+    render(<MaintenancePage onOpenExpenses={vi.fn()} />)
+
+    await screen.findByRole('table', { name: 'Phiếu sửa chữa' })
+    expect(screen.getByText(/Đã chi sửa chữa/).textContent).toBe(`Đã chi sửa chữa ${formatVnd(300_000)}`)
+    const row = screen.getByRole('row', { name: 'Sửa phiếu Cửa sổ' })
+    expect(within(row).getByText('khoản chi đã xoá')).toBeInTheDocument()
+    expect(within(row).queryByRole('button', { name: 'Xem khoản chi' })).not.toBeInTheDocument()
+  })
+
+  it('reloads the list when completing fails (e.g. already completed elsewhere)', async () => {
+    let completedElsewhere = false
+    const fetchMock = mockPage(() => [completedElsewhere ? { ...tap, status: 'DONE', resolvedDate: '2026-12-05' } : tap], {
+      'POST /api/maintenance/1/complete': () => {
+        completedElsewhere = true
+        return jsonResponse({ message: 'Phiếu này đã hoàn thành' }, 409)
+      },
+    })
+    render(<MaintenancePage />)
+
+    const row = await screen.findByRole('row', { name: 'Sửa phiếu Vòi nước rỉ' })
+    await userEvent.click(within(row).getByRole('button', { name: 'Hoàn thành Vòi nước rỉ' }))
+    const dialog = screen.getByRole('dialog', { name: 'Hoàn thành — Vòi nước rỉ' })
+    await typeDate(userEvent, within(dialog).getByLabelText('Ngày sửa xong'), '2026-12-05')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Hoàn thành' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Phiếu này đã hoàn thành')
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([url]) => url === '/api/maintenance')).toHaveLength(2),
+    )
+    expect(await screen.findByText('Đã xong', { selector: '.badge' })).toBeInTheDocument()
+  })
+
+  it('reloads the list when reopening fails', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const fetchMock = mockPage(() => [aircon], {
+      'POST /api/maintenance/3/reopen': () => jsonResponse({ message: 'Phiếu này chưa hoàn thành' }, 409),
+    })
+    render(<MaintenancePage />)
+
+    const row = await screen.findByRole('row', { name: 'Sửa phiếu Máy lạnh' })
+    await userEvent.click(within(row).getByRole('button', { name: 'Mở lại Máy lạnh' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Phiếu này chưa hoàn thành')
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([url]) => url === '/api/maintenance')).toHaveLength(2),
+    )
+  })
+
+  it('still lists requests when rooms fail to load', async () => {
+    mockApi({
+      'GET /api/maintenance': () => jsonResponse([tap]),
+      'GET /api/rooms': () => jsonResponse({ message: 'Không tải được phòng' }, 500),
+    })
+    render(<MaintenancePage />)
+
+    expect(await screen.findByRole('row', { name: 'Sửa phiếu Vòi nước rỉ' })).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không tải được phòng')
+  })
+
+  it('does not accept a reported date in the future', async () => {
+    mockPage(() => [])
+    render(<MaintenancePage />)
+    await screen.findByText(/Chưa có phiếu sửa chữa nào/)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Báo hỏng' }))
+    const drawer = screen.getByRole('dialog', { name: 'Báo hỏng' })
+    const tomorrow = new Date(Date.now() + 86_400_000)
+    const iso = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
+    await typeDate(userEvent, within(drawer).getByLabelText('Ngày báo'), iso)
+    await userEvent.tab()
+
+    expect(within(drawer).getByText(/^Ngày không được sau/)).toBeInTheDocument()
+  })
+
   it('shows a load error', async () => {
     mockApi({
       'GET /api/maintenance': () => jsonResponse({ message: 'Lỗi máy chủ' }, 500),

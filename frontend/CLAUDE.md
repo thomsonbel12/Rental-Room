@@ -196,7 +196,11 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - IconButton: `Hoàn thành <việc>` mở `<CompleteMaintenanceDialog>` (ngày xong ≥ ngày báo, chi phí tuỳ chọn bằng `MoneyInput`; có chi phí thì
   backend tự ghi khoản chi "Sửa chữa"); `Mở lại <việc>` (confirm báo khoản chi sẽ bị xoá); `Xoá phiếu <việc>` (confirm: khoản chi vẫn giữ).
   "Xem khoản chi" gọi `onOpenExpenses(tháng của ngày xong)` → `App` mở Thu chi đúng tháng (`callerPeriod`).
-- Chi tiết phòng: `<RoomMaintenanceCard>` tự tải `GET /api/maintenance?roomId=`, liệt kê việc chưa xong + Báo hỏng (điền sẵn phòng) +
+  Khoản chi bị xoá tay ở Thu chi (`expenseId` null mà có `cost`): chi phí gạch, màu mờ, ghi "khoản chi đã xoá", không cộng vào
+  "Đã chi sửa chữa" (`hasRecordedExpense`). Thao tác / hoàn thành lỗi (vd 409) thì vẫn tải lại bảng. Phòng và phiếu tải riêng
+  (danh sách phòng lỗi vẫn hiện phiếu). Ô ngày báo / ngày xong có `max` = hôm nay (backend cũng chặn).
+- Chi tiết phòng: `<RoomMaintenanceCard>` tự tải `GET /api/maintenance?roomId=`, liệt kê việc chưa xong + Báo hỏng (phòng cố định: ô Phòng bị khoá, không có "Khu chung") +
   link "Xem trang Sửa chữa" (`onOpenMaintenance`). Lỗi chỉ hiện trong thẻ.
-- Tổng quan: nhóm "Sửa chữa chưa xong (n)" trong Việc cần làm (tối đa 5 dòng `Phòng: việc`, bấm mở trang Sửa chữa), tải riêng một lần
-  như người đang ở; lỗi / đang tải chỉ hiện trong nhóm đó.
+- Tổng quan: nhóm "Sửa chữa chưa xong (n)" trong Việc cần làm (tối đa 5 dòng chữ `Phòng: việc` + **một** nút "Xem tất cả sửa chữa"),
+  tải riêng một lần như người đang ở; đang tải / lỗi giống ô Người đang ở: `(–)` và ghi chú (lỗi `text-danger`) chỉ trong nhóm đó.
+- Xoá phòng: hỏi xác nhận kèm "Các phiếu sửa chữa của phòng cũng bị xoá." (FK `ON DELETE CASCADE`).

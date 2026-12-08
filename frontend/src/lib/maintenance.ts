@@ -38,11 +38,16 @@ export function filterMaintenance(list: MaintenanceResponse[], status: StatusFil
   })
 }
 
+// Chi phí còn được ghi là khoản chi: khoản chi bị xoá tay ở Thu chi (expenseId null) thì không còn tính là đã chi
+export function hasRecordedExpense(m: MaintenanceResponse): boolean {
+  return m.cost !== null && m.expenseId !== null
+}
+
 export function summarizeMaintenance(list: MaintenanceResponse[]) {
   return {
     total: list.length,
     unfinished: list.filter(isUnfinished).length,
-    cost: list.reduce((sum, m) => sum + (m.cost ?? 0), 0),
+    cost: list.filter(hasRecordedExpense).reduce((sum, m) => sum + (m.cost ?? 0), 0),
   }
 }
 

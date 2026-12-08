@@ -65,7 +65,10 @@ describe('RoomMaintenanceCard', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Báo hỏng' }))
     const drawer = screen.getByRole('dialog', { name: 'Báo hỏng' })
-    expect(within(drawer).getByLabelText('Phòng')).toHaveValue('1')
+    const roomSelect = within(drawer).getByLabelText('Phòng')
+    expect(roomSelect).toHaveValue('1')
+    expect(roomSelect).toBeDisabled()
+    expect(within(drawer).queryByRole('option', { name: 'Khu chung' })).not.toBeInTheDocument()
     await userEvent.type(within(drawer).getByLabelText('Việc cần sửa'), 'Vòi nước rỉ')
     await typeDate(userEvent, within(drawer).getByLabelText('Ngày báo'), '2026-12-01')
     await userEvent.click(within(drawer).getByRole('button', { name: 'Lưu' }))

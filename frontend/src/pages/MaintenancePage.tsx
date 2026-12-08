@@ -11,6 +11,7 @@ import { formatDate, formatVnd } from '../lib/format'
 import {
   COMMON_AREA,
   filterMaintenance,
+  hasRecordedExpense,
   isUnfinished,
   MAINTENANCE_STATUS_BADGES,
   MAINTENANCE_STATUS_LABELS,
@@ -47,12 +48,13 @@ function MaintenancePage({
   const [draft, setDraft] = useState<Draft | null>(null)
   const [completing, setCompleting] = useState<MaintenanceResponse | null>(null)
 
+  // Tải riêng: danh sách phòng (chỉ để chọn trong khung sửa) lỗi thì vẫn hiện các phiếu
   useEffect(() => {
-    Promise.all([listMaintenance(), listRooms()])
-      .then(([list, roomList]) => {
-        setItems(list)
-        setRooms(roomList)
-      })
+    listMaintenance()
+      .then(setItems)
+      .catch((e: Error) => setError(e.message))
+    listRooms()
+      .then(setRooms)
       .catch((e: Error) => setError(e.message))
   }, [])
 
@@ -70,6 +72,7 @@ function MaintenancePage({
     }
   }
 
+  // Thao tác lỗi (vd 409: phiếu đã đổi ở tab khác) thì vẫn tải lại để bảng đúng với dữ liệu thật
   async function runAction(action: () => Promise<unknown>) {
     try {
       await action()
@@ -77,6 +80,16 @@ function MaintenancePage({
       setError('')
     } catch (e) {
       setError((e as Error).message)
+      await reloadQuietly()
+    }
+  }
+
+  // Tải lại sau lỗi: giữ lời nhắn lỗi đang hiện, bỏ qua lỗi của chính lần tải lại
+  async function reloadQuietly() {
+    try {
+      await reload()
+    } catch {
+      // lời nhắn của thao tác lỗi đã hiện
     }
   }
 
@@ -207,8 +220,17 @@ function MaintenancePage({
                       </td>
                       <td data-label="Chi phí" className="num">
                         <div>
-                          {item.cost !== null && formatVnd(item.cost)}
-                          {item.expenseId !== null && item.resolvedDate && onOpenExpenses && (
+                          {item.cost !== null &&
+                            (hasRecordedExpense(item) ? (
+                              formatVnd(item.cost)
+                            ) : (
+                              // Khoản chi đã bị xoá tay ở Thu chi: không còn tính là đã chi
+                              <>
+                                <span className="text-ink-muted line-through">{formatVnd(item.cost)}</span>
+                                <p className="mb-0 text-sm text-ink-muted">khoản chi đã xoá</p>
+                              </>
+                            ))}
+                          {hasRecordedExpense(item) && item.resolvedDate && onOpenExpenses && (
                             <p className="mb-0 text-sm">
                               <button
                                 type="button"
@@ -262,6 +284,7 @@ function MaintenancePage({
         <CompleteMaintenanceDialog
           item={completing}
           onClose={() => setCompleting(null)}
+          onFailed={() => void reloadQuietly()}
           onCompleted={async () => {
             await reloadAfterSave()
             setCompleting(null)
