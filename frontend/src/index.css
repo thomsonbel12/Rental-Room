@@ -418,18 +418,23 @@
     @apply bg-warning-bg text-warning;
   }
 
+  .badge-danger {
+    @apply bg-danger-bg text-danger;
+  }
+
   /* 7b. Trang Tổng quan */
-  /* 5 ô số liệu, không bao giờ để một ô lẻ loi:
-     điện thoại 2 cột (ô cuối trải cả hàng) → từ 640px 3 + 2 (lưới 6 cột) → từ 1280px 5 ô một hàng. */
+  /* 7 ô số liệu, hai nhóm: 3 ô "hiện tại" (phòng, người đang ở, xe) rồi 4 ô tiền của tháng. Không ô nào lẻ loi:
+     điện thoại 2 cột: ô đầu trải cả hàng, rồi 2 + 2 + 2 → từ 640px (lưới 6 cột) 3 + 2 + 2 → từ 1280px (lưới 12 cột)
+     3 + 4, mỗi nhóm một hàng. Đổi số ô thì phải sửa lại các luật :nth-child bên dưới. */
   .stat-grid {
-    @apply mb-4 grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-4 xl:grid-cols-5;
+    @apply mb-4 grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-4 xl:grid-cols-12;
   }
 
   /* Một ô có đúng 4 phần: .stat-head [nhãn ... icon] / .stat-main (số lớn) / .stat-extra (thanh tỷ lệ, có thể rỗng)
      / .stat-foot (ghi chú). subgrid: 4 phần dùng chung hàng lưới với các ô cùng hàng, nên số lớn và vạch chân ô
      thẳng hàng nhau dù nhãn dài ngắn khác nhau, và ô không còn trống nửa dưới. */
   .stat {
-    @apply row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-[1.75] sm:col-span-2 sm:p-5 xl:col-span-1;
+    @apply row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-[1.75] sm:col-span-3 sm:p-5 xl:col-span-3;
   }
 
   /* Cỡ chữ số tiền co theo bề ngang ô (cqi), để số dài không tràn khỏi ô hẹp.
@@ -438,12 +443,35 @@
     container-type: inline-size;
   }
 
-  .stat:last-child:nth-child(odd) {
+  /* Nhóm đầu (3 ô): một phần ba hàng */
+  .stat:nth-child(-n + 3) {
+    @apply sm:col-span-2 xl:col-span-4;
+  }
+
+  .stat:first-child {
     @apply max-sm:col-span-2;
   }
 
-  .stat:nth-child(n + 4) {
-    @apply sm:col-span-3 xl:col-span-1;
+  /* Ô bấm được (mở trang danh sách): nút là nhãn, ::after phủ cả ô; rê chuột thì kính đặc hơn */
+  .stat-link {
+    @apply relative transition-colors hover:bg-glass-strong;
+  }
+
+  .stat-link:has(.stat-open:focus-visible) {
+    @apply outline-3 outline-offset-2 outline-ring;
+  }
+
+  .stat-open {
+    @apply cursor-pointer text-left font-semibold text-link underline-offset-4 outline-none;
+  }
+
+  .stat-link:hover .stat-open {
+    @apply underline;
+  }
+
+  .stat-open::after {
+    content: '';
+    @apply absolute inset-0 rounded-2xl;
   }
 
   .stat-head {
@@ -517,6 +545,156 @@
 
   .dashboard-grid > .card {
     @apply mb-0;
+  }
+
+  /* 7c. Trang danh sách (Người đang ở, Xe trong trọ): thẻ đầu trang có câu tổng (trái) và ô lọc (phải) */
+  .list-toolbar {
+    @apply flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:items-center;
+  }
+
+  .list-toolbar > .filter {
+    @apply w-full max-w-none sm:w-72;
+  }
+
+  .list-summary {
+    @apply mb-0 text-lg font-semibold tabular-nums;
+  }
+
+  .list-summary-note {
+    @apply mt-1 mb-0 text-sm text-ink-muted tabular-nums;
+  }
+
+  /* 7d. Hồ sơ người thuê (TenantProfileDrawer, trong .drawer-body) */
+  .profile-section h3 {
+    @apply mb-2 text-base font-semibold;
+  }
+
+  .profile-section + .profile-section {
+    @apply border-t border-line pt-4;
+  }
+
+  .profile-status {
+    @apply mb-3 font-semibold;
+  }
+
+  .profile-facts {
+    @apply m-0 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5;
+  }
+
+  .profile-facts > dt {
+    @apply text-sm text-ink-muted;
+  }
+
+  .profile-facts > dd {
+    @apply m-0 min-w-0 break-words;
+  }
+
+  .profile-list {
+    @apply m-0 flex list-none flex-col divide-y divide-line p-0;
+  }
+
+  .profile-list > li {
+    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2;
+  }
+
+  /* Các lần ở: dòng thời gian dọc (mới nhất trên cùng). Vạch nối ở bên trái, chấm đặc = đang ở, chấm rỗng = đã đi */
+  .stay-timeline {
+    @apply relative m-0 flex list-none flex-col gap-3 p-0 pl-6;
+  }
+
+  .stay-timeline::before {
+    content: '';
+    @apply absolute top-2 bottom-2 left-[0.4375rem] w-0.5 rounded-full bg-line;
+  }
+
+  .stay-timeline > li {
+    @apply relative flex flex-col gap-0.5;
+  }
+
+  .stay-timeline > li::before {
+    content: '';
+    @apply absolute top-[0.4rem] -left-6 size-4 rounded-full border-2 border-ink-muted bg-surface;
+  }
+
+  .stay-timeline > li.stay-living::before {
+    @apply border-success bg-success;
+  }
+
+  .stay-room {
+    @apply flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold;
+  }
+
+  .stay-dates {
+    @apply text-sm text-ink-muted tabular-nums;
+  }
+
+  /* 7e. Tìm kiếm chung (GlobalSearch) ở thanh trên. Danh sách gợi ý là hộp nổi: nền đặc --surface + shadow-pop */
+  .global-search {
+    @apply relative ml-auto min-w-0 flex-1 sm:max-w-md lg:w-96 lg:flex-none;
+  }
+
+  .global-search > input {
+    @apply pr-10 pl-10;
+  }
+
+  .global-search-icon {
+    @apply pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-muted;
+  }
+
+  /* Gợi ý phím tắt '/', chỉ cho máy có bàn phím (chuột); ẩn khi đang gõ */
+  .global-search-key {
+    @apply pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-line px-1.5 font-sans text-xs text-ink-muted;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .global-search > input:placeholder-shown ~ .global-search-key {
+      @apply inline-block;
+    }
+  }
+
+  .search-popup {
+    @apply absolute inset-x-0 top-full z-30 mt-2 max-h-[min(70vh,28rem)] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 text-ink shadow-pop;
+  }
+
+  .search-message {
+    @apply m-0 px-3 py-3 text-sm text-ink-muted;
+  }
+
+  .search-group + .search-group {
+    @apply mt-1 border-t border-line pt-1;
+  }
+
+  .search-group-label {
+    @apply px-3 pt-2 pb-1 text-xs font-semibold text-ink-muted;
+  }
+
+  .search-option {
+    @apply flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5;
+  }
+
+  .search-option[aria-selected='true'] {
+    @apply bg-primary text-on-primary;
+  }
+
+  .search-option-icon {
+    @apply size-5 flex-none text-ink-muted;
+  }
+
+  .search-option[aria-selected='true'] .search-option-icon,
+  .search-option[aria-selected='true'] .search-option-detail {
+    @apply text-on-primary;
+  }
+
+  .search-option-text {
+    @apply flex min-w-0 flex-col;
+  }
+
+  .search-option-title {
+    @apply truncate font-semibold;
+  }
+
+  .search-option-detail {
+    @apply truncate text-sm text-ink-muted;
   }
 
   .todo-group + .todo-group {
@@ -855,12 +1033,16 @@
 
   /* Bảng Hợp đồng (13 cột): ô gọn, chữ 14px, tiêu đề được xuống dòng — vừa laptop 1366px không cuộn ngang.
      Tên người thuê không xuống dòng (td.nowrap); danh sách người ở cùng thì được xuống dòng. */
-  .table-responsive.contracts-table {
+  /* Bảng gọn: bảng Hợp đồng (vừa 1366px) và bảng hoá đơn trong Hồ sơ (vừa khung 26rem) */
+  .table-responsive.contracts-table,
+  .table-responsive.compact-table {
     font-size: 0.875rem;
   }
 
   .table-responsive.contracts-table th,
-  .table-responsive.contracts-table td {
+  .table-responsive.contracts-table td,
+  .table-responsive.compact-table th,
+  .table-responsive.compact-table td {
     padding-inline: 0.5rem;
   }
 
@@ -983,7 +1165,7 @@
   /* Nút không in — trừ .link-button: mã phòng trong bảng là nút-link, phải in ra như chữ thường */
   .no-print,
   nav,
-  button:not(.link-button) {
+  button:not(.link-button, .stat-open) {
     display: none !important;
   }
 

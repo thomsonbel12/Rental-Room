@@ -1,18 +1,22 @@
 import { Menu, Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import GlobalSearch from './components/GlobalSearch'
 import Sidebar from './components/Sidebar'
+import TenantProfileDrawer from './components/TenantProfileDrawer'
 import { applyTheme, getInitialTheme, type Theme } from './lib/theme'
 import type { Period } from './api/types'
-import { pageLabel, type PageKey } from './navigation'
+import { OpenProfileContext, pageLabel, type PageKey } from './navigation'
 import ContractsPage from './pages/ContractsPage'
 import DashboardPage from './pages/DashboardPage'
 import ExpensesPage from './pages/ExpensesPage'
 import InvoicesPage from './pages/InvoicesPage'
 import ReadingsPage from './pages/ReadingsPage'
+import ResidentsPage from './pages/ResidentsPage'
 import RoomDetailPage from './pages/RoomDetailPage'
 import RoomsPage from './pages/RoomsPage'
 import SettingsPage from './pages/SettingsPage'
 import TenantsPage from './pages/TenantsPage'
+import VehiclesPage from './pages/VehiclesPage'
 
 function App() {
   const [page, setPage] = useState<PageKey>('dashboard')
@@ -26,6 +30,8 @@ function App() {
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
+  // Hồ sơ người thuê đang mở (khung trượt chỉ xem, nổi trên trang hiện tại); mọi trang mở qua OpenProfileContext
+  const [profileId, setProfileId] = useState<number | null>(null)
 
   useEffect(() => {
     applyTheme(theme)
@@ -48,6 +54,12 @@ function App() {
     setCallerPeriod(period)
   }
 
+  // Từ hồ sơ mở Chi tiết phòng: đóng hồ sơ trước
+  function openRoomFromProfile(roomId: number) {
+    setProfileId(null)
+    openRoom(roomId)
+  }
+
   // Mở ngăn kéo: đưa focus vào trong; Escape: đóng và trả focus về nút ☰
   useEffect(() => {
     if (!drawerOpen) return
@@ -63,8 +75,11 @@ function App() {
   }, [drawerOpen])
 
   return (
-    <>
-      <header className="no-print sticky top-0 z-20 glass-panel flex items-center gap-2 border-b px-2 py-2 lg:hidden">
+    <OpenProfileContext.Provider value={setProfileId}>
+      {/* Thanh trên: điện thoại / máy tính bảng là thanh kính dính đầu trang (☰, tên trang, ô tìm);
+          từ 1024px chỉ còn ô tìm, nằm trong suốt phía trên nội dung, canh phải, không dính
+          (relative + z-20 để danh sách gợi ý nổi trên các thẻ kính — backdrop-filter tạo lớp chồng riêng) */}
+      <header className="no-print sticky top-0 z-20 glass-panel flex items-center gap-2 border-b px-2 py-2 lg:relative lg:ml-72 lg:justify-end lg:border-0 lg:bg-transparent lg:px-8 lg:pt-6 lg:pb-0 lg:shadow-none lg:backdrop-blur-none">
         <button
           ref={menuButtonRef}
           type="button"
@@ -72,12 +87,16 @@ function App() {
           aria-expanded={drawerOpen}
           aria-controls="app-sidebar"
           onClick={() => setDrawerOpen(true)}
-          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-xl hover:bg-glass-strong"
+          className="inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl hover:bg-glass-strong lg:hidden"
         >
           <Menu aria-hidden="true" className="size-6" />
         </button>
         {/* span, không phải heading: trang bên dưới đã có <h1> cùng tên */}
-        <span className="font-semibold">{roomDetail ? 'Chi tiết phòng' : pageLabel(page)}</span>
+        {/* Dưới 640px nhường chỗ cho ô tìm (trang bên dưới đã có tiêu đề) */}
+        <span className="hidden font-semibold whitespace-nowrap sm:inline lg:hidden">
+          {roomDetail ? 'Chi tiết phòng' : pageLabel(page)}
+        </span>
+        <GlobalSearch onOpenRoom={(roomId) => openRoom(roomId)} onOpenProfile={setProfileId} />
       </header>
 
       {drawerOpen && (
@@ -121,7 +140,7 @@ function App() {
       </aside>
 
       <div className="lg:pl-72">
-        <main className="p-4 sm:p-6 lg:px-8 lg:py-6">
+        <main className="p-4 sm:p-6 lg:px-8 lg:pt-4 lg:pb-6">
           {roomDetail ? (
             <RoomDetailPage
               key={roomDetail.roomId}
@@ -132,9 +151,13 @@ function App() {
             />
           ) : (
             <>
-              {page === 'dashboard' && <DashboardPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
+              {page === 'dashboard' && (
+                <DashboardPage initialPeriod={callerPeriod} onOpenRoom={openRoom} onNavigate={navigate} />
+              )}
               {page === 'rooms' && <RoomsPage onOpenRoom={openRoom} />}
               {page === 'tenants' && <TenantsPage />}
+              {page === 'residents' && <ResidentsPage onOpenRoom={openRoom} />}
+              {page === 'vehicles' && <VehiclesPage onOpenRoom={openRoom} />}
               {page === 'contracts' && <ContractsPage onOpenRoom={openRoom} />}
               {page === 'readings' && <ReadingsPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
               {page === 'invoices' && <InvoicesPage initialPeriod={callerPeriod} onOpenRoom={openRoom} />}
@@ -144,7 +167,16 @@ function App() {
           )}
         </main>
       </div>
-    </>
+
+      {profileId !== null && (
+        <TenantProfileDrawer
+          key={profileId}
+          tenantId={profileId}
+          onClose={() => setProfileId(null)}
+          onOpenRoom={openRoomFromProfile}
+        />
+      )}
+    </OpenProfileContext.Provider>
   )
 }
 

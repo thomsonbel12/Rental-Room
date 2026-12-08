@@ -4,7 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { pickMonth } from './pages/testUtils'
 
-const navLabels = ['Tổng quan', 'Phòng', 'Người thuê', 'Hợp đồng', 'Chỉ số điện nước', 'Hoá đơn', 'Thu chi', 'Cài đặt']
+const navLabels = [
+  'Tổng quan',
+  'Phòng',
+  'Người thuê',
+  'Người đang ở',
+  'Xe trong trọ',
+  'Hợp đồng',
+  'Chỉ số điện nước',
+  'Hoá đơn',
+  'Thu chi',
+  'Cài đặt',
+]
 // Trang Tổng quan (mặc định) khi API trả danh sách rỗng — dấu hiệu trang đã tải xong
 const DASHBOARD_LOADED = 'Không còn hoá đơn nào chưa thu từ các tháng trước.'
 
@@ -106,6 +117,57 @@ describe('App room detail', () => {
   })
 })
 
+describe('App links', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  it('opens the residents page from the dashboard card', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => new Response('[]')))
+    render(<App />)
+    await screen.findByText(DASHBOARD_LOADED)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Xem danh sách người đang ở' }))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Người đang ở' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Người đang ở' })).toHaveAttribute('aria-current', 'page')
+    await screen.findByText(/Chưa có ai đang ở/)
+  })
+
+  it('opens a tenant profile from the global search and a room from the profile', async () => {
+    const tenant = { id: 7, fullName: 'NGUYỄN VĂN ĐỨC', phone: '0901', idNumber: null, hometown: null, temporaryResidenceUntil: null, vehicleCount: 0 }
+    const member = { id: 1, tenantId: 7, fullName: tenant.fullName, role: 'HOLDER', moveInDate: '2026-01-01', moveOutDate: null }
+    const contract = { id: 1, roomId: 1, roomCode: 'P101', tenantId: 7, tenantName: tenant.fullName, startDate: '2026-01-01', endDate: null, monthlyRent: 1, deposit: 1, startElectricity: 0, startWater: 0, status: 'ACTIVE', expectedEndDate: null, occupants: [], members: [member], undoableChange: null, depositRefundedToId: null, depositRefundedToName: null, depositRefundedDate: null }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url === '/api/tenants') return new Response(JSON.stringify([tenant]))
+        if (url === '/api/contracts') return new Response(JSON.stringify([contract]))
+        if (url === '/api/rooms') return new Response(JSON.stringify([{ id: 1, code: 'P101', monthlyRent: 1, note: null }]))
+        if (url === '/api/settings/billing') return new Response(JSON.stringify({ electricityPrice: 1, waterPrice: 1, fixedFees: [] }))
+        return new Response('[]')
+      }),
+    )
+    render(<App />)
+    await screen.findByText(DASHBOARD_LOADED)
+
+    await userEvent.keyboard('/')
+    const search = screen.getByRole('combobox', { name: 'Tìm phòng, người thuê, biển số' })
+    expect(search).toHaveFocus()
+    await userEvent.type(search, 'duc')
+    await screen.findByRole('option', { name: /NGUYỄN VĂN ĐỨC/ })
+    await userEvent.keyboard('{Enter}')
+
+    const profile = await screen.findByRole('dialog', { name: 'Hồ sơ NGUYỄN VĂN ĐỨC' })
+    await userEvent.click(within(within(profile).getByRole('list', { name: 'Các lần ở' })).getByRole('button', { name: 'P101' }))
+
+    expect(await screen.findByRole('heading', { name: 'Phòng P101' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await screen.findByText('Phòng chưa có hoá đơn nào')
+  })
+})
+
 describe('App', () => {
   beforeEach(() => {
     // Trang Phòng (mặc định) gọi API khi mount
@@ -143,7 +205,7 @@ describe('App', () => {
     await screen.findByText(DASHBOARD_LOADED)
   })
 
-  it('renders all eight navigation buttons', async () => {
+  it('renders all ten navigation buttons', async () => {
     render(<App />)
 
     for (const label of navLabels) {

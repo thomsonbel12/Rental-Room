@@ -1,7 +1,15 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ContractResponse, ExpenseResponse, InvoiceSummary, ReadingRow, RoomResponse } from '../api/types'
+import type {
+  ContractResponse,
+  CurrentVehicleResponse,
+  ExpenseResponse,
+  InvoiceSummary,
+  ReadingRow,
+  ResidentResponse,
+  RoomResponse,
+} from '../api/types'
 import { formatVnd } from '../lib/format'
 import DashboardPage from './DashboardPage'
 import { jsonResponse, mockApi, pickMonth } from './testUtils'
@@ -62,12 +70,24 @@ interface Data {
   readings?: Record<string, ReadingRow[]>
   invoices?: Record<string, InvoiceSummary[]>
   expenses?: Record<string, ExpenseResponse[]>
+  residents?: ResidentResponse[]
+  vehicles?: CurrentVehicleResponse[]
 }
 
-function mockDashboard({ rooms: r = [], contracts = [], readings = {}, invoices = {}, expenses = {} }: Data) {
+function mockDashboard({
+  rooms: r = [],
+  contracts = [],
+  readings = {},
+  invoices = {},
+  expenses = {},
+  residents = [],
+  vehicles = [],
+}: Data) {
   const routes: Parameters<typeof mockApi>[0] = {
     'GET /api/rooms': () => jsonResponse(r),
     'GET /api/contracts': () => jsonResponse(contracts),
+    'GET /api/residents': () => jsonResponse(residents),
+    'GET /api/vehicles/current': () => jsonResponse(vehicles),
   }
   for (const p of ['2026-05', ...PERIODS]) {
     routes[`GET /api/readings?period=${p}`] = () => jsonResponse(readings[p] ?? [])
@@ -103,6 +123,8 @@ describe('DashboardPage', () => {
     const values = Array.from(stats.querySelectorAll('.stat-value')).map((el) => el.textContent)
     expect(values).toEqual([
       '2/3',
+      '0 người',
+      '0 xe',
       formatVnd(4_500_000),
       formatVnd(3_000_000),
       formatVnd(1_500_000),
@@ -113,6 +135,53 @@ describe('DashboardPage', () => {
       `Tiền đã thu của hoá đơn tháng 11/2026 trừ chi trong tháng ${formatVnd(500_000)}`,
     )
     expect(within(stats).getByText('67% số tiền đã lập')).toBeInTheDocument()
+  })
+
+  it('shows people living here and vehicles, and opens their pages', async () => {
+    const person = (tenantId: number, roomId: number): ResidentResponse => ({
+      tenantId,
+      fullName: `NGƯỜI ${tenantId}`,
+      phone: '0900',
+      roomId,
+      roomCode: `P10${roomId}`,
+      contractId: roomId,
+      role: 'HOLDER',
+      moveInDate: '2026-01-01',
+      temporaryResidenceUntil: null,
+      vehicleCount: 0,
+    })
+    const car = (id: number, type: CurrentVehicleResponse['type'], monthlyFee: number): CurrentVehicleResponse => ({
+      id,
+      type,
+      plate: null,
+      monthlyFee,
+      note: null,
+      tenantId: 1,
+      ownerName: 'NGƯỜI 1',
+      roomId: 1,
+      roomCode: 'P101',
+    })
+    mockDashboard({
+      ...sample,
+      residents: [person(1, 1), person(2, 1), person(3, 2)],
+      vehicles: [car(1, 'MOTORBIKE', 100_000), car(2, 'MOTORBIKE', 100_000), car(3, 'BICYCLE', 0), car(4, 'CAR', 1_000_000)],
+    })
+    const onNavigate = vi.fn()
+    render(<DashboardPage initialPeriod="2026-11" onNavigate={onNavigate} />)
+
+    const stats = await screen.findByRole('region', { name: 'Số liệu tháng' })
+    const people = within(stats).getByText('Người đang ở').closest('.stat') as HTMLElement
+    expect(people.querySelector('.stat-value')?.textContent).toBe('3 người')
+    expect(within(people).getByText('trong 2 phòng')).toBeInTheDocument()
+    const vehicles = within(stats).getByText('Xe trong trọ').closest('.stat') as HTMLElement
+    expect(vehicles.querySelector('.stat-value')?.textContent).toBe('4 xe')
+    const notes = Array.from(vehicles.querySelectorAll('.stat-note')).map((el) => el.textContent)
+    expect(notes).toEqual(['2 xe máy · 1 xe đạp · 1 ô tô', `Phí gửi ${formatVnd(1_200_000)}/tháng`])
+
+    await userEvent.click(within(stats).getByRole('button', { name: 'Xem danh sách người đang ở' }))
+    expect(onNavigate).toHaveBeenLastCalledWith('residents')
+    await userEvent.click(within(stats).getByRole('button', { name: 'Xem danh sách xe trong trọ' }))
+    expect(onNavigate).toHaveBeenLastCalledWith('vehicles')
   })
 
   it('lists rooms to do and opens a room with the month', async () => {

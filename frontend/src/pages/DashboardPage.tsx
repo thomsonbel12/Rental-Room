@@ -5,18 +5,31 @@ import {
   DoorOpen,
   FilePlus,
   Hourglass,
+  Motorbike,
   ReceiptText,
   Scale,
+  UserRoundCheck,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { listContracts } from '../api/contracts'
 import { listExpenses } from '../api/expenses'
 import { listInvoices } from '../api/invoices'
 import { listReadings } from '../api/readings'
+import { listResidents } from '../api/residents'
 import { listRooms } from '../api/rooms'
-import type { ContractResponse, ExpenseResponse, InvoiceSummary, Period, ReadingRow, RoomResponse } from '../api/types'
+import { listCurrentVehicles } from '../api/vehicles'
+import type {
+  ContractResponse,
+  CurrentVehicleResponse,
+  ExpenseResponse,
+  InvoiceSummary,
+  Period,
+  ReadingRow,
+  ResidentResponse,
+  RoomResponse,
+} from '../api/types'
 import RevenueChart from '../components/RevenueChart'
 import RoomLink from '../components/RoomLink'
 import {
@@ -33,7 +46,9 @@ import {
   type RoomState,
 } from '../lib/dashboard'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
-import type { OpenRoom } from '../navigation'
+import { summarizeResidents } from '../lib/residents'
+import { summarizeVehicles } from '../lib/vehicles'
+import type { OpenRoom, PageKey } from '../navigation'
 import MonthInput from '../components/MonthInput'
 
 const MONTHS_OF_REVENUE = 6
@@ -46,6 +61,9 @@ interface DashboardData {
   periods: Period[]
   invoicesByPeriod: Record<Period, InvoiceSummary[]>
   expenses: ExpenseResponse[]
+  // Hiện tại (không theo tháng): người đang ở và xe của họ
+  residents: ResidentResponse[]
+  vehicles: CurrentVehicleResponse[]
 }
 
 const ROOM_STATES: Record<RoomState, { label: string; icon: typeof CircleCheck }> = {
@@ -69,7 +87,16 @@ function daysLeftText(daysLeft: number): string {
   return `Còn ${daysLeft} ngày`
 }
 
-function DashboardPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; onOpenRoom?: OpenRoom }) {
+function DashboardPage({
+  initialPeriod,
+  onOpenRoom,
+  onNavigate,
+}: {
+  initialPeriod?: Period
+  onOpenRoom?: OpenRoom
+  // Mở trang khác (ô Người đang ở / Xe trong trọ)
+  onNavigate?: (key: PageKey) => void
+}) {
   const [period, setPeriod] = useState<Period>(initialPeriod ?? previousPeriod())
   const [data, setData] = useState<DashboardData | null>(null)
   const [error, setError] = useState('')
@@ -84,11 +111,13 @@ function DashboardPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; 
       listReadings(period),
       Promise.all(periods.map((p) => listInvoices(p))),
       listExpenses(period),
+      listResidents(),
+      listCurrentVehicles(),
     ])
-      .then(([rooms, contracts, readings, invoiceLists, expenses]) => {
+      .then(([rooms, contracts, readings, invoiceLists, expenses, residents, vehicles]) => {
         if (cancelled) return
         const invoicesByPeriod = Object.fromEntries(periods.map((p, i) => [p, invoiceLists[i]]))
-        setData({ rooms, contracts, readings, periods, invoicesByPeriod, expenses })
+        setData({ rooms, contracts, readings, periods, invoicesByPeriod, expenses, residents, vehicles })
         setError('')
       })
       .catch((e: Error) => {
@@ -121,7 +150,7 @@ function DashboardPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; 
           {error}
         </p>
       )}
-      {data === null ? !error && <p>Đang tải...</p> : <DashboardBody data={data} period={period} openRoom={openRoom} />}
+      {data === null ? !error && <p>Đang tải...</p> : <DashboardBody data={data} period={period} openRoom={openRoom} onNavigate={onNavigate} />}
     </div>
   )
 }
@@ -130,10 +159,12 @@ function DashboardBody({
   data,
   period,
   openRoom,
+  onNavigate,
 }: {
   data: DashboardData
   period: Period
   openRoom?: (roomId: number) => void
+  onNavigate?: (key: PageKey) => void
 }) {
   const invoices = data.invoicesByPeriod[period] ?? []
   const roomStats = summarizeRooms(data.rooms, data.readings)
@@ -145,6 +176,9 @@ function DashboardBody({
   const moves = movesInPeriod(data.contracts, period)
   const debts = olderUnpaid(data.periods, data.invoicesByPeriod, period)
   const open = (roomId: number) => openRoom && (() => openRoom(roomId))
+  const people = summarizeResidents(data.residents)
+  const vehicles = summarizeVehicles(data.vehicles)
+  const goTo = (key: PageKey) => onNavigate && (() => onNavigate(key))
 
   return (
     <>
@@ -171,6 +205,29 @@ function DashboardBody({
           {roomStats.vacant > 0 && (
             <p className="stat-note">Phòng trống bỏ lỡ {formatVnd(roomStats.vacantRent)}/tháng</p>
           )}
+        </Stat>
+        <Stat
+          label="Người đang ở"
+          icon={UserRoundCheck}
+          tone="blue"
+          value={`${people.people} người`}
+          link={{ label: 'Xem danh sách người đang ở', onOpen: goTo('residents') }}
+        >
+          <p className="stat-note">trong {people.rooms} phòng</p>
+        </Stat>
+        <Stat
+          label="Xe trong trọ"
+          icon={Motorbike}
+          tone="neutral"
+          value={`${vehicles.total} xe`}
+          link={{ label: 'Xem danh sách xe trong trọ', onOpen: goTo('vehicles') }}
+        >
+          <p className="stat-note">
+            {vehicles.total === 0 ? 'Chưa có xe nào' : <NoBreakParts parts={vehicles.byTypeParts} />}
+          </p>
+          <p className="stat-note">
+            Phí gửi <span className="whitespace-nowrap">{formatVnd(vehicles.monthlyFee)}/tháng</span>
+          </p>
         </Stat>
         <Stat label="Đã lập hoá đơn" icon={ReceiptText} tone="teal" value={formatVnd(money.billed)}>
           <p className="stat-note">
@@ -345,13 +402,16 @@ function DashboardBody({
   )
 }
 
-// Một ô số liệu: nhãn + icon (trang trí, màu theo `tone`), số lớn, phần thêm (vd thanh tỷ lệ), ghi chú ở chân ô
+// Một ô số liệu: nhãn + icon (trang trí, màu theo `tone`), số lớn, phần thêm (vd thanh tỷ lệ), ghi chú ở chân ô.
+// link: cả ô bấm được để mở trang danh sách đứng sau con số. Nút thật là nhãn (.stat-open, tên đọc = link.label);
+// ::after của nó phủ cả ô nên bấm chỗ nào trong ô cũng mở.
 function Stat({
   label,
   icon: Icon,
   tone,
   value,
   extra,
+  link,
   children,
 }: {
   label: string
@@ -359,12 +419,22 @@ function Stat({
   tone: 'blue' | 'teal' | 'green' | 'amber' | 'neutral'
   value: string
   extra?: React.ReactNode
+  link?: { label: string; onOpen?: () => void }
   children: React.ReactNode
 }) {
+  const linked = link?.onOpen !== undefined
   return (
-    <div className="stat">
+    <div className={linked ? 'stat stat-link' : 'stat'}>
       <div className="stat-head">
-        <p className="stat-label">{label}</p>
+        <p className="stat-label">
+          {link?.onOpen ? (
+            <button type="button" className="stat-open" aria-label={link.label} title={link.label} onClick={link.onOpen}>
+              {label}
+            </button>
+          ) : (
+            label
+          )}
+        </p>
         <span className={`stat-icon stat-icon-${tone}`}>
           <Icon aria-hidden="true" />
         </span>
@@ -377,6 +447,16 @@ function Stat({
       <div className="stat-foot">{children}</div>
     </div>
   )
+}
+
+// 'A · B · C', mỗi phần không bị ngắt dòng ở giữa (chỉ xuống dòng ở chỗ ' · ')
+function NoBreakParts({ parts }: { parts: string[] }) {
+  return parts.map((part, i) => (
+    <Fragment key={part}>
+      {i > 0 && ' · '}
+      <span className="whitespace-nowrap">{part}</span>
+    </Fragment>
+  ))
 }
 
 function TodoGroup({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {

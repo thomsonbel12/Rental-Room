@@ -1,0 +1,190 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { CurrentVehicleResponse, RoomResponse, TenantResponse } from '../api/types'
+import { jsonResponse, mockApi } from '../pages/testUtils'
+import GlobalSearch from './GlobalSearch'
+
+const rooms: RoomResponse[] = [
+  { id: 1, code: 'P101', monthlyRent: 2_000_000, note: null, occupied: true, hasDebt: false },
+  { id: 2, code: 'P102', monthlyRent: 2_000_000, note: null, occupied: false, hasDebt: false },
+]
+
+const tenants: TenantResponse[] = [
+  {
+    id: 7,
+    fullName: 'NGUYỄN VĂN ĐỨC',
+    phone: '0901 111 222',
+    idNumber: null,
+    hometown: null,
+    temporaryResidenceUntil: null,
+    vehicleCount: 1,
+  },
+  {
+    id: 8,
+    fullName: 'TRẦN DUNG',
+    phone: '0988 777 666',
+    idNumber: null,
+    hometown: null,
+    temporaryResidenceUntil: null,
+    vehicleCount: 0,
+  },
+]
+
+const vehicles: CurrentVehicleResponse[] = [
+  {
+    id: 3,
+    type: 'MOTORBIKE',
+    plate: '59X1-111.11',
+    monthlyFee: 100_000,
+    note: null,
+    tenantId: 7,
+    ownerName: 'NGUYỄN VĂN ĐỨC',
+    roomId: 1,
+    roomCode: 'P101',
+  },
+]
+
+function mockSearchData() {
+  return mockApi({
+    'GET /api/rooms': () => jsonResponse(rooms),
+    'GET /api/tenants': () => jsonResponse(tenants),
+    'GET /api/vehicles/current': () => jsonResponse(vehicles),
+  })
+}
+
+function setup() {
+  const onOpenRoom = vi.fn()
+  const onOpenProfile = vi.fn()
+  render(
+    <>
+      <GlobalSearch onOpenRoom={onOpenRoom} onOpenProfile={onOpenProfile} />
+      <label>
+        Ô khác
+        <input />
+      </label>
+    </>,
+  )
+  return { onOpenRoom, onOpenProfile, input: screen.getByRole('combobox', { name: /Tìm/ }) }
+}
+
+describe('GlobalSearch', () => {
+  it('loads data only on first focus', async () => {
+    const fetchMock = mockSearchData()
+    const { input } = setup()
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await userEvent.click(input)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+    await userEvent.tab()
+    await userEvent.click(input)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('needs at least 2 characters before suggesting', async () => {
+    mockSearchData()
+    const { input } = setup()
+    await userEvent.type(input, 'p')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(input).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('groups suggestions and matches names without accents', async () => {
+    mockSearchData()
+    const { input } = setup()
+    await userEvent.type(input, 'duc')
+
+    const listbox = await screen.findByRole('listbox')
+    expect(input).toHaveAttribute('aria-expanded', 'true')
+    const people = within(listbox).getByRole('group', { name: 'Người thuê' })
+    expect(within(people).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      expect.stringContaining('NGUYỄN VĂN ĐỨC'),
+    ])
+    expect(within(listbox).queryByRole('group', { name: 'Phòng' })).not.toBeInTheDocument()
+  })
+
+  it('matches room codes, phones and plates without punctuation', async () => {
+    mockSearchData()
+    const { input } = setup()
+    await userEvent.type(input, 'p10')
+    let listbox = await screen.findByRole('listbox')
+    expect(within(listbox).getAllByRole('option')).toHaveLength(2)
+
+    await userEvent.clear(input)
+    await userEvent.type(input, '59x1111')
+    listbox = await screen.findByRole('listbox')
+    const group = within(listbox).getByRole('group', { name: 'Xe' })
+    expect(within(group).getByRole('option')).toHaveTextContent('59X1-111.11')
+
+    await userEvent.clear(input)
+    await userEvent.type(input, '0988777')
+    listbox = await screen.findByRole('listbox')
+    expect(within(listbox).getByRole('option')).toHaveTextContent('TRẦN DUNG')
+  })
+
+  it('moves with arrow keys and opens the chosen item with Enter', async () => {
+    mockSearchData()
+    const { input, onOpenRoom, onOpenProfile } = setup()
+    await userEvent.type(input, 'p10')
+    await screen.findByRole('listbox')
+
+    // hai gợi ý P101, P102; mũi tên đi vòng ở hai đầu
+    await userEvent.keyboard('{ArrowDown}')
+    const first = screen.getAllByRole('option')[0]
+    expect(first).toHaveAttribute('aria-selected', 'true')
+    expect(input).toHaveAttribute('aria-activedescendant', first.id)
+
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}')
+    expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{ArrowUp}{Enter}')
+
+    expect(onOpenRoom).toHaveBeenCalledWith(1)
+    expect(onOpenProfile).not.toHaveBeenCalled()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(input).toHaveValue('')
+  })
+
+  it('opens the owner profile when choosing a vehicle', async () => {
+    mockSearchData()
+    const { input, onOpenProfile } = setup()
+    await userEvent.type(input, '59x1')
+    await userEvent.click(await screen.findByRole('option', { name: /59X1-111\.11/ }))
+    expect(onOpenProfile).toHaveBeenCalledWith(7)
+  })
+
+  it('closes the list with Escape, then clears the text with a second Escape', async () => {
+    mockSearchData()
+    const { input } = setup()
+    await userEvent.type(input, 'duc')
+    await screen.findByRole('listbox')
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(input).toHaveValue('duc')
+    await userEvent.keyboard('{Escape}')
+    expect(input).toHaveValue('')
+  })
+
+  it('says when nothing matches', async () => {
+    mockSearchData()
+    const { input } = setup()
+    await userEvent.type(input, 'zzz')
+    expect(await screen.findByText('Không tìm thấy kết quả cho “zzz”')).toBeInTheDocument()
+  })
+
+  it('focuses the search box with "/" unless typing in another field', async () => {
+    mockSearchData()
+    const { input } = setup()
+    const other = screen.getByRole('textbox', { name: 'Ô khác' })
+
+    await userEvent.click(other)
+    await userEvent.keyboard('/')
+    expect(other).toHaveFocus()
+    expect(other).toHaveValue('/')
+
+    other.blur()
+    await userEvent.keyboard('/')
+    expect(input).toHaveFocus()
+    expect(input).toHaveValue('')
+  })
+})
