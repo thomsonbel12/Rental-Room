@@ -101,7 +101,7 @@ Làm theo **3 đợt**, mỗi đợt dùng được ngay và có test riêng: (1
   - Với mỗi người, xét các lần ở **giao** tháng P: ngày vào ≤ cuối tháng, và ngày đi trống hoặc ≥ ngày 1.
   - Chọn lần có **ngày vào sớm nhất**. Nhờ luật "không chồng ngày", đó là phòng người đó đang ở ngày 1, hoặc phòng đầu tiên họ dọn vào nếu họ đến giữa tháng.
   - Hoá đơn tháng P của phòng đó cộng một dòng cho mỗi xe của người đó. Phòng khác không thu.
-  - Nếu ngày vào sớm nhất trùng nhau (chuyển phòng đúng ngày 1): chọn lần ở có ngày đi trống hoặc muộn hơn. Dòng hoá đơn kiểu `FIXED_FEE`, mô tả vd "Gửi xe máy 59X1-123.45" (xe không biển: "Gửi xe đạp"). Thứ tự: phí chung → phí riêng phòng → phí xe. Xe phí 0 không tạo dòng.
+  - Nếu ngày vào sớm nhất trùng nhau: chọn lần ở có ngày đi trống hoặc muộn hơn. Ngày đi là ngày cuối còn tính (giống tiền phòng): người chuyển từ P101 sang P102 đúng ngày 1 thì tháng đó vẫn tính ở P101 (đã chốt với người dùng 2026-12-08); từ tháng sau mới ở P102. Dòng hoá đơn kiểu `FIXED_FEE`, mô tả vd "Gửi xe máy 59X1-123.45" (xe không biển: "Gửi xe đạp"). Thứ tự: phí chung → phí riêng phòng → phí xe. Xe phí 0 không tạo dòng.
 - Tạm tính: backend trả danh sách phí xe của phòng theo tháng (endpoint riêng, cùng hàm backend dùng khi lập hoá đơn) → `estimateBill` nhận thêm danh sách này; không tự tính lại ở FE.
 - Xoá xe / đổi phí không ảnh hưởng hoá đơn đã lập.
 
