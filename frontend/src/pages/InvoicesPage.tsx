@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { deleteInvoice, generateInvoices, listInvoices, payInvoice } from '../api/invoices'
 import type { InvoiceSummary, Period, SkippedRoom } from '../api/types'
 import { formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
+import RoomLink from '../components/RoomLink'
+import type { OpenRoom } from '../navigation'
 import InvoiceDetail from './InvoiceDetail'
 
 interface GenerateResult {
@@ -9,7 +11,7 @@ interface GenerateResult {
   skipped: SkippedRoom[]
 }
 
-function InvoicesPage() {
+function InvoicesPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [period, setPeriod] = useState<Period>(previousPeriod())
   const [invoices, setInvoices] = useState<InvoiceSummary[] | null>(null)
   const [error, setError] = useState('')
@@ -152,7 +154,9 @@ function InvoicesPage() {
           <tbody>
             {invoices.map((invoice) => (
               <tr key={invoice.id}>
-                <td data-label="Phòng">{invoice.roomCode}</td>
+                <td data-label="Phòng">
+                  <RoomLink code={invoice.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(invoice.roomId, period))} />
+                </td>
                 <td data-label="Người thuê">{invoice.tenantName}</td>
                 <td data-label="Tổng tiền" className="num">
                   {formatVnd(invoice.total)}

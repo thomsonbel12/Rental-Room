@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createRoom, deleteRoom, listRooms, updateRoom } from '../api/rooms'
 import type { RoomResponse } from '../api/types'
+import RoomLink from '../components/RoomLink'
 import { formatVnd } from '../lib/format'
+import type { OpenRoom } from '../navigation'
 
-function RoomsPage() {
+function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [rooms, setRooms] = useState<RoomResponse[] | null>(null)
   const [error, setError] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -126,7 +128,9 @@ function RoomsPage() {
           <tbody>
             {rooms.map((room) => (
               <tr key={room.id}>
-                <td data-label="Mã phòng">{room.code}</td>
+                <td data-label="Mã phòng">
+                  <RoomLink code={room.code} onOpen={onOpenRoom && (() => onOpenRoom(room.id))} />
+                </td>
                 <td data-label="Tiền phòng" className="num">
                   {formatVnd(room.monthlyRent)}
                 </td>

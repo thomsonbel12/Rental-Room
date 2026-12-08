@@ -45,5 +45,14 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Nút: `.btn` + `.btn-primary` / `.btn-secondary` / `.btn-danger` (nút `disabled` tự mờ đi).
 - Thông báo: `.alert-error`, `.alert-warning`, `.alert-success`; nhãn trạng thái: `.badge` + biến thể (`.badge-success`, `.badge-muted`).
 - Bảng: `.table-responsive`, **mỗi `<td>` có `data-label`** trùng chữ tiêu đề cột (điện thoại hiện bảng dạng thẻ nhờ nó); số tiền/chỉ số thêm `.num`.
+- Link dạng nút: `.link-button` (mã phòng, "Sửa phí ở Cài đặt"); các bước có thứ tự: `<ol className="steps">`.
 - Thứ không được in (nút, điều hướng): `.no-print`.
 - Mobile-first, điểm ngắt 640px; input/select giữ cỡ chữ ≥ 16px để iOS không tự phóng to.
+
+## Trang Chi tiết phòng
+
+- `src/pages/RoomDetailPage.tsx` là nơi nhập theo **một phòng** (chỉ số → tạm tính → lập hoá đơn → thu tiền,
+  kèm lịch sử hoá đơn). Các trang theo tháng (Chỉ số, Hoá đơn) vẫn giữ để nhập hàng loạt.
+- Mở trang phòng: trang nhận prop `onOpenRoom` (`OpenRoom` trong `src/navigation.ts`) và hiện mã phòng bằng
+  `<RoomLink>`; `App` giữ state `roomDetail` và chỉ ẩn trang gọi, nên "Quay lại" giữ nguyên tháng đang chọn.
+- Tạm tính (`src/lib/estimate.ts`) chỉ để xem trước, phải cùng công thức với `BillingCalculator` ở backend.

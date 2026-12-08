@@ -9,7 +9,9 @@ import type {
   RoomResponse,
   TenantResponse,
 } from '../api/types'
+import RoomLink from '../components/RoomLink'
 import { formatDate, formatVnd } from '../lib/format'
+import type { OpenRoom } from '../navigation'
 
 const statusLabels: Record<ContractStatus, string> = {
   ACTIVE: 'Đang hiệu lực',
@@ -24,7 +26,7 @@ function today(): string {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
-function ContractsPage() {
+function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [contracts, setContracts] = useState<ContractResponse[] | null>(null)
   const [rooms, setRooms] = useState<RoomResponse[]>([])
   const [tenants, setTenants] = useState<TenantResponse[]>([])
@@ -229,7 +231,9 @@ function ContractsPage() {
           <tbody>
             {contracts.map((contract) => (
               <tr key={contract.id}>
-                <td data-label="Phòng">{contract.roomCode}</td>
+                <td data-label="Phòng">
+                  <RoomLink code={contract.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(contract.roomId))} />
+                </td>
                 <td data-label="Người thuê">{contract.tenantName}</td>
                 <td data-label="Ngày bắt đầu">{formatDate(contract.startDate)}</td>
                 <td data-label="Ngày kết thúc">{contract.endDate ? formatDate(contract.endDate) : ''}</td>

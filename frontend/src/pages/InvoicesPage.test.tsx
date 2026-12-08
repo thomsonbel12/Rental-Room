@@ -257,3 +257,19 @@ describe('InvoicesPage', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('InvoicesPage room links', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('opens the room detail for the chosen month when the room code is clicked', async () => {
+    mockApi({ [`GET ${listUrl}`]: () => jsonResponse([{ ...makeSummary(9, 'P101', 3180000), roomId: 1 }]) })
+    const onOpenRoom = vi.fn()
+    render(<InvoicesPage onOpenRoom={onOpenRoom} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
+
+    expect(onOpenRoom).toHaveBeenCalledWith(1, period)
+  })
+})

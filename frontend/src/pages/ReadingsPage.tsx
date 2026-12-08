@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { listReadings, saveReading } from '../api/readings'
 import type { Period, ReadingRow } from '../api/types'
+import RoomLink from '../components/RoomLink'
 import { formatPeriod, isValidPeriod, previousPeriod } from '../lib/format'
+import type { OpenRoom } from '../navigation'
 
 type RowMessage = { kind: 'error' | 'success' | 'warning'; lines: string[] }
 
@@ -22,9 +24,10 @@ interface ReadingTableRowProps {
   row: ReadingRow
   period: Period
   onSaved: (row: ReadingRow, period: Period) => void
+  onOpenRoom?: OpenRoom
 }
 
-function ReadingTableRow({ row, period, onSaved }: ReadingTableRowProps) {
+function ReadingTableRow({ row, period, onSaved, onOpenRoom }: ReadingTableRowProps) {
   const [electricity, setElectricity] = useState(row.electricity === null ? '' : String(row.electricity))
   const [water, setWater] = useState(row.water === null ? '' : String(row.water))
   const [saving, setSaving] = useState(false)
@@ -61,7 +64,9 @@ function ReadingTableRow({ row, period, onSaved }: ReadingTableRowProps) {
 
   return (
     <tr>
-      <td data-label="Phòng">{row.roomCode}</td>
+      <td data-label="Phòng">
+        <RoomLink code={row.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(row.roomId, period))} />
+      </td>
       <td data-label="Người thuê">{row.tenantName}</td>
       <td data-label="Điện cũ" className="num">
         {row.previousElectricity}
@@ -129,7 +134,7 @@ function ReadingTableRow({ row, period, onSaved }: ReadingTableRowProps) {
   )
 }
 
-function ReadingsPage() {
+function ReadingsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [period, setPeriod] = useState<Period>(previousPeriod())
   const [rows, setRows] = useState<ReadingRow[] | null>(null)
   const [error, setError] = useState('')
@@ -207,6 +212,7 @@ function ReadingsPage() {
                 row={row}
                 period={period}
                 onSaved={handleSaved}
+                onOpenRoom={onOpenRoom}
               />
             ))}
           </tbody>

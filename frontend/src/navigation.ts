@@ -1,4 +1,5 @@
 import { DoorOpen, FileText, Gauge, ReceiptText, Settings, Users, type LucideIcon } from 'lucide-react'
+import type { Period } from './api/types'
 
 export type PageKey = 'rooms' | 'tenants' | 'contracts' | 'readings' | 'invoices' | 'settings'
 
@@ -34,3 +35,6 @@ const allItems = [...navGroups.flatMap((g) => g.items), settingsItem]
 export function pageLabel(key: PageKey): string {
   return allItems.find((item) => item.key === key)?.label ?? ''
 }
+
+// Mở trang Chi tiết phòng; period: tháng đang xem ở trang gọi (bỏ trống = tháng trước)
+export type OpenRoom = (roomId: number, period?: Period) => void

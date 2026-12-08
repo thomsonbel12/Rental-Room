@@ -2,16 +2,20 @@ import { Menu, Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import Sidebar from './components/Sidebar'
 import { applyTheme, getInitialTheme, type Theme } from './lib/theme'
+import type { Period } from './api/types'
 import { pageLabel, type PageKey } from './navigation'
 import ContractsPage from './pages/ContractsPage'
 import InvoicesPage from './pages/InvoicesPage'
 import ReadingsPage from './pages/ReadingsPage'
+import RoomDetailPage from './pages/RoomDetailPage'
 import RoomsPage from './pages/RoomsPage'
 import SettingsPage from './pages/SettingsPage'
 import TenantsPage from './pages/TenantsPage'
 
 function App() {
   const [page, setPage] = useState<PageKey>('rooms')
+  // Trang Chi tiết phòng mở đè lên trang hiện tại; "Quay lại" về đúng trang đó (page không đổi)
+  const [roomDetail, setRoomDetail] = useState<{ roomId: number; period?: Period } | null>(null)
   // Ngăn kéo menu chỉ dùng dưới 1024px; từ 1024px sidebar luôn hiện (CSS lo phần đó)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -29,7 +33,12 @@ function App() {
 
   function navigate(key: PageKey) {
     setPage(key)
+    setRoomDetail(null)
     setDrawerOpen(false)
+  }
+
+  function openRoom(roomId: number, period?: Period) {
+    setRoomDetail({ roomId, period })
   }
 
   // Mở ngăn kéo: đưa focus vào trong; Escape: đóng và trả focus về nút ☰
@@ -61,7 +70,7 @@ function App() {
           <Menu aria-hidden="true" className="size-6" />
         </button>
         {/* span, không phải heading: trang bên dưới đã có <h1> cùng tên */}
-        <span className="font-semibold">{pageLabel(page)}</span>
+        <span className="font-semibold">{roomDetail ? 'Chi tiết phòng' : pageLabel(page)}</span>
       </header>
 
       {drawerOpen && (
@@ -80,7 +89,7 @@ function App() {
       >
         <div className="h-full rounded-3xl border border-glass-border bg-glass shadow-glass backdrop-blur-xl">
           <Sidebar
-            current={page}
+            current={roomDetail ? 'rooms' : page}
             onNavigate={navigate}
             onClose={() => closeDrawer({ returnFocus: true })}
             closeButtonRef={closeButtonRef}
@@ -106,12 +115,24 @@ function App() {
 
       <div className="lg:pl-72">
         <main className="mx-auto max-w-280 p-4 sm:p-6 lg:mx-0">
-          {page === 'rooms' && <RoomsPage />}
-          {page === 'tenants' && <TenantsPage />}
-          {page === 'contracts' && <ContractsPage />}
-          {page === 'readings' && <ReadingsPage />}
-          {page === 'invoices' && <InvoicesPage />}
-          {page === 'settings' && <SettingsPage />}
+          {roomDetail && (
+            <RoomDetailPage
+              key={roomDetail.roomId}
+              roomId={roomDetail.roomId}
+              initialPeriod={roomDetail.period}
+              onBack={() => setRoomDetail(null)}
+              onOpenSettings={() => navigate('settings')}
+            />
+          )}
+          {/* Trang gọi chỉ bị ẩn (không bị gỡ) khi mở chi tiết phòng, nên "Quay lại" giữ nguyên tháng đang chọn */}
+          <div hidden={roomDetail !== null}>
+            {page === 'rooms' && <RoomsPage onOpenRoom={openRoom} />}
+            {page === 'tenants' && <TenantsPage />}
+            {page === 'contracts' && <ContractsPage onOpenRoom={openRoom} />}
+            {page === 'readings' && <ReadingsPage onOpenRoom={openRoom} />}
+            {page === 'invoices' && <InvoicesPage onOpenRoom={openRoom} />}
+            {page === 'settings' && <SettingsPage />}
+          </div>
         </main>
       </div>
     </>

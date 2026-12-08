@@ -5,6 +5,73 @@ import App from './App'
 
 const navLabels = ['Phòng', 'Người thuê', 'Hợp đồng', 'Chỉ số điện nước', 'Hoá đơn', 'Cài đặt']
 
+// API giả có một phòng P101 (các danh sách khác rỗng) để mở được trang Chi tiết phòng
+function stubFetchWithOneRoom() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockImplementation(async (url: string) => {
+      if (url === '/api/rooms') {
+        return new Response(JSON.stringify([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]))
+      }
+      if (url === '/api/settings/billing') {
+        return new Response(JSON.stringify({ electricityPrice: 3500, waterPrice: 15000, fixedFees: [] }))
+      }
+      if (url.startsWith('/api/readings?period=')) {
+        const row = { roomId: 1, roomCode: 'P101', tenantName: 'An', previousElectricity: 100, previousWater: 10 }
+        return new Response(JSON.stringify([{ ...row, electricity: null, water: null, locked: false }]))
+      }
+      return new Response('[]')
+    }),
+  )
+}
+
+describe('App room detail', () => {
+  beforeEach(stubFetchWithOneRoom)
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    localStorage.clear()
+    delete document.documentElement.dataset.theme
+  })
+
+  it('opens the room detail from the rooms list and goes back', async () => {
+    render(<App />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
+
+    expect(await screen.findByRole('heading', { name: 'Phòng P101' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Phòng' })).toHaveAttribute('aria-current', 'page')
+    await screen.findByText('Phòng chưa có hoá đơn nào')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
+
+    expect(await screen.findByRole('button', { name: 'P101' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Phòng P101' })).not.toBeInTheDocument()
+  })
+
+  it('leaves the room detail when choosing another page in the sidebar', async () => {
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
+    await screen.findByText('Phòng chưa có hoá đơn nào')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Phòng' }))
+
+    expect(await screen.findByRole('button', { name: 'P101' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Phòng P101' })).not.toBeInTheDocument()
+  })
+
+  it('opens the settings page from the room detail', async () => {
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
+    await screen.findByText('Phòng chưa có hoá đơn nào')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa phí ở Cài đặt' }))
+
+    expect(screen.getByRole('button', { name: 'Cài đặt' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('heading', { name: 'Phòng P101' })).not.toBeInTheDocument()
+  })
+})
+
 describe('App', () => {
   beforeEach(() => {
     // Trang Phòng (mặc định) gọi API khi mount

@@ -137,3 +137,23 @@ describe('ContractsPage', () => {
     expect(screen.getByText('31/03/2026')).toBeInTheDocument()
   })
 })
+
+describe('ContractsPage room links', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('opens the room detail when the room code is clicked', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([activeContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+    })
+    const onOpenRoom = vi.fn()
+    render(<ContractsPage onOpenRoom={onOpenRoom} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
+
+    expect(onOpenRoom).toHaveBeenCalledWith(1)
+  })
+})

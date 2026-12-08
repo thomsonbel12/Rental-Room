@@ -50,3 +50,19 @@ describe('RoomsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Mã phòng P101 đã tồn tại')
   })
 })
+
+describe('RoomsPage room links', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('opens the room detail when the room code is clicked', async () => {
+    mockApi({ 'GET /api/rooms': () => jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]) })
+    const onOpenRoom = vi.fn()
+    render(<RoomsPage onOpenRoom={onOpenRoom} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
+
+    expect(onOpenRoom).toHaveBeenCalledWith(1)
+  })
+})

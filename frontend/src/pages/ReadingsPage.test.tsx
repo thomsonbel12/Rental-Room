@@ -220,3 +220,19 @@ describe('ReadingsPage', () => {
     expect(screen.getByText('P101')).toBeInTheDocument()
   })
 })
+
+describe('ReadingsPage room links', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('opens the room detail for the chosen month when the room code is clicked', async () => {
+    mockApi({ [`GET ${listUrl}`]: () => jsonResponse([makeRow(1, 'P101')]) })
+    const onOpenRoom = vi.fn()
+    render(<ReadingsPage onOpenRoom={onOpenRoom} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
+
+    expect(onOpenRoom).toHaveBeenCalledWith(1, period)
+  })
+})
