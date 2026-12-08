@@ -56,8 +56,9 @@ function MaintenancePage({
     listMaintenance()
       .then((list) => {
         setItems(list)
+        // Chỉ mở nếu phiếu vẫn chưa xong (có thể vừa được hoàn thành ở tab khác) và người dùng chưa tự mở khung nào
         const chosen = list.find((m) => m.id === initialOpenId)
-        if (chosen) setDraft({ mode: 'edit', item: chosen })
+        if (chosen && isUnfinished(chosen)) setDraft((open) => open ?? { mode: 'edit', item: chosen })
       })
       .catch((e: Error) => setError(e.message))
     listRooms()

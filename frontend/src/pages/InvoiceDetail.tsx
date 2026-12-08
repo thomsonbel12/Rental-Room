@@ -1,5 +1,5 @@
 import { Copy } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getInvoice, payInvoice } from '../api/invoices'
 import type { InvoiceDetail as InvoiceDetailData } from '../api/types'
 import { formatDateTime, formatPeriod, formatVnd } from '../lib/format'
@@ -16,7 +16,9 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
   const [invoice, setInvoice] = useState<InvoiceDetailData | null>(null)
   const [error, setError] = useState('')
   const [paying, setPaying] = useState(false)
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  // attempt tăng mỗi lần bấm: đếm lại giờ ẩn câu báo và để vùng status đọc lại câu báo lỗi lặp lại
+  const [copy, setCopy] = useState<{ state: 'idle' | 'copied' | 'failed'; attempt: number }>({ state: 'idle', attempt: 0 })
+  const messageBoxRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     // ignore: bỏ kết quả nếu đã chuyển sang hoá đơn khác hoặc đã đóng
@@ -58,18 +60,19 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
     try {
       if (!navigator.clipboard) throw new Error('Trình duyệt không hỗ trợ sao chép')
       await navigator.clipboard.writeText(invoiceMessage(invoice))
-      setCopyState('copied')
+      setCopy((c) => ({ state: 'copied', attempt: c.attempt + 1 }))
     } catch {
-      setCopyState('failed')
+      setCopy((c) => ({ state: 'failed', attempt: c.attempt + 1 }))
     }
   }
 
-  // Câu "Đã sao chép" tự ẩn sau một lúc
+  // Mỗi lần bấm (attempt mới): "Đã sao chép" đếm lại 3 giây; lỗi thì đưa focus vào ô tin nhắn (tự chọn hết chữ)
   useEffect(() => {
-    if (copyState !== 'copied') return
-    const timer = setTimeout(() => setCopyState('idle'), COPIED_NOTICE_MS)
+    if (copy.state === 'failed') messageBoxRef.current?.focus()
+    if (copy.state !== 'copied') return
+    const timer = setTimeout(() => setCopy((c) => ({ ...c, state: 'idle' })), COPIED_NOTICE_MS)
     return () => clearTimeout(timer)
-  }, [copyState])
+  }, [copy.state, copy.attempt])
 
   const backButton = (
     <button type="button" className="btn btn-secondary no-print" onClick={onBack}>
@@ -118,15 +121,26 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
         </p>
       )}
       {/* Vùng live luôn có trong DOM (vùng vừa thêm vào thường không được đọc); rỗng thì không chiếm chỗ */}
-      <p role="status" className={copyState === 'idle' ? 'sr-only' : copyState === 'copied' ? 'alert-success no-print' : 'alert-warning no-print'}>
-        {copyState === 'copied' && 'Đã sao chép tin nhắn'}
-        {copyState === 'failed' && 'Không sao chép được, hãy chọn và sao chép đoạn tin nhắn bên dưới.'}
+      {/* span có key = attempt: mỗi lần bấm là nút chữ mới nên câu báo giống lần trước vẫn được đọc lại */}
+      <p
+        role="status"
+        className={
+          copy.state === 'idle' ? 'sr-only' : copy.state === 'copied' ? 'alert-success no-print' : 'alert-warning no-print'
+        }
+      >
+        {copy.state !== 'idle' && (
+          <span key={copy.attempt}>
+            {copy.state === 'copied'
+              ? 'Đã sao chép tin nhắn'
+              : 'Không sao chép được, hãy chọn và sao chép đoạn tin nhắn bên dưới.'}
+          </span>
+        )}
       </p>
-      {copyState === 'failed' && (
+      {copy.state === 'failed' && (
         <label className="field no-print mb-4">
           Tin nhắn hoá đơn
           <textarea
-            aria-label="Tin nhắn hoá đơn"
+            ref={messageBoxRef}
             readOnly
             rows={invoice.lines.length + 4}
             value={invoiceMessage(invoice)}

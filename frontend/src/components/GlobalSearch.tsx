@@ -144,7 +144,9 @@ export default function GlobalSearch({
     loading.current = true
     const request = ++latestRequest.current
     setError('')
-    Promise.all([listRooms(), listTenants(), listCurrentVehicles(), listMaintenance()])
+    // Phiếu sửa chữa lỗi thì chỉ mất nhóm Sửa chữa, vẫn tìm được phòng / người thuê / xe
+    const repairs = listMaintenance().catch((): MaintenanceResponse[] => [])
+    Promise.all([listRooms(), listTenants(), listCurrentVehicles(), repairs])
       .then(([rooms, tenants, vehicles, maintenance]) => {
         if (request !== latestRequest.current) return
         setData({ rooms, tenants, vehicles, maintenance })

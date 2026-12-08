@@ -69,6 +69,35 @@ describe('MaintenancePage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('does not auto-open a request that is already done', async () => {
+    mockPage(() => [tap, aircon])
+    render(<MaintenancePage initialOpenId={aircon.id} />)
+
+    await screen.findByRole('table', { name: 'Phiếu sửa chữa' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('keeps a form the user opened before the list arrived', async () => {
+    let release: () => void = () => {}
+    mockApi({
+      'GET /api/maintenance': () =>
+        new Promise((resolve) => {
+          release = () => resolve(jsonResponse([tap, light]))
+        }),
+      'GET /api/rooms': () => jsonResponse(rooms),
+    })
+    render(<MaintenancePage initialOpenId={light.id} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Báo hỏng' }))
+    const drawer = screen.getByRole('dialog')
+    expect(within(drawer).queryByDisplayValue('Đèn cầu thang')).not.toBeInTheDocument()
+    release()
+
+    await screen.findByRole('table', { name: 'Phiếu sửa chữa' })
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(within(screen.getByRole('dialog')).queryByDisplayValue('Đèn cầu thang')).not.toBeInTheDocument()
+  })
+
   it('lists requests with place, status badge, cost and a link to the expense month', async () => {
     mockPage(() => [tap, light, aircon])
     const onOpenRoom = vi.fn()

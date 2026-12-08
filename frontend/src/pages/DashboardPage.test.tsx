@@ -386,6 +386,35 @@ describe('DashboardPage month input', () => {
     expect(onNavigate).toHaveBeenCalledWith('residents')
   })
 
+  it('shows at most 5 people needing residence action, then "và N người khác"; "Không có" when nobody', async () => {
+    const person = (tenantId: number, until: string | null): ResidentResponse => ({
+      tenantId,
+      fullName: `NGƯỜI ${tenantId}`,
+      phone: '0900',
+      roomId: 1,
+      roomCode: `P${100 + tenantId}`,
+      contractId: tenantId,
+      role: 'HOLDER',
+      moveInDate: '2026-01-01',
+      temporaryResidenceUntil: until,
+      vehicleCount: 0,
+    })
+    mockDashboard({ ...sample, residents: [1, 2, 3, 4, 5, 6, 7].map((id) => person(id, null)) })
+    const { unmount } = render(<DashboardPage initialPeriod="2026-11" />)
+
+    const heading = await screen.findByRole('heading', { name: 'Tạm trú cần gia hạn (7)' })
+    const group = heading.closest('.todo-group') as HTMLElement
+    expect(within(group).getAllByText('Chưa đăng ký')).toHaveLength(5)
+    expect(within(group).getByText('và 2 người khác')).toBeInTheDocument()
+    unmount()
+
+    mockDashboard({ ...sample, residents: [person(1, '2099-01-01')] })
+    render(<DashboardPage initialPeriod="2026-11" />)
+    const empty = (await screen.findByRole('heading', { name: 'Tạm trú cần gia hạn (0)' })).closest('.todo-group') as HTMLElement
+    expect(within(empty).getByText('Không có')).toBeInTheDocument()
+    expect(within(empty).queryByRole('list')).not.toBeInTheDocument()
+  })
+
   it('shows a residents load failure inside the residence to-do group too', async () => {
     const fetchMock = mockDashboard(sample)
     const routes = fetchMock.getMockImplementation()!

@@ -114,6 +114,10 @@ Spec: `docs/superpowers/specs/2026-12-09-reminders-invoice-share-design.md`. Ch�
 - Quyết định: người chưa đăng ký tạm trú **có** vào nhóm (xếp sau người có ngày); hoá đơn không có thu một phần nên "Còn phải trả" = tổng khi chưa thu;
   chưa có thông tin ngân hàng trong Cài đặt nên tin nhắn không có dòng chuyển khoản.
 - Để sau: thông tin chuyển khoản / QR trong Cài đặt rồi thêm vào tin nhắn.
+- Vòng sửa sau review: tìm kiếm chung không hỏng khi `/api/maintenance` lỗi; tự mở phiếu chỉ khi còn chưa xong và chưa có khung mở;
+  sao chép: đếm lại 3 giây mỗi lần bấm, báo lỗi lặp lại được đọc lại, lỗi thì focus ô tin nhắn; Tổng quan dùng `todayIso`;
+  nhóm tạm trú giãn dòng, "tên · phòng" đi liền. Frontend: 41 file test, 366 test pass; build, lint sạch.
+  Mục 4 và 8 của review: bỏ qua theo chỉ đạo.
 
 ## Bước tiếp theo
 

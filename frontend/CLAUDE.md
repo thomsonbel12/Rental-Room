@@ -206,17 +206,20 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Xoá phòng: hỏi xác nhận kèm "Các phiếu sửa chữa của phòng cũng bị xoá." (FK `ON DELETE CASCADE`).
 - Tìm kiếm chung có nhóm "Sửa chữa" (icon `Wrench`): chỉ phiếu **chưa xong**, khớp việc hoặc nơi (`placeLabel`), chi tiết `nơi · trạng thái`.
   Chọn → `onOpenMaintenance(id)`: `App` mở trang Sửa chữa với `initialOpenId` + `key` tăng dần (`maintenanceSeq`), trang tải xong thì mở
-  ngăn sửa của phiếu đó (không còn thì chỉ hiện danh sách). Đi trang bằng menu thì xoá lựa chọn này.
+  ngăn sửa của phiếu đó — chỉ khi phiếu còn chưa xong và người dùng chưa tự mở khung nào (không thì chỉ hiện danh sách). Đi trang bằng menu
+  thì xoá lựa chọn này. `/api/maintenance` lỗi thì ô tìm chỉ mất nhóm Sửa chữa (`.catch(() => [])`), các nhóm khác vẫn tìm được.
 
 ## Nhắc việc & gửi hoá đơn (Đợt 7)
 
 - Tổng quan, Việc cần làm: nhóm "Tạm trú cần gia hạn (n)" sau nhóm Sửa chữa, từ dữ liệu người đang ở đã tải cho ô "Người đang ở"
   (đang tải / lỗi giống ô đó: `(–)` + ghi chú, chỉ trong nhóm). Chọn người bằng `residencesToRenew(residents, today)` (`src/lib/residents.ts`):
   hết hạn / sắp hết (≤ 30 ngày) / **chưa đăng ký** — người có ngày trước (hết hạn sớm nhất đầu), chưa đăng ký sau (theo phòng, tên).
-  Mỗi người một dòng (`basis-full`): `<TenantLink>` · `<RoomLink>` `<ResidenceBadge>`; tối đa 5 + "và N người khác" + nút "Xem người đang ở".
+  Mỗi người một dòng (`basis-full`): `<span>` gói `<TenantLink>` · `<RoomLink>` (đi liền nhau), rồi `<ResidenceBadge>` (hẹp thì xuống dòng dưới);
+  danh sách giãn `gap-y-2` (`TodoGroup listClassName`) vì nhãn cao hơn chữ; tối đa 5 + "và N người khác" + nút "Xem người đang ở".
 - Chi tiết hoá đơn: nút "Sao chép tin nhắn" (icon `Copy`) chép chữ thường từ `invoiceMessage(invoice)` (`src/lib/invoiceMessage.ts`, test so chuỗi
   chính xác): phòng, tháng, từng khoản (điện / nước kèm chỉ số cũ → mới, số lượng × đơn giá), tổng, "Còn phải trả" (UNPAID) hoặc
   "Đã thanh toán ngày …". Chỉ đọc số trong hoá đơn, không tính lại; Cài đặt chưa có thông tin ngân hàng nên không có dòng đó.
-  Kết quả báo qua `<p role="status">` luôn có trong DOM ("Đã sao chép tin nhắn", tự ẩn sau 3 giây); không có `navigator.clipboard`
-  hoặc bị chặn → câu cảnh báo + `textarea` chỉ đọc (`aria-label="Tin nhắn hoá đơn"`) để tự chép. Test: gán `navigator.clipboard`
+  Kết quả báo qua `<p role="status">` luôn có trong DOM ("Đã sao chép tin nhắn", tự ẩn sau 3 giây, mỗi lần bấm đếm lại; câu báo nằm trong
+  `<span key={attempt}>` nên lỗi lặp lại vẫn được đọc lại); không có `navigator.clipboard` hoặc bị chặn → câu cảnh báo + `textarea` chỉ đọc
+  (nhãn "Tin nhắn hoá đơn" là `<label>` bọc ngoài), focus vào ô và chọn hết chữ để tự chép. Test: gán `navigator.clipboard`
   bằng `Object.defineProperty` và bấm bằng `fireEvent` (userEvent tự cài clipboard giả riêng).

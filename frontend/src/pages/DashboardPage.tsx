@@ -47,7 +47,7 @@ import {
   summarizeRooms,
   type RoomState,
 } from '../lib/dashboard'
-import { formatDate, formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
+import { formatDate, formatPeriod, formatVnd, isValidPeriod, previousPeriod, todayIso } from '../lib/format'
 import { isUnfinished, placeLabel } from '../lib/maintenance'
 import { residencesToRenew, summarizeResidents } from '../lib/residents'
 import ResidenceBadge from '../components/ResidenceBadge'
@@ -91,13 +91,6 @@ const ROOM_STATES: Record<RoomState, { label: string; icon: typeof CircleCheck }
   paid: { label: 'Đã thu', icon: CircleCheck },
 }
 
-// Ngày hôm nay theo giờ máy, dạng 'YYYY-MM-DD'
-function today(): string {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
-}
 
 function daysLeftText(daysLeft: number): string {
   if (daysLeft < 0) return `Quá hạn ${-daysLeft} ngày`
@@ -233,7 +226,7 @@ function DashboardBody({
   const result = profitAndLoss(invoices, data.expenses)
   const todo = buildTodo(data.readings, invoices)
   const board = roomBoard(data.rooms, data.readings, invoices)
-  const expiring = expiringContracts(data.contracts, today(), EXPIRING_WITHIN_DAYS)
+  const expiring = expiringContracts(data.contracts, todayIso(), EXPIRING_WITHIN_DAYS)
   const moves = movesInPeriod(data.contracts, period)
   const debts = olderUnpaid(data.periods, data.invoicesByPeriod, period)
   const open = (roomId: number) => openRoom && (() => openRoom(roomId))
@@ -593,15 +586,19 @@ function ResidenceTodo({
       </div>
     )
   }
-  const list = residencesToRenew(current.residents, today())
+  const list = residencesToRenew(current.residents, todayIso())
   const more = list.length - RESIDENCE_SHOWN
   return (
-    <TodoGroup title={title} count={list.length}>
+    // Nhãn tạm trú cao hơn dòng chữ nên giãn dòng thêm (gap-y-2) cho bằng mắt các nhóm khác;
+    // "tên · phòng" đi liền nhau, hẹp thì cả nhãn xuống dòng dưới
+    <TodoGroup title={title} count={list.length} listClassName="gap-y-2">
       {list.slice(0, RESIDENCE_SHOWN).map((r) => (
-        <li key={`${r.tenantId}-${r.contractId}`} className="flex basis-full flex-wrap items-center gap-x-1.5 gap-y-1">
-          <TenantLink tenantId={r.tenantId} name={r.fullName} />
-          {' · '}
-          <RoomLink code={r.roomCode} onOpen={openRoom(r.roomId)} />{' '}
+        <li key={`${r.tenantId}-${r.contractId}`} className="flex basis-full flex-wrap items-center gap-x-2 gap-y-1">
+          <span>
+            <TenantLink tenantId={r.tenantId} name={r.fullName} />
+            {' · '}
+            <RoomLink code={r.roomCode} onOpen={openRoom(r.roomId)} />
+          </span>{' '}
           <ResidenceBadge until={r.temporaryResidenceUntil} />
         </li>
       ))}
@@ -617,13 +614,23 @@ function ResidenceTodo({
   )
 }
 
-function TodoGroup({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+function TodoGroup({
+  title,
+  count,
+  listClassName,
+  children,
+}: {
+  title: string
+  count: number
+  listClassName?: string
+  children: React.ReactNode
+}) {
   return (
     <div className="todo-group">
       <h3>
         {title} ({count})
       </h3>
-      {count === 0 ? <p className="mb-0 text-ink-muted">Không có</p> : <ul>{children}</ul>}
+      {count === 0 ? <p className="mb-0 text-ink-muted">Không có</p> : <ul className={listClassName}>{children}</ul>}
     </div>
   )
 }

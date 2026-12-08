@@ -201,6 +201,41 @@ describe('GlobalSearch', () => {
     expect(onOpenRoom).not.toHaveBeenCalled()
   })
 
+  it('still searches rooms and tenants when repairs fail to load', async () => {
+    mockApi({
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/vehicles/current': () => jsonResponse(vehicles),
+      'GET /api/maintenance': () => jsonResponse({ message: 'Lỗi' }, 500),
+    })
+    const { input } = setup()
+    await userEvent.type(input, 'duc')
+    expect(await screen.findByRole('option', { name: /NGUYỄN VĂN ĐỨC/ })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    await userEvent.clear(input)
+    await userEvent.type(input, 'p10')
+    const listbox = await screen.findByRole('listbox')
+    expect(within(listbox).getAllByRole('option')).toHaveLength(2)
+    expect(within(listbox).queryByRole('group', { name: 'Sửa chữa' })).not.toBeInTheDocument()
+  })
+
+  it('reaches the repairs group with the arrow keys and opens it with Enter', async () => {
+    mockSearchData()
+    const { input, onOpenMaintenance, onOpenRoom } = setup()
+    await userEvent.type(input, 'p101')
+    await screen.findByRole('listbox')
+
+    // gợi ý: P101 (Phòng), rồi "Vòi nước rỉ" (Sửa chữa)
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    const repairOption = screen.getByRole('option', { name: /Vòi nước rỉ/ })
+    expect(repairOption).toHaveAttribute('aria-selected', 'true')
+    expect(input).toHaveAttribute('aria-activedescendant', repairOption.id)
+    await userEvent.keyboard('{Enter}')
+    expect(onOpenMaintenance).toHaveBeenCalledWith(11)
+    expect(onOpenRoom).not.toHaveBeenCalled()
+  })
+
   it('closes the list with Escape, then clears the text with a second Escape', async () => {
     mockSearchData()
     const { input } = setup()
