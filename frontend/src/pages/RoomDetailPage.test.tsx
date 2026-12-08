@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatVnd as rawFormatVnd } from '../lib/format'
 import RoomDetailPage from './RoomDetailPage'
-import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
+import { cellLabelsMatchHeaders, jsonResponse, mockApi, pickMonth, sentBody } from './testUtils'
 
 // Testing Library chuẩn hoá khoảng trắng (kể cả nbsp) trong text của DOM
 const formatVnd = (n: number) => rawFormatVnd(n).replace(/\s/g, ' ')
@@ -283,7 +283,7 @@ describe('RoomDetailPage', () => {
 
     await typeReadings('150', '15')
     await userEvent.click(screen.getByRole('button', { name: 'Lưu chỉ số' }))
-    fireEvent.change(screen.getByLabelText('Tháng'), { target: { value: '2026-10' } })
+    await pickMonth(userEvent, screen.getByLabelText('Tháng'), '2026-10')
     expect(await screen.findByText('Chỉ số cũ: điện 80, nước 8')).toBeInTheDocument()
 
     finishSave(jsonResponse({ row: readingRow({ electricity: 150, water: 15 }), warnings: [] }))
@@ -390,5 +390,20 @@ describe('RoomDetailPage', () => {
     renderPage()
 
     expect(await screen.findByText('Phòng chưa có hoá đơn nào')).toBeInTheDocument()
+  })
+})
+
+describe('RoomDetailPage month input', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('uses a Vietnamese month picker', async () => {
+    mockRoomApi()
+    const { container } = renderPage()
+    await screen.findByRole('heading', { name: 'Tháng 11/2026' })
+
+    expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
+    expect(screen.getByLabelText('Tháng')).toHaveTextContent(/Tháng \d{2}\/\d{4}/)
   })
 })

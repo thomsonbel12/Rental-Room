@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ContractsPage from './ContractsPage'
-import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
+import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody, typeDate } from './testUtils'
 
 const rooms = [{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]
 const tenants = [{ id: 7, fullName: 'An', phone: '0900000000', idNumber: null }]
@@ -146,7 +146,7 @@ describe('ContractsPage', () => {
     await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
     await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'An')
     await fillRequiredNumbers()
-    await userEvent.type(screen.getByLabelText('Hết hạn dự kiến'), '2027-11-30')
+    await typeDate(userEvent, screen.getAllByPlaceholderText('dd/mm/yyyy')[1], '2027-11-30')
     await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
     await waitFor(() =>
       expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ expectedEndDate: '2027-11-30' }),
@@ -210,7 +210,7 @@ describe('ContractsPage', () => {
 
   it('calls the end endpoint with the chosen date', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const endedContract = { ...activeContract, endDate: '2026-12-31', status: 'ENDED' }
+    const endedContract = { ...activeContract, endDate: '2026-12-05', status: 'ENDED' }
     let ended = false
     const fetchMock = mockApi({
       'GET /api/contracts': () => jsonResponse([ended ? endedContract : activeContract]),
@@ -224,13 +224,12 @@ describe('ContractsPage', () => {
     render(<ContractsPage />)
     const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
 
-    await userEvent.clear(dateInput)
-    await userEvent.type(dateInput, '2026-12-31')
+    await typeDate(userEvent, dateInput, '2026-12-05')
     await userEvent.click(screen.getByRole('button', { name: 'Kết thúc' }))
 
     await waitFor(() =>
       expect(sentBody(fetchMock, 'POST', '/api/contracts/5/end')).toEqual({
-        endDate: '2026-12-31',
+        endDate: '2026-12-05',
       }),
     )
     expect(await screen.findByText('Đã kết thúc', { selector: '.badge-muted' })).toBeInTheDocument()
@@ -245,8 +244,7 @@ describe('ContractsPage', () => {
     })
     render(<ContractsPage />)
     const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
-    await userEvent.clear(dateInput)
-    await userEvent.type(dateInput, '2026-12-05')
+    await typeDate(userEvent, dateInput, '2026-12-05')
 
     await userEvent.click(screen.getByRole('button', { name: 'Kết thúc' }))
 
@@ -264,15 +262,33 @@ describe('ContractsPage', () => {
     render(<ContractsPage />)
     const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
 
-    const now = new Date()
-    const todayText = [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, '0'),
-      String(now.getDate()).padStart(2, '0'),
-    ].join('-')
-    expect(dateInput).toHaveAttribute('max', todayText)
+    // ngày kết thúc trong tương lai bị chặn (max = hôm nay)
+    await typeDate(userEvent, dateInput, '2999-01-01')
+    await userEvent.tab()
+    expect(screen.getByText(/Ngày không được sau/)).toBeInTheDocument()
     expect(screen.getAllByText('01/01/2026')).toHaveLength(2)
     expect(screen.getByText('31/03/2026')).toBeInTheDocument()
+  })
+})
+
+describe('ContractsPage date inputs', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('uses Vietnamese date inputs', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([activeContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+    })
+    const { container } = render(<ContractsPage />)
+    await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
+    expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
+
+    const startInput = screen.getAllByPlaceholderText('dd/mm/yyyy')[0]
+    await typeDate(userEvent, startInput, '2026-12-01')
+    expect(startInput).toHaveValue('01/12/2026')
   })
 })
 

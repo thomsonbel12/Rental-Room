@@ -4,6 +4,7 @@ import type { Period, ReadingRow } from '../api/types'
 import RoomLink from '../components/RoomLink'
 import { formatPeriod, isValidPeriod, previousPeriod } from '../lib/format'
 import type { OpenRoom } from '../navigation'
+import MonthInput from '../components/MonthInput'
 
 type RowMessage = { kind: 'error' | 'success' | 'warning'; lines: string[] }
 
@@ -184,7 +185,7 @@ function ReadingsPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
 
       <label className="field filter">
         Tháng
-        <input type="month" value={period} onChange={(e) => handlePeriodChange(e.target.value)} />
+        <MonthInput value={period} onChange={handlePeriodChange} />
       </label>
 
       {rows === null ? (

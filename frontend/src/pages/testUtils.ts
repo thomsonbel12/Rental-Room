@@ -1,5 +1,4 @@
 import { screen, within } from '@testing-library/react'
-import type userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 
 export function jsonResponse(body: unknown, status = 200) {
@@ -39,7 +38,12 @@ export function sentBody(fetchMock: ReturnType<typeof mockApi>, method: string, 
   return typeof body === 'string' ? JSON.parse(body) : undefined
 }
 
-type UserEvent = ReturnType<typeof userEvent.setup>
+// Chỉ cần vài hàm này nên nhận cả userEvent trực tiếp lẫn userEvent.setup()
+type UserEvent = {
+  click(element: Element): Promise<void>
+  clear(element: Element): Promise<void>
+  type(element: Element, text: string): Promise<void>
+}
 
 // Mở MonthInput, bấm Năm trước/Năm sau tới đúng năm rồi bấm tháng. period dạng 'YYYY-MM'.
 export async function pickMonth(user: UserEvent, trigger: HTMLElement, period: string) {

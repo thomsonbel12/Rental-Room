@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { previousPeriod, formatPeriod, formatVnd as rawFormatVnd } from '../lib/format'
@@ -241,21 +241,6 @@ describe('InvoicesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Thu tiền' }))
     expect(await screen.findByText('(lúc 08/12/2026 10:30)')).toBeInTheDocument()
   })
-
-  it('does not fetch for a half-typed month', async () => {
-    const fetchMock = mockApi({ [`GET ${listUrl}`]: () => jsonResponse([makeSummary(1, 'P101', 100)]) })
-    render(<InvoicesPage />)
-    await screen.findByText('P101')
-    const callsBefore = fetchMock.mock.calls.length
-
-    fireEvent.change(screen.getByLabelText('Tháng'), { target: { value: '2026-1' } })
-
-    await new Promise((r) => setTimeout(r, 50))
-    expect(fetchMock.mock.calls.length).toBe(callsBefore)
-    expect(
-      screen.getByRole('button', { name: `Lập hoá đơn tháng ${formatPeriod(period)}` }),
-    ).toBeInTheDocument()
-  })
 })
 
 describe('InvoicesPage room links', () => {
@@ -271,5 +256,20 @@ describe('InvoicesPage room links', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
 
     expect(onOpenRoom).toHaveBeenCalledWith(1, period)
+  })
+})
+
+describe('InvoicesPage month input', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('uses a Vietnamese month picker', async () => {
+    mockApi({ [`GET ${listUrl}`]: () => jsonResponse([makeSummary(1, 'P101', 100)]) })
+    const { container } = render(<InvoicesPage />)
+    await screen.findByText('P101')
+
+    expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
+    expect(screen.getByLabelText('Tháng')).toHaveTextContent(/Tháng \d{2}\/\d{4}/)
   })
 })

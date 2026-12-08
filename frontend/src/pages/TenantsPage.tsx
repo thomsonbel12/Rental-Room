@@ -5,6 +5,7 @@ import type { TenantRequest, TenantResponse } from '../api/types'
 import DataTable from '../components/DataTable'
 import { columnsFor } from '../lib/dataTable'
 import { formatDate, todayIso } from '../lib/format'
+import DateInput from '../components/DateInput'
 
 // Giá trị các ô nhập (form Thêm và dòng đang sửa); ô trống là chuỗi rỗng
 interface TenantFields {
@@ -98,11 +99,10 @@ function ResidenceCell({ tenant }: { tenant: TenantResponse }) {
   const { draft, setDraft } = useTenantRow()
   if (draft?.id === tenant.id) {
     return (
-      <input
-        type="date"
+      <DateInput
         aria-label="Tạm trú đến"
         value={draft.temporaryResidenceUntil}
-        onChange={(e) => setDraft({ ...draft, temporaryResidenceUntil: e.target.value })}
+        onChange={(iso) => setDraft({ ...draft, temporaryResidenceUntil: iso })}
       />
     )
   }
@@ -303,10 +303,9 @@ function TenantsPage() {
         </label>
         <label className="field">
           Tạm trú đến
-          <input
-            type="date"
+          <DateInput
             value={fields.temporaryResidenceUntil}
-            onChange={(e) => setField('temporaryResidenceUntil', e.target.value)}
+            onChange={(iso) => setField('temporaryResidenceUntil', iso)}
           />
         </label>
         <div className="form-actions">

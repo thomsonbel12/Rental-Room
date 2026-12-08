@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatVnd } from '../lib/format'
 import ExpensesPage from './ExpensesPage'
-import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
+import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody, typeDate } from './testUtils'
 
 const NOV = '2026-11'
 const repair = { id: 1, date: '2026-11-05', category: 'REPAIR', description: 'Sửa ống nước', amount: 300_000 }
@@ -47,11 +47,11 @@ describe('ExpensesPage', () => {
     render(<ExpensesPage initialPeriod={NOV} />)
     await screen.findByText('Chưa ghi khoản chi nào trong tháng 11/2026.')
 
-    const date = screen.getByLabelText('Ngày chi')
-    expect(date).toHaveAttribute('min', '2026-11-01')
-    expect(date).toHaveAttribute('max', '2026-11-30')
-    await userEvent.clear(date)
-    await userEvent.type(date, '2026-11-05')
+    const date = screen.getByPlaceholderText('dd/mm/yyyy')
+    await typeDate(userEvent, date, '2026-12-05')
+    await userEvent.tab()
+    expect(screen.getByText('Ngày không được sau 30/11/2026')).toBeInTheDocument()
+    await typeDate(userEvent, date, '2026-11-05')
     await userEvent.selectOptions(screen.getByLabelText('Loại chi'), 'Sửa chữa')
     await userEvent.type(screen.getByLabelText('Nội dung'), '  Sửa ống nước ')
     await userEvent.type(screen.getByLabelText('Số tiền'), '300000')
@@ -86,5 +86,20 @@ describe('ExpensesPage', () => {
     expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/expenses/1' && init?.method === 'DELETE')).toBe(
       true,
     )
+  })
+})
+
+describe('ExpensesPage date inputs', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('uses Vietnamese date inputs', async () => {
+    mockApi({ [`GET /api/expenses?period=${NOV}`]: () => jsonResponse([]) })
+    const { container } = render(<ExpensesPage initialPeriod={NOV} />)
+    await screen.findByText('Chưa ghi khoản chi nào trong tháng 11/2026.')
+
+    expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
+    expect(screen.getByLabelText('Tháng')).toHaveTextContent('Tháng 11/2026')
   })
 })

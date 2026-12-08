@@ -13,6 +13,7 @@ import RoomLink from '../components/RoomLink'
 import { formatDate, formatVnd } from '../lib/format'
 import type { OpenRoom } from '../navigation'
 import MoneyInput from '../components/MoneyInput'
+import DateInput from '../components/DateInput'
 
 const statusLabels: Record<ContractStatus, string> = {
   ACTIVE: 'Đang hiệu lực',
@@ -166,21 +167,11 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         </label>
         <label className="field">
           Ngày bắt đầu
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            required
-          />
+          <DateInput value={startDate} onChange={setStartDate} required />
         </label>
         <label className="field">
           Hết hạn dự kiến
-          <input
-            type="date"
-            min={startDate}
-            value={expectedEndDate}
-            onChange={(e) => setExpectedEndDate(e.target.value)}
-          />
+          <DateInput min={startDate} value={expectedEndDate} onChange={setExpectedEndDate} />
         </label>
         <label className="field">
           Tiền phòng
@@ -306,14 +297,11 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
                   <td data-label="" className="actions">
                     {contract.status === 'ACTIVE' && (
                       <div className="flex flex-nowrap items-center gap-2">
-                        <input
-                          type="date"
+                        <DateInput
                           aria-label={`Ngày kết thúc hợp đồng ${contract.roomCode}`}
                           max={today()}
                           value={endDates[contract.id] ?? today()}
-                          onChange={(e) =>
-                            setEndDates({ ...endDates, [contract.id]: e.target.value })
-                          }
+                          onChange={(iso) => setEndDates({ ...endDates, [contract.id]: iso })}
                         />
                         <button
                           type="button"

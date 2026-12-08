@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ContractResponse, ExpenseResponse, InvoiceSummary, ReadingRow, RoomResponse } from '../api/types'
 import { formatVnd } from '../lib/format'
 import DashboardPage from './DashboardPage'
-import { jsonResponse, mockApi } from './testUtils'
+import { jsonResponse, mockApi, pickMonth } from './testUtils'
 
 const PERIODS = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']
 
@@ -176,10 +176,25 @@ describe('DashboardPage', () => {
     render(<DashboardPage initialPeriod="2026-11" />)
     await screen.findByRole('region', { name: 'Số liệu tháng' })
 
-    fireEvent.change(screen.getByLabelText('Tháng'), { target: { value: '2026-10' } })
+    await pickMonth(userEvent, screen.getByLabelText('Tháng'), '2026-10')
 
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([url]) => url === '/api/readings?period=2026-10')).toBe(true),
     )
+  })
+})
+
+describe('DashboardPage month input', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('uses a Vietnamese month picker', async () => {
+    mockDashboard(sample)
+    const { container } = render(<DashboardPage initialPeriod="2026-11" />)
+    await screen.findByRole('region', { name: 'Số liệu tháng' })
+
+    expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
+    expect(screen.getByLabelText('Tháng')).toHaveTextContent('Tháng 11/2026')
   })
 })

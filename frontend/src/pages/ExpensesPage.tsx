@@ -5,6 +5,8 @@ import type { ExpenseCategory, ExpenseResponse, Period } from '../api/types'
 import MoneyInput from '../components/MoneyInput'
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS } from '../lib/expenses'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, todayIso } from '../lib/format'
+import MonthInput from '../components/MonthInput'
+import DateInput from '../components/DateInput'
 
 // Ngày đầu và cuối của tháng 'YYYY-MM' (ô ngày chỉ cho chọn trong tháng đang xem)
 function monthRange(period: Period): { first: string; last: string } {
@@ -89,7 +91,7 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
         <h1>Thu chi</h1>
         <label className="field w-48">
           Tháng
-          <input type="month" value={period} onChange={(e) => handlePeriodChange(e.target.value)} />
+          <MonthInput value={period} onChange={handlePeriodChange} />
         </label>
       </div>
       {error && (
@@ -101,7 +103,7 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
       <form className="card form-grid" aria-label="Ghi khoản chi" onSubmit={handleCreate}>
         <label className="field">
           Ngày chi
-          <input type="date" min={first} max={last} value={date} onChange={(e) => setDate(e.target.value)} required />
+          <DateInput min={first} max={last} value={date} onChange={setDate} required />
         </label>
         <label className="field">
           Loại chi

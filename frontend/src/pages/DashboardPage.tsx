@@ -23,6 +23,7 @@ import {
 } from '../lib/dashboard'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
 import type { OpenRoom } from '../navigation'
+import MonthInput from '../components/MonthInput'
 
 const MONTHS_OF_REVENUE = 6
 const EXPIRING_WITHIN_DAYS = 30
@@ -101,7 +102,7 @@ function DashboardPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; 
         <h1>Tổng quan</h1>
         <label className="field w-48">
           Tháng
-          <input type="month" value={period} onChange={(e) => handlePeriodChange(e.target.value)} />
+          <MonthInput value={period} onChange={handlePeriodChange} />
         </label>
       </div>
       {error && (

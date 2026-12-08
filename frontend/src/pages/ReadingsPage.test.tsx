@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatPeriod, previousPeriod } from '../lib/format'
+import { previousPeriod } from '../lib/format'
 import ReadingsPage from './ReadingsPage'
-import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
+import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody, pickMonth } from './testUtils'
 
 const period = previousPeriod()
 const listUrl = `/api/readings?period=${period}`
@@ -166,7 +166,7 @@ describe('ReadingsPage', () => {
     await userEvent.type(screen.getByLabelText('Nước mới P101'), '25')
     await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
 
-    fireEvent.change(screen.getByLabelText('Tháng'), { target: { value: otherPeriod } })
+    await pickMonth(userEvent, screen.getByLabelText('Tháng'), otherPeriod)
     await waitFor(() => expect(screen.getByLabelText('Điện mới P101')).toHaveValue(500))
 
     resolveSave(
@@ -205,20 +205,6 @@ describe('ReadingsPage', () => {
     await userEvent.type(rowOf('P101').getByLabelText('Nước mới P101'), '25')
     expect(rowOf('P101').queryByText('Nhập đủ chỉ số điện và nước')).not.toBeInTheDocument()
   })
-
-  it('does not fetch or change the heading for a half-typed month', async () => {
-    const fetchMock = mockApi({ [`GET ${listUrl}`]: () => jsonResponse([makeRow(1, 'P101')]) })
-    render(<ReadingsPage />)
-    await screen.findByText('P101')
-    const callsBefore = fetchMock.mock.calls.length
-
-    fireEvent.change(screen.getByLabelText('Tháng'), { target: { value: '2026-1' } })
-
-    await new Promise((r) => setTimeout(r, 50))
-    expect(fetchMock.mock.calls.length).toBe(callsBefore)
-    expect(screen.getByRole('heading', { name: `Chỉ số điện nước tháng ${formatPeriod(period)}` })).toBeInTheDocument()
-    expect(screen.getByText('P101')).toBeInTheDocument()
-  })
 })
 
 describe('ReadingsPage room links', () => {
@@ -234,5 +220,20 @@ describe('ReadingsPage room links', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
 
     expect(onOpenRoom).toHaveBeenCalledWith(1, period)
+  })
+})
+
+describe('ReadingsPage month input', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('uses a Vietnamese month picker', async () => {
+    mockApi({ [`GET ${listUrl}`]: () => jsonResponse([makeRow(1, 'P101')]) })
+    const { container } = render(<ReadingsPage />)
+    await screen.findByText('P101')
+
+    expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
+    expect(screen.getByLabelText('Tháng')).toHaveTextContent(/Tháng \d{2}\/\d{4}/)
   })
 })

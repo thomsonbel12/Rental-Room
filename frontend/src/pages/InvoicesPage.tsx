@@ -5,6 +5,7 @@ import { formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/f
 import RoomLink from '../components/RoomLink'
 import type { OpenRoom } from '../navigation'
 import InvoiceDetail from './InvoiceDetail'
+import MonthInput from '../components/MonthInput'
 
 interface GenerateResult {
   createdCount: number
@@ -134,7 +135,7 @@ function InvoicesPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
 
       <label className="field filter">
         Tháng
-        <input type="month" value={period} onChange={(e) => handlePeriodChange(e.target.value)} />
+        <MonthInput value={period} onChange={handlePeriodChange} />
       </label>
 
       {invoices === null ? (

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { pickMonth } from './pages/testUtils'
 
 const navLabels = ['Tổng quan', 'Phòng', 'Người thuê', 'Hợp đồng', 'Chỉ số điện nước', 'Hoá đơn', 'Thu chi', 'Cài đặt']
 // Trang Tổng quan (mặc định) khi API trả danh sách rỗng — dấu hiệu trang đã tải xong
@@ -55,7 +56,7 @@ describe('App room detail', () => {
   it('goes back to the readings page with the same month and freshly loaded data', async () => {
     render(<App />)
     await userEvent.click(screen.getByRole('button', { name: 'Chỉ số điện nước' }))
-    fireEvent.change(await screen.findByLabelText('Tháng'), { target: { value: '2026-10' } })
+    await pickMonth(userEvent, await screen.findByLabelText('Tháng'), '2026-10')
     await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
     await screen.findByRole('heading', { name: 'Phòng P101' })
     const fetchMock = vi.mocked(fetch)
@@ -66,20 +67,20 @@ describe('App room detail', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
 
     // vẫn tháng 10 như lúc rời đi, và tải lại để thấy chỉ số / hoá đơn vừa làm ở trang phòng
-    expect(await screen.findByLabelText('Tháng')).toHaveValue('2026-10')
+    expect(await screen.findByLabelText('Tháng')).toHaveTextContent('Tháng 10/2026')
     await waitFor(() => expect(loadsOfOctober()).toBe(before + 1))
   })
 
   it('goes back to the dashboard with the same month after opening a room', async () => {
     render(<App />)
-    fireEvent.change(await screen.findByLabelText('Tháng'), { target: { value: '2026-10' } })
+    await pickMonth(userEvent, await screen.findByLabelText('Tháng'), '2026-10')
     await userEvent.click(await screen.findByRole('button', { name: 'P101' }))
     await screen.findByRole('heading', { name: 'Phòng P101' })
 
     await userEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Tổng quan' })).toBeInTheDocument()
-    expect(await screen.findByLabelText('Tháng')).toHaveValue('2026-10')
+    expect(await screen.findByLabelText('Tháng')).toHaveTextContent('Tháng 10/2026')
   })
 
   it('leaves the room detail when choosing another page in the sidebar', async () => {

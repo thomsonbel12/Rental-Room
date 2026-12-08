@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import TenantsPage from './TenantsPage'
-import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
+import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody, typeDate } from './testUtils'
 
 describe('TenantsPage', () => {
   afterEach(() => {
@@ -76,7 +76,7 @@ describe('TenantsPage', () => {
     await userEvent.type(screen.getByLabelText('Số điện thoại'), '0900000000')
     await userEvent.type(screen.getByLabelText('Quê quán'), ' Huế ')
     await userEvent.type(screen.getByLabelText('Biển số xe'), '59-x1 123.45')
-    await userEvent.type(screen.getByLabelText('Tạm trú đến'), '2027-06-30')
+    await typeDate(userEvent, screen.getByPlaceholderText('dd/mm/yyyy'), '2027-06-30')
     await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
 
     await waitFor(() =>
@@ -204,7 +204,7 @@ describe('TenantsPage', () => {
     const row = screen.getAllByRole('row')[1]
     await userEvent.type(within(row).getByLabelText('Quê quán'), 'Huế')
     await userEvent.type(within(row).getByLabelText('Biển số xe'), '51f-123.45')
-    await userEvent.type(within(row).getByLabelText('Tạm trú đến'), '2027-01-31')
+    await typeDate(userEvent, within(row).getByLabelText('Tạm trú đến'), '2027-01-31')
     await userEvent.click(within(row).getByRole('button', { name: 'Lưu' }))
 
     await waitFor(() =>
@@ -231,5 +231,22 @@ describe('TenantsPage', () => {
 
     expect(within(row).queryByLabelText('Quê quán')).toBeNull()
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+})
+
+describe('TenantsPage date inputs', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('uses Vietnamese date inputs', async () => {
+    mockApi({ 'GET /api/tenants': () => jsonResponse([]) })
+    const { container } = render(<TenantsPage />)
+    await screen.findByRole('button', { name: 'Thêm' })
+
+    expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
+    const input = screen.getByPlaceholderText('dd/mm/yyyy')
+    await typeDate(userEvent, input, '2027-06-30')
+    expect(input).toHaveValue('30/06/2027')
   })
 })
