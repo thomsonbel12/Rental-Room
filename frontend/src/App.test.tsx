@@ -38,6 +38,7 @@ describe('App', () => {
 
     expect(screen.getByRole('button', { name: 'Hoá đơn' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('button', { name: 'Phòng' })).not.toHaveAttribute('aria-current')
+    await screen.findByText('Chưa có hoá đơn tháng này')
   })
 
   it('shows the page heading after clicking a nav button', async () => {
@@ -46,6 +47,7 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Hoá đơn' }))
 
     expect(screen.getByRole('heading', { name: 'Hoá đơn' })).toBeInTheDocument()
-    expect(screen.getByText('Đang xây dựng')).toBeInTheDocument()
+    // chờ trang Hoá đơn tải xong (API giả trả danh sách rỗng)
+    expect(await screen.findByText('Chưa có hoá đơn tháng này')).toBeInTheDocument()
   })
 })

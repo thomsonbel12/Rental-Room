@@ -1,20 +1,10 @@
 import { useState } from 'react'
 import ContractsPage from './pages/ContractsPage'
+import InvoicesPage from './pages/InvoicesPage'
 import ReadingsPage from './pages/ReadingsPage'
 import RoomsPage from './pages/RoomsPage'
+import SettingsPage from './pages/SettingsPage'
 import TenantsPage from './pages/TenantsPage'
-
-// Các trang chưa làm: Task 11-13 sẽ thay Placeholder bằng trang thật
-function Placeholder({ title }: { title: string }) {
-  return (
-    <section>
-      <div className="page-header">
-        <h1>{title}</h1>
-      </div>
-      <p>Đang xây dựng</p>
-    </section>
-  )
-}
 
 const pages = [
   { key: 'rooms', label: 'Phòng' },
@@ -27,11 +17,10 @@ const pages = [
 
 function App() {
   const [page, setPage] = useState(pages[0].key)
-  const current = pages.find((p) => p.key === page) ?? pages[0]
 
   return (
     <>
-      <header className="app-header">
+      <header className="app-header no-print">
         <span className="app-title">Quản lý phòng trọ</span>
         <nav aria-label="Điều hướng chính">
           {pages.map((p) => (
@@ -51,9 +40,8 @@ function App() {
         {page === 'tenants' && <TenantsPage />}
         {page === 'contracts' && <ContractsPage />}
         {page === 'readings' && <ReadingsPage />}
-        {!['rooms', 'tenants', 'contracts', 'readings'].includes(page) && (
-          <Placeholder title={current.label} />
-        )}
+        {page === 'invoices' && <InvoicesPage />}
+        {page === 'settings' && <SettingsPage />}
       </main>
     </>
   )

@@ -327,9 +327,30 @@ select {
   width: auto;
 }
 
+/* Dòng tổng cuối bảng hoá đơn */
+.table-responsive tfoot,
+.table-responsive tfoot tr {
+  display: block;
+}
+
+.table-responsive td.totals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.table-responsive td.totals::before {
+  display: none;
+}
+
 /* 8. Tiện ích --------------------------------------------------------- */
 .num {
   font-variant-numeric: tabular-nums;
+}
+
+.invoice-detail .table-responsive {
+  margin-bottom: var(--space-4);
 }
 
 /* 9. Màn hình rộng (>= 640px) ------------------------------------------ */
@@ -411,5 +432,111 @@ select {
 
   .table-responsive td.actions > * + * {
     margin-left: var(--space-2);
+  }
+
+  .table-responsive tfoot {
+    display: table-footer-group;
+  }
+
+  .table-responsive tfoot tr {
+    display: table-row;
+  }
+
+  .table-responsive td.totals {
+    display: table-cell;
+  }
+
+  .table-responsive td.totals span + span {
+    margin-left: var(--space-5);
+  }
+}
+
+/* 10. In ấn: hoá đơn gọn trên một tờ A5 ------------------------------- */
+@page {
+  size: A5;
+  margin: 12mm;
+}
+
+@media print {
+  .no-print,
+  .app-header,
+  nav,
+  button {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 12pt;
+  }
+
+  .app-main {
+    max-width: none;
+    padding: 0;
+  }
+
+  * {
+    box-shadow: none !important;
+  }
+
+  .card,
+  .table-responsive tr {
+    background: #fff;
+    border-color: #000;
+  }
+
+  .badge {
+    background: none;
+    color: #000;
+    border: 1px solid #000;
+  }
+
+  /* Bảng in như bảng thật, không dùng dạng thẻ của điện thoại */
+  .table-responsive {
+    display: table;
+    width: 100%;
+    border: 0;
+  }
+
+  .table-responsive thead {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    display: table-header-group;
+  }
+
+  .table-responsive tbody {
+    display: table-row-group;
+  }
+
+  .table-responsive tfoot {
+    display: table-footer-group;
+  }
+
+  .table-responsive tr {
+    display: table-row;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .table-responsive th,
+  .table-responsive td {
+    display: table-cell;
+    padding: 4px 6px;
+    border-bottom: 1px solid #000;
+    text-align: left;
+    background: #fff;
+  }
+
+  .table-responsive td.num {
+    text-align: right;
+  }
+
+  .table-responsive td::before {
+    display: none;
   }
 }

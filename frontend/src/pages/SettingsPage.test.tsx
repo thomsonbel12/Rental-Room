@@ -1,0 +1,107 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import SettingsPage from './SettingsPage'
+import { jsonResponse, mockApi, sentBody } from './testUtils'
+
+const settings = {
+  electricityPrice: 3500,
+  waterPrice: 15000,
+  fixedFees: [
+    { name: 'Rác', amount: 20000 },
+    { name: 'Internet', amount: 100000 },
+  ],
+}
+
+describe('SettingsPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('loads settings, lets the user edit/add/remove fees, and saves the exact request body', async () => {
+    const fetchMock = mockApi({
+      'GET /api/settings/billing': () => jsonResponse(settings),
+      'PUT /api/settings/billing': () => jsonResponse({}),
+    })
+    render(<SettingsPage />)
+    expect(await screen.findByLabelText('Đơn giá điện (đ/kWh)')).toHaveValue(3500)
+    expect(screen.getByLabelText('Đơn giá nước (đ/m³)')).toHaveValue(15000)
+
+    // sửa đơn giá điện
+    await userEvent.clear(screen.getByLabelText('Đơn giá điện (đ/kWh)'))
+    await userEvent.type(screen.getByLabelText('Đơn giá điện (đ/kWh)'), '4000')
+    // xoá phí đầu tiên (Rác)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Xoá' })[0])
+    // sửa phí còn lại
+    const nameInput = screen.getByLabelText('Tên phí')
+    await userEvent.clear(nameInput)
+    await userEvent.type(nameInput, '  Wifi ')
+    // thêm phí mới
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm phí' }))
+    const names = screen.getAllByLabelText('Tên phí')
+    const amounts = screen.getAllByLabelText('Số tiền')
+    await userEvent.type(names[1], 'Gửi xe')
+    await userEvent.type(amounts[1], '50000')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
+
+    expect(await screen.findByText('Đã lưu cài đặt')).toHaveClass('alert-success')
+    expect(sentBody(fetchMock, 'PUT', '/api/settings/billing')).toEqual({
+      electricityPrice: 4000,
+      waterPrice: 15000,
+      fixedFees: [
+        { name: 'Wifi', amount: 100000 },
+        { name: 'Gửi xe', amount: 50000 },
+      ],
+    })
+  })
+
+  it('shows the validation message from the API', async () => {
+    mockApi({
+      'GET /api/settings/billing': () => jsonResponse(settings),
+      'PUT /api/settings/billing': () =>
+        jsonResponse({ message: 'Tên phí không được để trống' }, 400),
+    })
+    render(<SettingsPage />)
+    await screen.findByLabelText('Đơn giá điện (đ/kWh)')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Tên phí không được để trống')
+    expect(alert).toHaveClass('alert-error')
+    expect(screen.queryByText('Đã lưu cài đặt')).not.toBeInTheDocument()
+  })
+
+  it('disables saving and shows a message for decimal or negative values', async () => {
+    const fetchMock = mockApi({ 'GET /api/settings/billing': () => jsonResponse(settings) })
+    render(<SettingsPage />)
+    const electricity = await screen.findByLabelText('Đơn giá điện (đ/kWh)')
+
+    await userEvent.clear(electricity)
+    await userEvent.type(electricity, '35.5')
+    expect(screen.getByText('Giá trị phải là số nguyên không âm')).toHaveClass('alert-error')
+    expect(screen.getByRole('button', { name: 'Lưu cài đặt' })).toBeDisabled()
+
+    await userEvent.clear(electricity)
+    await userEvent.type(electricity, '3500')
+    expect(screen.getByRole('button', { name: 'Lưu cài đặt' })).toBeEnabled()
+
+    await userEvent.type(screen.getAllByLabelText('Số tiền')[0], '-')
+    await userEvent.clear(screen.getAllByLabelText('Số tiền')[0])
+    await userEvent.type(screen.getAllByLabelText('Số tiền')[0], '-5')
+    expect(screen.getByRole('button', { name: 'Lưu cài đặt' })).toBeDisabled()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('disables Thêm phí at 10 fees', async () => {
+    const many = Array.from({ length: 10 }, (_, i) => ({ name: `Phí ${i}`, amount: 1000 }))
+    mockApi({ 'GET /api/settings/billing': () => jsonResponse({ ...settings, fixedFees: many }) })
+    render(<SettingsPage />)
+    await screen.findByLabelText('Đơn giá điện (đ/kWh)')
+
+    expect(screen.getByRole('button', { name: 'Thêm phí' })).toBeDisabled()
+    const form = within(screen.getByRole('form', { name: 'Cài đặt đơn giá' }))
+    expect(form.getAllByLabelText('Tên phí')).toHaveLength(10)
+  })
+})
