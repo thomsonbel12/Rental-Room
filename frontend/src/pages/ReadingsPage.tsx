@@ -192,32 +192,34 @@ function ReadingsPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
       ) : rows.length === 0 ? (
         <p className="card">Không có phòng nào có hợp đồng trong tháng này</p>
       ) : (
-        <table className="table-responsive">
-          <thead>
-            <tr>
-              <th>Phòng</th>
-              <th>Người thuê</th>
-              <th>Điện cũ</th>
-              <th>Điện mới</th>
-              <th>Điện dùng (kWh)</th>
-              <th>Nước cũ</th>
-              <th>Nước mới</th>
-              <th>Nước dùng (m³)</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <ReadingTableRow
-                key={`${period}-${row.roomId}`}
-                row={row}
-                period={period}
-                onSaved={handleSaved}
-                onOpenRoom={onOpenRoom}
-              />
-            ))}
-          </tbody>
-        </table>
+        <div className="table-wrap">
+          <table className="table-responsive">
+            <thead>
+              <tr>
+                <th>Phòng</th>
+                <th>Người thuê</th>
+                <th>Điện cũ</th>
+                <th>Điện mới</th>
+                <th>Điện dùng (kWh)</th>
+                <th>Nước cũ</th>
+                <th>Nước mới</th>
+                <th>Nước dùng (m³)</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <ReadingTableRow
+                  key={`${period}-${row.roomId}`}
+                  row={row}
+                  period={period}
+                  onSaved={handleSaved}
+                  onOpenRoom={onOpenRoom}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

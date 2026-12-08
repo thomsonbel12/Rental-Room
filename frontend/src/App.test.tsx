@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 const navLabels = ['Phòng', 'Người thuê', 'Hợp đồng', 'Chỉ số điện nước', 'Hoá đơn', 'Cài đặt']
+// Trang Phòng khi API trả danh sách rỗng (dấu hiệu trang đã tải xong)
+const EMPTY_ROOMS = 'Chưa có phòng nào. Thêm phòng đầu tiên ở khung phía trên.'
 
 // API giả có một phòng P101 (các danh sách khác rỗng) để mở được trang Chi tiết phòng
 function stubFetchWithOneRoom() {
@@ -116,7 +118,7 @@ describe('App', () => {
     expect(localStorage.getItem('rental-room-theme')).toBe('dark')
     await userEvent.click(toggle)
     expect(document.documentElement.dataset.theme).toBe('light')
-    await screen.findByRole('table')
+    await screen.findByText(EMPTY_ROOMS)
   })
 
   it('renders all six navigation buttons', async () => {
@@ -126,14 +128,14 @@ describe('App', () => {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
     }
     // chờ trang Phòng tải xong để không còn cập nhật state sau khi test kết thúc
-    expect(await screen.findByRole('table')).toBeInTheDocument()
+    expect(await screen.findByText(EMPTY_ROOMS)).toBeInTheDocument()
   })
 
   it('marks only the open page button with aria-current="page"', async () => {
     render(<App />)
     expect(screen.getByRole('button', { name: 'Phòng' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('button', { name: 'Hợp đồng' })).not.toHaveAttribute('aria-current')
-    await screen.findByRole('table')
+    await screen.findByText(EMPTY_ROOMS)
 
     await userEvent.click(screen.getByRole('button', { name: 'Hoá đơn' }))
 
@@ -173,7 +175,7 @@ describe('App', () => {
     await userEvent.keyboard('{Escape}')
     expect(menu).toHaveAttribute('aria-expanded', 'false')
     expect(menu).toHaveFocus()
-    await screen.findByRole('table')
+    await screen.findByText(EMPTY_ROOMS)
   })
 
   it('groups navigation under "Quản lý" and "Hằng tháng"', async () => {
@@ -181,6 +183,6 @@ describe('App', () => {
     const nav = screen.getByRole('navigation', { name: 'Điều hướng chính' })
     expect(within(nav).getByText('Quản lý')).toBeInTheDocument()
     expect(within(nav).getByText('Hằng tháng')).toBeInTheDocument()
-    await screen.findByRole('table')
+    await screen.findByText(EMPTY_ROOMS)
   })
 })

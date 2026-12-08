@@ -148,7 +148,7 @@
 @layer components {
   /* 5. Khung & form */
   .page-header {
-    @apply mb-4 flex flex-wrap items-center justify-between gap-3;
+    @apply mb-6 flex flex-wrap items-center justify-between gap-3;
   }
 
   .card {
@@ -172,7 +172,30 @@
   }
 
   .form-actions {
-    @apply flex flex-wrap gap-2;
+    @apply flex flex-wrap gap-3;
+  }
+
+  /* Trong một thẻ: tiêu đề phụ và hàng nút cách phần phía trên rõ ràng */
+  .card > h2 {
+    @apply mt-6 first:mt-0;
+  }
+
+  .card > .form-actions {
+    @apply mt-5;
+  }
+
+  /* Danh sách hàng lặp lại (vd các phí cố định): mỗi hàng cách nhau */
+  .fee-list {
+    @apply flex flex-col gap-3;
+  }
+
+  /* Trang chưa có dữ liệu: một câu hướng dẫn thay cho bảng trống */
+  .empty-state {
+    @apply mb-4 rounded-2xl border border-dashed border-line px-4 py-10 text-center text-ink-muted;
+  }
+
+  .table-wrap {
+    @apply mb-4;
   }
 
   .filter {
@@ -303,10 +326,6 @@
     @apply tabular-nums;
   }
 
-  .invoice-detail .table-responsive {
-    @apply mb-4;
-  }
-
   /* Nút trông như link (mã phòng mở trang Chi tiết phòng, "Sửa phí ở Cài đặt").
      Dùng --link chứ không phải --primary: --primary làm chữ trên nền tối không đủ tương phản. */
   .link-button {
@@ -352,12 +371,18 @@
 
 /* Bảng thật từ 640px (viết CSS thường cho dễ đọc vì có nhiều thuộc tính display) */
 @media (min-width: 640px) {
-  .table-responsive {
-    display: block;
+  /* Khung viền + cuộn ngang nằm ở div bọc ngoài, để <table> vẫn là bảng thật rộng 100%
+     (bảng display:block co lại theo nội dung, để trống một khoảng bên phải) */
+  .table-wrap {
     overflow-x: auto;
     border: 1px solid var(--line);
     border-radius: 1rem;
     background: var(--glass-strong);
+  }
+
+  .table-responsive {
+    display: table;
+    width: 100%;
   }
 
   .table-responsive thead {
@@ -505,6 +530,12 @@
   .table-responsive tr {
     background: #fff;
     border-color: #000;
+  }
+
+  .table-wrap {
+    overflow: visible;
+    border: 0;
+    background: none;
   }
 
   .badge {

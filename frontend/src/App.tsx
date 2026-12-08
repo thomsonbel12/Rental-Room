@@ -119,7 +119,7 @@ function App() {
       </aside>
 
       <div className="lg:pl-72">
-        <main className="mx-auto max-w-280 p-4 sm:p-6 lg:mx-0">
+        <main className="p-4 sm:p-6 lg:px-8 lg:py-6">
           {roomDetail ? (
             <RoomDetailPage
               key={roomDetail.roomId}

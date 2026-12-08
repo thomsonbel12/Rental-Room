@@ -142,74 +142,76 @@ function InvoicesPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
       ) : invoices.length === 0 ? (
         <p className="card">Chưa có hoá đơn tháng này</p>
       ) : (
-        <table className="table-responsive">
-          <thead>
-            <tr>
-              <th>Phòng</th>
-              <th>Người thuê</th>
-              <th>Tổng tiền</th>
-              <th>Trạng thái</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoices.map((invoice) => (
-              <tr key={invoice.id}>
-                <td data-label="Phòng">
-                  <RoomLink code={invoice.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(invoice.roomId, period))} />
-                </td>
-                <td data-label="Người thuê">{invoice.tenantName}</td>
-                <td data-label="Tổng tiền" className="num">
-                  {formatVnd(invoice.total)}
-                </td>
-                <td data-label="Trạng thái">
-                  {invoice.status === 'PAID' ? (
-                    <span className="badge badge-success">Đã thu</span>
-                  ) : (
-                    <span className="badge badge-muted">Chưa thu</span>
-                  )}
-                </td>
-                <td data-label="" className="actions">
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setSelectedId(invoice.id)}
-                  >
-                    Xem
-                  </button>
-                  {invoice.status === 'UNPAID' && (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        disabled={busy}
-                        onClick={() => handlePay(invoice)}
-                      >
-                        Thu tiền
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-danger"
-                        disabled={busy}
-                        onClick={() => handleDelete(invoice)}
-                      >
-                        Xoá
-                      </button>
-                    </>
-                  )}
+        <div className="table-wrap">
+          <table className="table-responsive">
+            <thead>
+              <tr>
+                <th>Phòng</th>
+                <th>Người thuê</th>
+                <th>Tổng tiền</th>
+                <th>Trạng thái</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {invoices.map((invoice) => (
+                <tr key={invoice.id}>
+                  <td data-label="Phòng">
+                    <RoomLink code={invoice.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(invoice.roomId, period))} />
+                  </td>
+                  <td data-label="Người thuê">{invoice.tenantName}</td>
+                  <td data-label="Tổng tiền" className="num">
+                    {formatVnd(invoice.total)}
+                  </td>
+                  <td data-label="Trạng thái">
+                    {invoice.status === 'PAID' ? (
+                      <span className="badge badge-success">Đã thu</span>
+                    ) : (
+                      <span className="badge badge-muted">Chưa thu</span>
+                    )}
+                  </td>
+                  <td data-label="" className="actions">
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setSelectedId(invoice.id)}
+                    >
+                      Xem
+                    </button>
+                    {invoice.status === 'UNPAID' && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          disabled={busy}
+                          onClick={() => handlePay(invoice)}
+                        >
+                          Thu tiền
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger"
+                          disabled={busy}
+                          onClick={() => handleDelete(invoice)}
+                        >
+                          Xoá
+                        </button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td data-label="" colSpan={5} className="totals">
+                  <span>Tổng cộng: {formatVnd(total)}</span>
+                  <span>Đã thu: {formatVnd(collected)}</span>
                 </td>
               </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td data-label="" colSpan={5} className="totals">
-                <span>Tổng cộng: {formatVnd(total)}</span>
-                <span>Đã thu: {formatVnd(collected)}</span>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
+            </tfoot>
+          </table>
+        </div>
       )}
     </section>
   )

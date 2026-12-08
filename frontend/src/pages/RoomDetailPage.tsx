@@ -214,54 +214,56 @@ function MonthSteps(props: MonthStepsProps) {
         ) : estimate === null ? (
           <p className="text-ink-muted">Nhập chỉ số để xem tạm tính</p>
         ) : (
-          <table className="table-responsive" aria-label="Tạm tính">
-            <thead>
-              <tr>
-                <th>Khoản</th>
-                <th>Số tiền</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td data-label="Khoản">Tiền phòng</td>
-                <td data-label="Số tiền" className="num">
-                  {formatVnd(estimate.rent)}
-                </td>
-              </tr>
-              <tr>
-                <td data-label="Khoản">
-                  Tiền điện ({Number(electricity) - row.previousElectricity} kWh × {formatVnd(settings.electricityPrice)})
-                </td>
-                <td data-label="Số tiền" className="num">
-                  {formatVnd(estimate.electricity)}
-                </td>
-              </tr>
-              <tr>
-                <td data-label="Khoản">
-                  Tiền nước ({Number(water) - row.previousWater} m³ × {formatVnd(settings.waterPrice)})
-                </td>
-                <td data-label="Số tiền" className="num">
-                  {formatVnd(estimate.water)}
-                </td>
-              </tr>
-              {estimate.fees.map((fee) => (
-                <tr key={fee.name}>
-                  <td data-label="Khoản">{fee.name}</td>
+          <div className="table-wrap">
+            <table className="table-responsive" aria-label="Tạm tính">
+              <thead>
+                <tr>
+                  <th>Khoản</th>
+                  <th>Số tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-label="Khoản">Tiền phòng</td>
                   <td data-label="Số tiền" className="num">
-                    {formatVnd(fee.amount)}
+                    {formatVnd(estimate.rent)}
                   </td>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={2} data-label="" className="totals">
-                  <span>Tổng</span>
-                  <span>{formatVnd(estimate.total)}</span>
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+                <tr>
+                  <td data-label="Khoản">
+                    Tiền điện ({Number(electricity) - row.previousElectricity} kWh × {formatVnd(settings.electricityPrice)})
+                  </td>
+                  <td data-label="Số tiền" className="num">
+                    {formatVnd(estimate.electricity)}
+                  </td>
+                </tr>
+                <tr>
+                  <td data-label="Khoản">
+                    Tiền nước ({Number(water) - row.previousWater} m³ × {formatVnd(settings.waterPrice)})
+                  </td>
+                  <td data-label="Số tiền" className="num">
+                    {formatVnd(estimate.water)}
+                  </td>
+                </tr>
+                {estimate.fees.map((fee) => (
+                  <tr key={fee.name}>
+                    <td data-label="Khoản">{fee.name}</td>
+                    <td data-label="Số tiền" className="num">
+                      {formatVnd(fee.amount)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={2} data-label="" className="totals">
+                    <span>Tổng</span>
+                    <span>{formatVnd(estimate.total)}</span>
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         )}
         <p className="mt-3 text-sm text-ink-muted">
           Tạm tính, số tiền chính thức nằm trên hoá đơn.{' '}
@@ -481,34 +483,36 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
         ) : history.length === 0 ? (
           <p className="mb-0 text-ink-muted">Phòng chưa có hoá đơn nào</p>
         ) : (
-          <table className="table-responsive" aria-label="Lịch sử hoá đơn">
-            <thead>
-              <tr>
-                <th>Tháng</th>
-                <th>Tổng tiền</th>
-                <th>Trạng thái</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((invoice) => (
-                <tr key={invoice.id}>
-                  <td data-label="Tháng">{formatPeriod(invoice.period)}</td>
-                  <td data-label="Tổng tiền" className="num">
-                    {formatVnd(invoice.total)}
-                  </td>
-                  <td data-label="Trạng thái">
-                    <StatusBadge status={invoice.status} />
-                  </td>
-                  <td data-label="" className="actions">
-                    <button type="button" className="btn btn-secondary" onClick={() => setViewInvoiceId(invoice.id)}>
-                      Xem
-                    </button>
-                  </td>
+          <div className="table-wrap">
+            <table className="table-responsive" aria-label="Lịch sử hoá đơn">
+              <thead>
+                <tr>
+                  <th>Tháng</th>
+                  <th>Tổng tiền</th>
+                  <th>Trạng thái</th>
+                  <th></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {history.map((invoice) => (
+                  <tr key={invoice.id}>
+                    <td data-label="Tháng">{formatPeriod(invoice.period)}</td>
+                    <td data-label="Tổng tiền" className="num">
+                      {formatVnd(invoice.total)}
+                    </td>
+                    <td data-label="Trạng thái">
+                      <StatusBadge status={invoice.status} />
+                    </td>
+                    <td data-label="" className="actions">
+                      <button type="button" className="btn btn-secondary" onClick={() => setViewInvoiceId(invoice.id)}>
+                        Xem
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </section>

@@ -106,42 +106,46 @@ function TenantsPage() {
 
       {tenants === null ? (
         !error && <p>Đang tải...</p>
+      ) : tenants.length === 0 ? (
+        <p className="empty-state">Chưa có người thuê nào. Thêm người thuê ở khung phía trên.</p>
       ) : (
-        <table className="table-responsive">
-          <thead>
-            <tr>
-              <th>Họ tên</th>
-              <th>Số điện thoại</th>
-              <th>CCCD</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {tenants.map((tenant) => (
-              <tr key={tenant.id}>
-                <td data-label="Họ tên">{tenant.fullName}</td>
-                <td data-label="Số điện thoại">{tenant.phone}</td>
-                <td data-label="CCCD">{tenant.idNumber}</td>
-                <td data-label="" className="actions">
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => startEdit(tenant)}
-                  >
-                    Sửa
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-danger"
-                    onClick={() => handleDelete(tenant)}
-                  >
-                    Xoá
-                  </button>
-                </td>
+        <div className="table-wrap">
+          <table className="table-responsive">
+            <thead>
+              <tr>
+                <th>Họ tên</th>
+                <th>Số điện thoại</th>
+                <th>CCCD</th>
+                <th></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {tenants.map((tenant) => (
+                <tr key={tenant.id}>
+                  <td data-label="Họ tên">{tenant.fullName}</td>
+                  <td data-label="Số điện thoại">{tenant.phone}</td>
+                  <td data-label="CCCD">{tenant.idNumber}</td>
+                  <td data-label="" className="actions">
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => startEdit(tenant)}
+                    >
+                      Sửa
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      onClick={() => handleDelete(tenant)}
+                    >
+                      Xoá
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

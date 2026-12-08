@@ -20,6 +20,16 @@ describe('TenantsPage', () => {
     expect(labels).toEqual(headers)
   })
 
+  it('shows an empty state when there are no tenants', async () => {
+    mockApi({ 'GET /api/tenants': () => jsonResponse([]) })
+    render(<TenantsPage />)
+
+    expect(
+      await screen.findByText('Chưa có người thuê nào. Thêm người thuê ở khung phía trên.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
   it('sends idNumber null when the CCCD is left empty', async () => {
     const fetchMock = mockApi({
       'GET /api/tenants': () => jsonResponse([]),

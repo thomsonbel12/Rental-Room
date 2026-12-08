@@ -110,72 +110,76 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
         </p>
       </div>
 
-      <table className="table-responsive" aria-label="Chỉ số">
-        <thead>
-          <tr>
-            <th>Loại</th>
-            <th>Chỉ số cũ</th>
-            <th>Chỉ số mới</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td data-label="Loại">Điện</td>
-            <td data-label="Chỉ số cũ" className="num">
-              {invoice.electricityOld}
-            </td>
-            <td data-label="Chỉ số mới" className="num">
-              {invoice.electricityNew}
-            </td>
-          </tr>
-          <tr>
-            <td data-label="Loại">Nước</td>
-            <td data-label="Chỉ số cũ" className="num">
-              {invoice.waterOld}
-            </td>
-            <td data-label="Chỉ số mới" className="num">
-              {invoice.waterNew}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <table className="table-responsive" aria-label="Chi tiết">
-        <thead>
-          <tr>
-            <th>Khoản</th>
-            <th>Số lượng</th>
-            <th>Đơn giá</th>
-            <th>Thành tiền</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invoice.lines.map((line, index) => (
-            <tr key={index}>
-              <td data-label="Khoản">{line.description}</td>
-              <td data-label="Số lượng" className="num">
-                {line.quantity}
+      <div className="table-wrap">
+        <table className="table-responsive" aria-label="Chỉ số">
+          <thead>
+            <tr>
+              <th>Loại</th>
+              <th>Chỉ số cũ</th>
+              <th>Chỉ số mới</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="Loại">Điện</td>
+              <td data-label="Chỉ số cũ" className="num">
+                {invoice.electricityOld}
               </td>
-              <td data-label="Đơn giá" className="num">
-                {formatVnd(line.unitPrice)}
-              </td>
-              <td data-label="Thành tiền" className="num">
-                {formatVnd(line.amount)}
+              <td data-label="Chỉ số mới" className="num">
+                {invoice.electricityNew}
               </td>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <td data-label="Tổng cộng" colSpan={3}>
-              <strong>Tổng cộng</strong>
-            </td>
-            <td data-label="Tổng cộng" className="num">
-              <strong>{formatVnd(invoice.total)}</strong>
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+            <tr>
+              <td data-label="Loại">Nước</td>
+              <td data-label="Chỉ số cũ" className="num">
+                {invoice.waterOld}
+              </td>
+              <td data-label="Chỉ số mới" className="num">
+                {invoice.waterNew}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div className="table-wrap">
+        <table className="table-responsive" aria-label="Chi tiết">
+          <thead>
+            <tr>
+              <th>Khoản</th>
+              <th>Số lượng</th>
+              <th>Đơn giá</th>
+              <th>Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            {invoice.lines.map((line, index) => (
+              <tr key={index}>
+                <td data-label="Khoản">{line.description}</td>
+                <td data-label="Số lượng" className="num">
+                  {line.quantity}
+                </td>
+                <td data-label="Đơn giá" className="num">
+                  {formatVnd(line.unitPrice)}
+                </td>
+                <td data-label="Thành tiền" className="num">
+                  {formatVnd(line.amount)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td data-label="Tổng cộng" colSpan={3}>
+                <strong>Tổng cộng</strong>
+              </td>
+              <td data-label="Tổng cộng" className="num">
+                <strong>{formatVnd(invoice.total)}</strong>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     </section>
   )
 }

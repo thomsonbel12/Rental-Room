@@ -115,38 +115,42 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
 
       {rooms === null ? (
         !error && <p>Đang tải...</p>
+      ) : rooms.length === 0 ? (
+        <p className="empty-state">Chưa có phòng nào. Thêm phòng đầu tiên ở khung phía trên.</p>
       ) : (
-        <table className="table-responsive">
-          <thead>
-            <tr>
-              <th>Mã phòng</th>
-              <th>Tiền phòng</th>
-              <th>Ghi chú</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rooms.map((room) => (
-              <tr key={room.id}>
-                <td data-label="Mã phòng">
-                  <RoomLink code={room.code} onOpen={onOpenRoom && (() => onOpenRoom(room.id))} />
-                </td>
-                <td data-label="Tiền phòng" className="num">
-                  {formatVnd(room.monthlyRent)}
-                </td>
-                <td data-label="Ghi chú">{room.note}</td>
-                <td data-label="" className="actions">
-                  <button type="button" className="btn btn-secondary" onClick={() => startEdit(room)}>
-                    Sửa
-                  </button>
-                  <button type="button" className="btn btn-danger" onClick={() => handleDelete(room)}>
-                    Xoá
-                  </button>
-                </td>
+        <div className="table-wrap">
+          <table className="table-responsive">
+            <thead>
+              <tr>
+                <th>Mã phòng</th>
+                <th>Tiền phòng</th>
+                <th>Ghi chú</th>
+                <th></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rooms.map((room) => (
+                <tr key={room.id}>
+                  <td data-label="Mã phòng">
+                    <RoomLink code={room.code} onOpen={onOpenRoom && (() => onOpenRoom(room.id))} />
+                  </td>
+                  <td data-label="Tiền phòng" className="num">
+                    {formatVnd(room.monthlyRent)}
+                  </td>
+                  <td data-label="Ghi chú">{room.note}</td>
+                  <td data-label="" className="actions">
+                    <button type="button" className="btn btn-secondary" onClick={() => startEdit(room)}>
+                      Sửa
+                    </button>
+                    <button type="button" className="btn btn-danger" onClick={() => handleDelete(room)}>
+                      Xoá
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

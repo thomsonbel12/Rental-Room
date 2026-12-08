@@ -27,6 +27,18 @@ describe('ContractsPage', () => {
     vi.restoreAllMocks()
   })
 
+  it('shows an empty state when there are no contracts', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+    })
+    render(<ContractsPage />)
+
+    expect(await screen.findByText('Chưa có hợp đồng nào.')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
   it('has start electricity/water inputs and prefills rent from the chosen room', async () => {
     mockApi({
       'GET /api/contracts': () => jsonResponse([]),

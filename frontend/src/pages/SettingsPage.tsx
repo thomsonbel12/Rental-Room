@@ -124,40 +124,42 @@ function SettingsPage() {
           </div>
 
           <h2>Phí cố định hàng tháng</h2>
-          {fees.map((fee, index) => (
-            <div className="form-grid fee-row" key={index}>
-              <label className="field">
-                Tên phí
-                <input
-                  type="text"
-                  value={fee.name}
-                  onChange={(e) => updateFee(index, { name: e.target.value })}
-                />
-              </label>
-              <label className="field">
-                Số tiền
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={fee.amount}
-                  onChange={(e) => updateFee(index, { amount: e.target.value })}
-                />
-                {!isValidAmount(fee.amount) && (
-                  <span className="alert-error">{INVALID_MESSAGE}</span>
-                )}
-              </label>
-              <div>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={() => edit(() => setFees((current) => current.filter((_, i) => i !== index)))}
-                >
-                  Xoá
-                </button>
+          <div className="fee-list">
+            {fees.map((fee, index) => (
+              <div className="form-grid fee-row" key={index}>
+                <label className="field">
+                  Tên phí
+                  <input
+                    type="text"
+                    value={fee.name}
+                    onChange={(e) => updateFee(index, { name: e.target.value })}
+                  />
+                </label>
+                <label className="field">
+                  Số tiền
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={fee.amount}
+                    onChange={(e) => updateFee(index, { amount: e.target.value })}
+                  />
+                  {!isValidAmount(fee.amount) && (
+                    <span className="alert-error">{INVALID_MESSAGE}</span>
+                  )}
+                </label>
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() => edit(() => setFees((current) => current.filter((_, i) => i !== index)))}
+                  >
+                    Xoá
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
 
           <div className="form-actions">
             <button

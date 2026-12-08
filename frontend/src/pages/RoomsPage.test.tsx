@@ -50,6 +50,16 @@ describe('RoomsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Mã phòng P101 đã tồn tại')
   })
 
+  it('shows an empty state when there are no rooms', async () => {
+    mockApi({ 'GET /api/rooms': () => jsonResponse([]) })
+    render(<RoomsPage />)
+
+    expect(
+      await screen.findByText('Chưa có phòng nào. Thêm phòng đầu tiên ở khung phía trên.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
   it('shows the room code in capitals while typing and sends it uppercased', async () => {
     const fetchMock = mockApi({
       'GET /api/rooms': () => jsonResponse([]),

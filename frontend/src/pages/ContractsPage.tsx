@@ -212,76 +212,80 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
 
       {contracts === null ? (
         !error && <p>Đang tải...</p>
+      ) : contracts.length === 0 ? (
+        <p className="empty-state">Chưa có hợp đồng nào.</p>
       ) : (
-        <table className="table-responsive">
-          <thead>
-            <tr>
-              <th>Phòng</th>
-              <th>Người thuê</th>
-              <th>Ngày bắt đầu</th>
-              <th>Ngày kết thúc</th>
-              <th>Tiền phòng</th>
-              <th>Tiền cọc</th>
-              <th>Điện ban đầu</th>
-              <th>Nước ban đầu</th>
-              <th>Trạng thái</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {contracts.map((contract) => (
-              <tr key={contract.id}>
-                <td data-label="Phòng">
-                  <RoomLink code={contract.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(contract.roomId))} />
-                </td>
-                <td data-label="Người thuê">{contract.tenantName}</td>
-                <td data-label="Ngày bắt đầu">{formatDate(contract.startDate)}</td>
-                <td data-label="Ngày kết thúc">{contract.endDate ? formatDate(contract.endDate) : ''}</td>
-                <td data-label="Tiền phòng" className="num">
-                  {formatVnd(contract.monthlyRent)}
-                </td>
-                <td data-label="Tiền cọc" className="num">
-                  {formatVnd(contract.deposit)}
-                </td>
-                <td data-label="Điện ban đầu" className="num">
-                  {contract.startElectricity}
-                </td>
-                <td data-label="Nước ban đầu" className="num">
-                  {contract.startWater}
-                </td>
-                <td data-label="Trạng thái">
-                  <span
-                    className={`badge ${contract.status === 'ACTIVE' ? 'badge-success' : 'badge-muted'}`}
-                  >
-                    {statusLabels[contract.status]}
-                  </span>
-                </td>
-                <td data-label="" className="actions">
-                  {contract.status === 'ACTIVE' && (
-                    <>
-                      <input
-                        type="date"
-                        aria-label={`Ngày kết thúc hợp đồng ${contract.roomCode}`}
-                        max={today()}
-                        value={endDates[contract.id] ?? today()}
-                        onChange={(e) =>
-                          setEndDates({ ...endDates, [contract.id]: e.target.value })
-                        }
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        onClick={() => handleEnd(contract)}
-                      >
-                        Kết thúc
-                      </button>
-                    </>
-                  )}
-                </td>
+        <div className="table-wrap">
+          <table className="table-responsive">
+            <thead>
+              <tr>
+                <th>Phòng</th>
+                <th>Người thuê</th>
+                <th>Ngày bắt đầu</th>
+                <th>Ngày kết thúc</th>
+                <th>Tiền phòng</th>
+                <th>Tiền cọc</th>
+                <th>Điện ban đầu</th>
+                <th>Nước ban đầu</th>
+                <th>Trạng thái</th>
+                <th></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {contracts.map((contract) => (
+                <tr key={contract.id}>
+                  <td data-label="Phòng">
+                    <RoomLink code={contract.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(contract.roomId))} />
+                  </td>
+                  <td data-label="Người thuê">{contract.tenantName}</td>
+                  <td data-label="Ngày bắt đầu">{formatDate(contract.startDate)}</td>
+                  <td data-label="Ngày kết thúc">{contract.endDate ? formatDate(contract.endDate) : ''}</td>
+                  <td data-label="Tiền phòng" className="num">
+                    {formatVnd(contract.monthlyRent)}
+                  </td>
+                  <td data-label="Tiền cọc" className="num">
+                    {formatVnd(contract.deposit)}
+                  </td>
+                  <td data-label="Điện ban đầu" className="num">
+                    {contract.startElectricity}
+                  </td>
+                  <td data-label="Nước ban đầu" className="num">
+                    {contract.startWater}
+                  </td>
+                  <td data-label="Trạng thái">
+                    <span
+                      className={`badge ${contract.status === 'ACTIVE' ? 'badge-success' : 'badge-muted'}`}
+                    >
+                      {statusLabels[contract.status]}
+                    </span>
+                  </td>
+                  <td data-label="" className="actions">
+                    {contract.status === 'ACTIVE' && (
+                      <>
+                        <input
+                          type="date"
+                          aria-label={`Ngày kết thúc hợp đồng ${contract.roomCode}`}
+                          max={today()}
+                          value={endDates[contract.id] ?? today()}
+                          onChange={(e) =>
+                            setEndDates({ ...endDates, [contract.id]: e.target.value })
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => handleEnd(contract)}
+                        >
+                          Kết thúc
+                        </button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

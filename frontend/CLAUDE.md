@@ -38,14 +38,16 @@ Phong cách kính mờ tông xanh ngọc, có giao diện tối. Cách tổ ch�
 - Kính mờ (`backdrop-blur`) chỉ cho sidebar, thanh trên và `.card` — không cho từng hàng bảng.
 - Icon lucide đi kèm chữ thì luôn `aria-hidden="true"`.
 - Sidebar cố định từ `lg` (1024px), dưới đó là ngăn kéo mở bằng nút ☰ (`src/App.tsx`).
+- Nội dung trải hết bề ngang bên cạnh sidebar (không giới hạn max-width), padding đều hai bên.
 
 Trang mới phải dùng lại các class của design system, không tự viết CSS riêng:
 
 - Khung: `.card`, `.page-header`, `.form-grid` + `.field` (label bọc input).
 - Nút: `.btn` + `.btn-primary` / `.btn-secondary` / `.btn-danger` (nút `disabled` tự mờ đi).
 - Thông báo: `.alert-error`, `.alert-warning`, `.alert-success`; nhãn trạng thái: `.badge` + biến thể (`.badge-success`, `.badge-muted`).
-- Bảng: `.table-responsive`, **mỗi `<td>` có `data-label`** trùng chữ tiêu đề cột (điện thoại hiện bảng dạng thẻ nhờ nó); số tiền/chỉ số thêm `.num`.
+- Bảng: `<div className="table-wrap">` bọc `<table className="table-responsive">` (khung viền + cuộn ngang ở div, bảng luôn rộng 100%), **mỗi `<td>` có `data-label`** trùng chữ tiêu đề cột (điện thoại hiện bảng dạng thẻ nhờ nó); số tiền/chỉ số thêm `.num`.
 - Link dạng nút: `.link-button` (mã phòng, "Sửa phí ở Cài đặt"); các bước có thứ tự: `<ol className="steps">`.
+- Danh sách rỗng: `<p className="empty-state">` với câu hướng dẫn, thay cho bảng trống. Hàng lặp lại trong form (vd phí cố định): bọc trong `.fee-list`.
 - Thứ không được in (nút, điều hướng): `.no-print`.
 - Mobile-first, điểm ngắt 640px; input/select giữ cỡ chữ ≥ 16px để iOS không tự phóng to.
 
