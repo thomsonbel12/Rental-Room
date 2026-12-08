@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { Menu } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import Sidebar from './components/Sidebar'
+import { pageLabel, type PageKey } from './navigation'
 import ContractsPage from './pages/ContractsPage'
 import InvoicesPage from './pages/InvoicesPage'
 import ReadingsPage from './pages/ReadingsPage'
@@ -6,45 +9,89 @@ import RoomsPage from './pages/RoomsPage'
 import SettingsPage from './pages/SettingsPage'
 import TenantsPage from './pages/TenantsPage'
 
-const pages = [
-  { key: 'rooms', label: 'Phòng' },
-  { key: 'tenants', label: 'Người thuê' },
-  { key: 'contracts', label: 'Hợp đồng' },
-  { key: 'readings', label: 'Chỉ số điện nước' },
-  { key: 'invoices', label: 'Hoá đơn' },
-  { key: 'settings', label: 'Cài đặt' },
-]
-
 function App() {
-  const [page, setPage] = useState(pages[0].key)
+  const [page, setPage] = useState<PageKey>('rooms')
+  // Ngăn kéo menu chỉ dùng dưới 1024px; từ 1024px sidebar luôn hiện (CSS lo phần đó)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+
+  function closeDrawer({ returnFocus }: { returnFocus: boolean }) {
+    setDrawerOpen(false)
+    if (returnFocus) menuButtonRef.current?.focus()
+  }
+
+  function navigate(key: PageKey) {
+    setPage(key)
+    setDrawerOpen(false)
+  }
+
+  // Mở ngăn kéo: đưa focus vào trong; Escape: đóng và trả focus về nút ☰
+  useEffect(() => {
+    if (!drawerOpen) return
+    closeButtonRef.current?.focus()
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setDrawerOpen(false)
+        menuButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [drawerOpen])
 
   return (
     <>
-      {/* Khung tạm (Task 1); Task 2 thay bằng sidebar */}
-      <header className="no-print flex flex-wrap items-center gap-3 border-b border-line bg-glass px-4 py-3 backdrop-blur-xl">
-        <span className="text-lg font-bold">Quản lý phòng trọ</span>
-        <nav aria-label="Điều hướng chính" className="flex gap-2 overflow-x-auto p-1">
-          {pages.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              aria-current={p.key === page ? 'page' : undefined}
-              onClick={() => setPage(p.key)}
-              className="btn btn-secondary flex-none aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
-            >
-              {p.label}
-            </button>
-          ))}
-        </nav>
+      <header className="no-print sticky top-0 z-20 flex items-center gap-2 border-b border-glass-border bg-glass px-2 py-2 backdrop-blur-xl lg:hidden">
+        <button
+          ref={menuButtonRef}
+          type="button"
+          aria-label="Mở menu"
+          aria-expanded={drawerOpen}
+          aria-controls="app-sidebar"
+          onClick={() => setDrawerOpen(true)}
+          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-xl hover:bg-glass-strong"
+        >
+          <Menu aria-hidden="true" className="size-6" />
+        </button>
+        {/* span, không phải heading: trang bên dưới đã có <h1> cùng tên */}
+        <span className="font-semibold">{pageLabel(page)}</span>
       </header>
-      <main className="mx-auto max-w-280 p-4 sm:p-6">
-        {page === 'rooms' && <RoomsPage />}
-        {page === 'tenants' && <TenantsPage />}
-        {page === 'contracts' && <ContractsPage />}
-        {page === 'readings' && <ReadingsPage />}
-        {page === 'invoices' && <InvoicesPage />}
-        {page === 'settings' && <SettingsPage />}
-      </main>
+
+      {drawerOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => closeDrawer({ returnFocus: false })}
+          className="no-print fixed inset-0 z-30 bg-ink/30 lg:hidden"
+        />
+      )}
+
+      <aside
+        id="app-sidebar"
+        className={`no-print fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] p-3 transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none lg:visible lg:translate-x-0 lg:p-4 ${
+          drawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
+        }`}
+      >
+        <div className="h-full rounded-3xl border border-glass-border bg-glass shadow-glass backdrop-blur-xl">
+          <Sidebar
+            current={page}
+            onNavigate={navigate}
+            onClose={() => closeDrawer({ returnFocus: true })}
+            closeButtonRef={closeButtonRef}
+          />
+        </div>
+      </aside>
+
+      <div className="lg:pl-72">
+        <main className="mx-auto max-w-280 p-4 sm:p-6 lg:mx-0">
+          {page === 'rooms' && <RoomsPage />}
+          {page === 'tenants' && <TenantsPage />}
+          {page === 'contracts' && <ContractsPage />}
+          {page === 'readings' && <ReadingsPage />}
+          {page === 'invoices' && <InvoicesPage />}
+          {page === 'settings' && <SettingsPage />}
+        </main>
+      </div>
     </>
   )
 }
