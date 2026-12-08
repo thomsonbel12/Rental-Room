@@ -14,7 +14,7 @@ function lineText(line: InvoiceLineResponse, invoice: InvoiceDetail): string {
   return `- ${line.description}: ${amount}`
 }
 
-// Dòng chuyển khoản + nội dung chuyển khoản (vd "P101 T11/2026") cho hoá đơn chưa thu.
+// Dòng chuyển khoản + nội dung chuyển khoản (vd "P101 T11 2026") cho hoá đơn chưa thu.
 // Thiếu bất kỳ ô nào trong Cài đặt, hoặc hoá đơn đã thu → không có dòng nào. Dùng chung cho tin nhắn và bản in.
 export function paymentLines(
   invoice: Pick<InvoiceDetail, 'roomCode' | 'period' | 'status'>,
@@ -26,8 +26,18 @@ export function paymentLines(
   const [year, month] = invoice.period.split('-')
   return [
     `Chuyển khoản: ${bankName} - ${bankAccountNumber} - ${bankAccountHolder}`,
-    `Nội dung: ${invoice.roomCode.toUpperCase()} T${month}/${year}`,
+    `Nội dung: ${memoRoomCode(invoice.roomCode)} T${month} ${year}`,
   ]
+}
+
+// Nội dung chuyển khoản chỉ gồm chữ không dấu, số, khoảng trắng: nhiều app ngân hàng tự bỏ "/", "-", dấu tiếng Việt
+function memoRoomCode(roomCode: string): string {
+  return roomCode
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[đĐ]/g, 'D')
+    .toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, '')
 }
 
 // Tin nhắn chữ thường để dán vào Zalo / SMS gửi người thuê. Chỉ đọc số đã có trong hoá đơn, không tính lại.

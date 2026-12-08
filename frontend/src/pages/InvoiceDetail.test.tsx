@@ -32,6 +32,13 @@ function mockInvoice(invoice: InvoiceDetailData, payment: PaymentSettingsRespons
   })
 }
 
+// Sao chép / In chỉ bật khi đã tải xong thông tin chuyển khoản
+async function enabledCopyButton() {
+  const button = await screen.findByRole('button', { name: 'Sao chép tin nhắn' })
+  await waitFor(() => expect(button).toBeEnabled())
+  return button
+}
+
 function stubClipboard(writeText: (text: string) => Promise<void>) {
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
 }
@@ -48,7 +55,7 @@ describe('InvoiceDetail — Sao chép tin nhắn', () => {
     stubClipboard(writeText)
     render(<InvoiceDetail invoiceId={1} onBack={() => {}} />)
 
-    const button = await screen.findByRole('button', { name: 'Sao chép tin nhắn' })
+    const button = await enabledCopyButton()
     // vùng status có sẵn (rỗng) trước khi bấm để trình đọc màn hình đọc được câu báo
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     fireEvent.click(button)
@@ -63,7 +70,7 @@ describe('InvoiceDetail — Sao chép tin nhắn', () => {
     stubClipboard(vi.fn(async () => Promise.reject(new Error('denied'))))
     render(<InvoiceDetail invoiceId={1} onBack={() => {}} />)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Sao chép tin nhắn' }))
+    fireEvent.click(await enabledCopyButton())
 
     expect(await screen.findByText(/Không sao chép được/)).toBeInTheDocument()
     const box = screen.getByRole('textbox', { name: 'Tin nhắn hoá đơn' })
@@ -86,7 +93,7 @@ describe('InvoiceDetail — Sao chép tin nhắn', () => {
     mockInvoice(detail)
     stubClipboard(vi.fn(async () => {}))
     render(<InvoiceDetail invoiceId={1} onBack={() => {}} />)
-    const button = await screen.findByRole('button', { name: 'Sao chép tin nhắn' })
+    const button = await enabledCopyButton()
 
     vi.useFakeTimers()
     try {
@@ -108,7 +115,7 @@ describe('InvoiceDetail — Sao chép tin nhắn', () => {
     mockInvoice(detail)
     render(<InvoiceDetail invoiceId={1} onBack={() => {}} />)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Sao chép tin nhắn' }))
+    fireEvent.click(await enabledCopyButton())
 
     expect(await screen.findByRole('textbox', { name: 'Tin nhắn hoá đơn' })).toBeInTheDocument()
   })
@@ -135,12 +142,12 @@ describe('InvoiceDetail — Thông tin chuyển khoản', () => {
 
     const block = await screen.findByRole('region', { name: 'Thông tin chuyển khoản' })
     expect(block).toHaveTextContent('Chuyển khoản: Ngân hàng Thử - 0000 1111 - CHU TRO THU')
-    expect(block).toHaveTextContent('Nội dung: P101 T11/2026')
+    expect(block).toHaveTextContent('Nội dung: P101 T11 2026')
     expect(block).not.toHaveClass('no-print')
 
     fireEvent.click(screen.getByRole('button', { name: 'Sao chép tin nhắn' }))
     expect(writeText).toHaveBeenCalledWith(invoiceMessage(detail, payment))
-    expect(invoiceMessage(detail, payment)).toContain('\nNội dung: P101 T11/2026')
+    expect(invoiceMessage(detail, payment)).toContain('\nNội dung: P101 T11 2026')
   })
 
   it('hides the transfer info on a paid invoice', async () => {
@@ -162,10 +169,41 @@ describe('InvoiceDetail — Thông tin chuyển khoản', () => {
       'GET /api/invoices/1': () => jsonResponse(detail),
       'GET /api/settings/payment': () => jsonResponse({ message: 'Lỗi máy chủ' }, 500),
     })
+    const writeText = vi.fn(async () => {})
+    stubClipboard(writeText)
     render(<InvoiceDetail invoiceId={1} onBack={() => {}} />)
     await screen.findByText('Chưa thu')
+    // lỗi tải thông tin chuyển khoản không chặn trang: chỉ một ghi chú nhỏ, vẫn sao chép được (không có dòng chuyển khoản)
+    expect(await screen.findByText('Không tải được thông tin chuyển khoản')).toHaveClass('badge-muted')
     expect(screen.queryByRole('region', { name: 'Thông tin chuyển khoản' })).not.toBeInTheDocument()
-    // lỗi tải thông tin chuyển khoản không chặn trang
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    const copy = screen.getByRole('button', { name: 'Sao chép tin nhắn' })
+    expect(copy).toBeEnabled()
+    fireEvent.click(copy)
+    expect(writeText).toHaveBeenCalledWith(invoiceMessage(detail))
+  })
+
+  it('keeps Copy and Print disabled until the transfer info request settles', async () => {
+    let finish: (response: Response) => void = () => {}
+    mockApi({
+      'GET /api/invoices/1': () => jsonResponse(detail),
+      'GET /api/settings/payment': () => new Promise<Response>((resolve) => (finish = resolve)),
+    })
+    render(<InvoiceDetail invoiceId={1} onBack={() => {}} />)
+
+    await screen.findByText('Chưa thu')
+    const copy = screen.getByRole('button', { name: 'Sao chép tin nhắn' })
+    const print = screen.getByRole('button', { name: 'In' })
+    expect(copy).toBeDisabled()
+    expect(print).toBeDisabled()
+    expect(copy).toHaveAttribute('title', 'Đang tải…')
+    expect(print).toHaveAttribute('title', 'Đang tải…')
+
+    await act(async () => finish(jsonResponse(payment)))
+
+    await waitFor(() => expect(copy).toBeEnabled())
+    expect(print).toBeEnabled()
+    expect(copy).not.toHaveAttribute('title')
+    expect(screen.queryByText('Không tải được thông tin chuyển khoản')).not.toBeInTheDocument()
   })
 })

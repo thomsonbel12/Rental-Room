@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse, mockApi, sentBody } from '../pages/testUtils'
@@ -70,6 +70,33 @@ describe('PaymentSettingsCard', () => {
     await user.click(save)
 
     expect(await within(card).findByRole('alert')).toHaveTextContent('Tên ngân hàng tối đa 100 ký tự')
+  })
+
+  it('locks the inputs while saving and shows example placeholders', async () => {
+    let finish: (response: Response) => void = () => {}
+    mockApi({
+      'GET /api/settings/payment': () => jsonResponse(saved),
+      'PUT /api/settings/payment': () => new Promise<Response>((resolve) => (finish = resolve)),
+    })
+    const user = userEvent.setup()
+    render(<PaymentSettingsCard />)
+    const card = await screen.findByRole('form', { name: 'Thông tin chuyển khoản' })
+    const inputs = [
+      within(card).getByLabelText('Ngân hàng'),
+      within(card).getByLabelText(/^Số tài khoản/),
+      within(card).getByLabelText('Chủ tài khoản'),
+    ]
+    expect(inputs.map((input) => input.getAttribute('placeholder'))).toEqual([
+      'VD: Vietcombank',
+      'VD: 0123 456 789',
+      'VD: NGUYEN VAN A',
+    ])
+
+    await user.click(within(card).getByRole('button', { name: 'Lưu thông tin chuyển khoản' }))
+    for (const input of inputs) expect(input).toBeDisabled()
+
+    await act(async () => finish(jsonResponse(saved)))
+    for (const input of inputs) expect(input).toBeEnabled()
   })
 
   it('shows a load error inside the card', async () => {

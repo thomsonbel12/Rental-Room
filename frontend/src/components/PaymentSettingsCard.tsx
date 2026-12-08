@@ -105,6 +105,8 @@ function PaymentSettingsCard() {
           <input
             value={form.bankName}
             maxLength={100}
+            placeholder="VD: Vietcombank"
+            disabled={saving}
             onChange={(e) => edit('bankName', e.target.value)}
           />
         </label>
@@ -114,6 +116,8 @@ function PaymentSettingsCard() {
             value={form.bankAccountNumber}
             maxLength={30}
             inputMode="numeric"
+            placeholder="VD: 0123 456 789"
+            disabled={saving}
             onChange={(e) => edit('bankAccountNumber', e.target.value)}
           />
           {accountNumberInvalid && <span className="alert-error">{INVALID_ACCOUNT_NUMBER}</span>}
@@ -123,6 +127,8 @@ function PaymentSettingsCard() {
           <input
             value={form.bankAccountHolder}
             maxLength={100}
+            placeholder="VD: NGUYEN VAN A"
+            disabled={saving}
             onChange={(e) => edit('bankAccountHolder', e.target.value)}
           />
         </label>

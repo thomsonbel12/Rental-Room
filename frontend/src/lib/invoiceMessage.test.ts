@@ -69,7 +69,7 @@ describe('invoiceMessage', () => {
         `Tổng cộng: 2.305.000${D}`,
         `Còn phải trả: 2.305.000${D}`,
         'Chuyển khoản: Ngân hàng Thử - 0000 1111 2222 - CHU TRO THU',
-        'Nội dung: P101 T11/2026',
+        'Nội dung: P101 T11 2026',
       ].join('\n'),
     )
   })
@@ -96,11 +96,17 @@ describe('invoiceMessage', () => {
 describe('paymentLines', () => {
   const payment = { bankName: 'NH Thử', bankAccountNumber: '123', bankAccountHolder: 'A' }
 
-  it('returns the transfer line and the memo with the month as T<MM>/<YYYY>', () => {
+  it('returns the transfer line and a memo of letters, digits and spaces only (T<MM> <YYYY>)', () => {
     expect(paymentLines({ roomCode: 'P203', period: '2027-01', status: 'UNPAID' }, payment)).toEqual([
       'Chuyển khoản: NH Thử - 123 - A',
-      'Nội dung: P203 T01/2027',
+      'Nội dung: P203 T01 2027',
     ])
+  })
+
+  it('drops punctuation and accents from the room code in the memo (many bank apps strip them)', () => {
+    expect(paymentLines({ roomCode: 'p-1.01/Đ', period: '2027-01', status: 'UNPAID' }, payment)[1]).toBe(
+      'Nội dung: P101D T01 2027',
+    )
   })
 
   it('returns nothing for a paid invoice or incomplete bank info', () => {

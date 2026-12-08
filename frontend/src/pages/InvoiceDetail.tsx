@@ -7,6 +7,7 @@ import { formatDateTime, formatPeriod, formatVnd } from '../lib/format'
 import { invoiceMessage, paymentLines } from '../lib/invoiceMessage'
 
 const COPIED_NOTICE_MS = 3000
+const LOADING_TITLE = 'Đang tải…'
 
 interface InvoiceDetailProps {
   invoiceId: number
@@ -20,16 +21,22 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
   // attempt tăng mỗi lần bấm: đếm lại giờ ẩn câu báo và để vùng status đọc lại câu báo lỗi lặp lại
   const [copy, setCopy] = useState<{ state: 'idle' | 'copied' | 'failed'; attempt: number }>({ state: 'idle', attempt: 0 })
   const messageBoxRef = useRef<HTMLTextAreaElement>(null)
-  // Thông tin chuyển khoản trong Cài đặt; tải lỗi thì coi như chưa có (không chặn trang)
+  // Thông tin chuyển khoản trong Cài đặt. Sao chép / In chờ tới khi tải xong (để không thiếu dòng chuyển khoản);
+  // tải lỗi thì coi như chưa có — vẫn sao chép / in được, chỉ hiện một ghi chú nhỏ
   const [payment, setPayment] = useState<PaymentSettingsResponse | null>(null)
+  const [paymentState, setPaymentState] = useState<'loading' | 'loaded' | 'failed'>('loading')
 
   useEffect(() => {
     let ignore = false
     getPaymentSettings()
       .then((loaded) => {
-        if (!ignore) setPayment(loaded)
+        if (ignore) return
+        setPayment(loaded)
+        setPaymentState('loaded')
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!ignore) setPaymentState('failed')
+      })
     return () => {
       ignore = true
     }
@@ -111,17 +118,33 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
   }
 
   const transferLines = paymentLines(invoice, payment)
+  const paymentLoading = paymentState === 'loading'
 
   return (
     <section className="invoice-detail">
       <div className="page-header">
         <h1>Hoá đơn tiền phòng tháng {formatPeriod(invoice.period)}</h1>
         <div className="form-actions no-print">
-          <button type="button" className="btn btn-secondary" onClick={handleCopy}>
+          {paymentState === 'failed' && (
+            <span className="badge badge-muted">Không tải được thông tin chuyển khoản</span>
+          )}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={paymentLoading}
+            title={paymentLoading ? LOADING_TITLE : undefined}
+            onClick={handleCopy}
+          >
             <Copy size={18} aria-hidden="true" />
             Sao chép tin nhắn
           </button>
-          <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={paymentLoading}
+            title={paymentLoading ? LOADING_TITLE : undefined}
+            onClick={() => window.print()}
+          >
             In
           </button>
           {invoice.status === 'UNPAID' && (
@@ -258,7 +281,7 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
       </div>
 
       {transferLines.length > 0 && (
-        <div className="card" role="region" aria-label="Thông tin chuyển khoản">
+        <div className="card transfer-card" role="region" aria-label="Thông tin chuyển khoản">
           <h2>Thông tin chuyển khoản</h2>
           {transferLines.map((line) => (
             <p key={line}>{line}</p>

@@ -169,7 +169,7 @@ function App() {
         </div>
       </aside>
 
-      <div className="lg:pl-72">
+      <div className="app-main lg:pl-72">
         <main className="p-4 sm:p-6 lg:px-8 lg:pt-4 lg:pb-6">
           {roomDetail ? (
             <RoomDetailPage
