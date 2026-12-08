@@ -104,7 +104,9 @@ describe('DashboardPage', () => {
       formatVnd(2_500_000),
     ])
     const profit = within(stats).getByText('Lãi / lỗ').closest('.stat') as HTMLElement
-    expect(profit.querySelector('.stat-note')?.textContent).toBe(`Đã thu trừ chi ${formatVnd(500_000)}`)
+    expect(profit.querySelector('.stat-note')?.textContent).toBe(
+      `Tiền đã thu của hoá đơn tháng 11/2026 trừ chi trong tháng ${formatVnd(500_000)}`,
+    )
     expect(within(stats).getByText('67% số tiền đã lập')).toBeInTheDocument()
   })
 

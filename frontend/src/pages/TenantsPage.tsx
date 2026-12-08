@@ -238,6 +238,8 @@ function TenantsPage() {
   // Đang sửa một dòng: Enter lưu, Escape huỷ
   function handleRowKeyDown(tenant: TenantResponse, event: KeyboardEvent<HTMLTableRowElement>) {
     if (draft?.id !== tenant.id) return
+    // Enter trên nút (Lưu / Huỷ) để nút tự xử lý, không thì Enter ở nút Huỷ lại thành lưu
+    if (event.target instanceof HTMLButtonElement) return
     if (event.key === 'Enter') {
       event.preventDefault()
       void saveDraft()

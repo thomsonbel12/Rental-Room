@@ -23,7 +23,7 @@ type MoneyInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'on
   onChange: (digits: string) => void
 }
 
-function MoneyInput({ value, onChange, ...rest }: MoneyInputProps) {
+function MoneyInput({ value, onChange, onBlur, ...rest }: MoneyInputProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   // Vị trí con trỏ cần đặt lại sau khi React ghi giá trị đã định dạng (không thì con trỏ nhảy về cuối)
   const pendingCaret = useRef<number | null>(null)
@@ -41,14 +41,21 @@ function MoneyInput({ value, onChange, ...rest }: MoneyInputProps) {
     const raw = event.target.value
     const caret = event.target.selectionStart ?? raw.length
     const digitsBeforeCaret = raw.slice(0, caret).replace(/\D/g, '').length
-    // Bỏ số 0 ở đầu (giữ một số 0 nếu chỉ có 0)
-    const digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+    // Giữ nguyên số 0 ở đầu khi đang gõ: xoá chữ số đầu của 1.000.000 rồi gõ 2 phải ra 2.000.000
+    const digits = raw.replace(/\D/g, '')
     pendingCaret.current = positionAfterDigits(formatDigits(digits), digitsBeforeCaret)
     onChange(digits)
   }
 
+  // Rời ô thì bỏ số 0 thừa ở đầu (giữ một số 0 nếu chỉ có 0)
+  function handleBlur(event: React.FocusEvent<HTMLInputElement>) {
+    const trimmed = value.replace(/^0+(?=\d)/, '')
+    if (trimmed !== value) onChange(trimmed)
+    onBlur?.(event)
+  }
+
   return (
-    <input {...rest} ref={inputRef} type="text" inputMode="numeric" value={formatted} onChange={handleChange} />
+    <input {...rest} ref={inputRef} type="text" inputMode="numeric" value={formatted} onChange={handleChange} onBlur={handleBlur} />
   )
 }
 

@@ -93,7 +93,7 @@ function ActionsCell({ room }: { room: RoomResponse }) {
   if (draft?.id === room.id) {
     return (
       <>
-        <button type="button" className="btn btn-primary" onClick={save}>
+        <button type="button" className="btn btn-primary" onClick={save} disabled={draft.monthlyRent === ''}>
           Lưu
         </button>
         <button type="button" className="btn btn-secondary" onClick={() => setDraft(null)}>
@@ -184,7 +184,8 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   }
 
   async function saveDraft() {
-    if (!draft) return
+    // Ô tiền phòng trống thì không lưu (Number('') sẽ thành 0 đồng)
+    if (!draft || draft.monthlyRent === '') return
     try {
       await updateRoom(draft.id, toRequest(draft.code, draft.monthlyRent, draft.note))
       await reload()
@@ -209,6 +210,8 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   // Đang sửa một dòng: Enter lưu, Escape huỷ
   function handleRowKeyDown(room: RoomResponse, event: KeyboardEvent<HTMLTableRowElement>) {
     if (draft?.id !== room.id) return
+    // Enter trên nút (Lưu / Huỷ) để nút tự xử lý, không thì Enter ở nút Huỷ lại thành lưu
+    if (event.target instanceof HTMLButtonElement) return
     if (event.key === 'Enter') {
       event.preventDefault()
       void saveDraft()

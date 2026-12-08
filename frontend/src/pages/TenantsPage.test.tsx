@@ -218,4 +218,18 @@ describe('TenantsPage', () => {
       }),
     )
   })
+
+  it('Enter on the Huỷ button cancels instead of saving', async () => {
+    const fetchMock = mockApi({ 'GET /api/tenants': () => jsonResponse([an]) })
+    render(<TenantsPage />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa' }))
+    const row = screen.getAllByRole('row')[1]
+    await userEvent.type(within(row).getByLabelText('Quê quán'), 'Huế')
+    within(row).getByRole('button', { name: 'Huỷ' }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(within(row).queryByLabelText('Quê quán')).toBeNull()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
 })

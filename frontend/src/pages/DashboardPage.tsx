@@ -177,7 +177,9 @@ function DashboardBody({
         <div className="stat">
           <p className="stat-label">Lãi / lỗ</p>
           <p className="stat-value">{formatVnd(result.profit)}</p>
-          <p className="stat-note">Đã thu trừ chi {formatVnd(result.spent)}</p>
+          <p className="stat-note">
+            Tiền đã thu của hoá đơn tháng {formatPeriod(period)} trừ chi trong tháng {formatVnd(result.spent)}
+          </p>
         </div>
       </section>
 

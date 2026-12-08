@@ -56,6 +56,30 @@ describe('MoneyInput', () => {
     expect(input.selectionStart).toBe(3)
   })
 
+  it('keeps the zeros when the first digit is deleted and replaced', async () => {
+    const onDigits = vi.fn()
+    render(<Harness initial="1000000" onDigits={onDigits} />)
+    const input = screen.getByLabelText('Tiền phòng') as HTMLInputElement
+
+    // con trỏ sau "1": xoá 1 rồi gõ 2 → phải là 2.000.000, không phải 2
+    await userEvent.type(input, '{Backspace}2', { initialSelectionStart: 1, initialSelectionEnd: 1 })
+
+    expect(input).toHaveValue('2.000.000')
+    expect(onDigits).toHaveBeenLastCalledWith('2000000')
+  })
+
+  it('drops leading zeros when leaving the field', async () => {
+    const onDigits = vi.fn()
+    render(<Harness initial="1000000" onDigits={onDigits} />)
+    const input = screen.getByLabelText('Tiền phòng') as HTMLInputElement
+
+    await userEvent.type(input, '{Backspace}', { initialSelectionStart: 1, initialSelectionEnd: 1 })
+    await userEvent.tab()
+
+    expect(input).toHaveValue('0')
+    expect(onDigits).toHaveBeenLastCalledWith('0')
+  })
+
   it('opens the numeric keyboard on phones', () => {
     render(<Harness />)
     expect(screen.getByLabelText('Tiền phòng')).toHaveAttribute('inputmode', 'numeric')

@@ -96,6 +96,37 @@ describe('RoomsPage', () => {
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
   })
 
+  it('does not save an inline edit with an empty rent', async () => {
+    const fetchMock = mockApi({
+      'GET /api/rooms': () => jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]),
+    })
+    render(<RoomsPage />)
+    const row = (await screen.findByText('P101')).closest('tr') as HTMLElement
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
+    await userEvent.clear(within(row).getByRole('textbox', { name: 'Tiền phòng' }))
+
+    expect(within(row).getByRole('button', { name: 'Lưu' })).toBeDisabled()
+    await userEvent.type(within(row).getByRole('textbox', { name: 'Ghi chú' }), '{Enter}')
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('Enter on the Huỷ button cancels instead of saving', async () => {
+    const fetchMock = mockApi({
+      'GET /api/rooms': () => jsonResponse([{ id: 1, code: 'P101', monthlyRent: 2500000, note: null }]),
+    })
+    render(<RoomsPage />)
+    const row = (await screen.findByText('P101')).closest('tr') as HTMLElement
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Sửa' }))
+    await userEvent.type(within(row).getByRole('textbox', { name: 'Mã phòng' }), 'X')
+    within(row).getByRole('button', { name: 'Huỷ' }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(within(row).queryByRole('textbox')).toBeNull()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
   it('sorts rooms by rent when the column header is clicked', async () => {
     mockApi({
       'GET /api/rooms': () =>

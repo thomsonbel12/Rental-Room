@@ -311,3 +311,23 @@ Mỗi dòng: quyết định — lý do — giá phải trả nếu sai.
 - **Test trước:** ExpenseServiceTest, ExpenseControllerTest, dashboard.test (`profitAndLoss`), ExpensesPage.test, DashboardPage.test (ô lãi/lỗ).
 - Ruling: chưa có Sửa khoản chi (xoá rồi nhập lại) và chưa gắn khoản chi với phòng — đủ cho lãi/lỗ theo tháng; thêm sau nếu cần.
 - Ruling: lãi/lỗ tính theo tiền **đã thu** (tiền thật vào túi), không theo tổng hoá đơn đã lập.
+
+### Review cuối Phần B (Opus, 2026-12-08)
+Không có Critical. Đã sửa (mỗi lỗi có test RED→GREEN, FE 155/155, BE 191/191):
+- Final: fixed sửa phòng trên dòng với Tiền phòng trống lưu thành 0 đ — "does not save an inline edit with an empty rent" (nút Lưu khoá, Enter bỏ qua).
+- Final: fixed MoneyInput nuốt số 0 khi xoá chữ số đầu (1.000.000 → xoá 1 → gõ 2 ra 2) — "keeps the zeros when the first digit is deleted and replaced"; số 0 thừa chỉ bỏ khi rời ô.
+- Final: fixed Enter trên nút Huỷ lại lưu (Phòng, Người thuê) — "Enter on the Huỷ button cancels instead of saving" ×2. (Reviewer xếp Minor; xếp lại Important vì làm thay đổi dữ liệu ngoài ý muốn.)
+- Final: Ruling: "Lãi / lỗ" giữ cách tính theo **kỳ hoá đơn** (đã thu của hoá đơn tháng đó − chi trong tháng) và ghi rõ trên ô — khớp cách chủ trọ hỏi "tháng 11 lãi bao nhiêu"; tính theo ngày thu thật cần `paidAt` trong `InvoiceSummary` — nếu sai thì thêm sau.
+- Final: Ruling: B7b "đi từ trang khác thì theo tháng của trang đó" không xảy ra (không trang nào mở Thu chi kèm tháng) — bỏ ý đó, Thu chi luôn mở tháng hiện tại.
+
+Deferred minors:
+- Phần tử null trong `fees`/`items` → 500 (cần `List<@NotNull @Valid ...>`).
+- Luật người ở cùng: kiểm tra trước khi ghi (không có ràng buộc DB, hai request song song có thể lọt); không đối xứng (người đang ở cùng phòng khác vẫn đứng tên được); gợi ý ở form phụ thuộc bộ lọc trạng thái.
+- Xoá người thuê đang là người ở cùng → 409 câu chung chung.
+- Thứ tự người ở cùng theo mã ký tự, không theo tiếng Việt.
+- Thu chi: `reload()` dùng tháng cũ nếu đổi tháng giữa lúc ghi/xoá.
+- MoneyInput: dán "3.500,5" / "-500000" bị đổi âm thầm; chưa giới hạn 10 chữ số; có thể nhảy con trỏ khi gõ ký tự không phải số (chưa kiểm).
+- Migration thiếu CHECK (room_fee.amount ≥ 0, item_condition); tên nội thất trùng khác hoa/thường.
+- N+1 truy vấn ở RoomService.findAll và ContractService.findAll.
+- FE chưa có type `RoomFeesRequest` / `RoomAmenitiesRequest`; ô sửa trên dòng ở Người thuê thiếu maxLength; nút Xoá trong FeeListEditor thiếu aria-label theo dòng.
+- Phí riêng trùng tên phí chung ra hai dòng giống nhau trên hoá đơn; estimate.ts không chặn tràn số ở giá trị cực lớn.
