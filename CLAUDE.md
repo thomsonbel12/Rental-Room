@@ -35,3 +35,8 @@ Khi đổi DTO ở backend, cập nhật luôn type tương ứng ở frontend t
 - Tiền điện = (chỉ số mới − chỉ số cũ) × đơn giá. Tiền nước tính tương tự.
 - Tiền tệ là VND, luôn là số nguyên (đơn vị đồng) ở cả FE và BE.
 - Tên biến, class, hàm bằng tiếng Anh; chữ hiển thị cho người dùng bằng tiếng Việt.
+
+## Model khi làm việc với Claude
+
+- Viết code / thực hiện task: dùng model **Opus 5.5**, effort **medium**.
+- Commit: chuyển sang model **Haiku** (giao bước `git add` + `git commit` cho một subagent chạy Haiku), không commit bằng model lớn.
