@@ -578,12 +578,28 @@
     @apply visible;
   }
 
+  /* Hàng nhãn tháng là container: hẹp hơn 28rem (điện thoại) thì đổi sang nhãn ngắn "11/26" */
   .chart-labels {
     @apply mt-1 flex gap-2;
+    container-type: inline-size;
   }
 
   .chart-labels > span {
-    @apply flex-1 text-center text-xs text-ink-muted;
+    @apply min-w-0 flex-1 text-center text-xs whitespace-nowrap text-ink-muted tabular-nums;
+  }
+
+  .chart-label-short {
+    @apply hidden;
+  }
+
+  @container (max-width: 28rem) {
+    .chart-label-long {
+      @apply hidden;
+    }
+
+    .chart-label-short {
+      @apply inline;
+    }
   }
 
   .chart-legend {
@@ -797,6 +813,25 @@
   /* Ghi chú của xe (VehiclesDialog): xuống dòng bình thường, không bị bóp còn một chữ mỗi dòng */
   .table-responsive td.vehicle-note {
     min-width: 12rem;
+  }
+
+  /* Bảng Chỉ số điện nước (9 cột): ô gọn hơn, tiêu đề cột được xuống dòng, ô nhập chỉ số rộng cố định,
+     tên người thuê một dòng — để cả bảng vừa màn hình laptop 1366px không phải cuộn ngang */
+  .table-responsive.readings-table th,
+  .table-responsive.readings-table td {
+    padding-inline: 0.5rem;
+  }
+
+  .table-responsive.readings-table th {
+    white-space: normal;
+  }
+
+  .table-responsive td input.reading-input {
+    width: 7.5rem;
+  }
+
+  .table-responsive td.tenant-name {
+    white-space: nowrap;
   }
 
   .table-responsive td.actions > * + * {
@@ -1027,9 +1062,10 @@
     @apply px-2;
   }
 
-  /* Phần nội dung tự cuộn khi dài; tiêu đề luôn hiện */
+  /* Phần nội dung tự cuộn khi dài; tiêu đề luôn hiện. Chừa 4px hai bên (bù bằng lề âm) để viền focus không
+     bị cắt, và khoảng trống cuối để nút cuối (vd "Thêm xe") không dính sát mép dưới khung cuộn. */
   .modal-body {
-    @apply min-h-0 overflow-y-auto;
+    @apply -mx-1 min-h-0 overflow-y-auto px-1 pb-3;
   }
 
   .modal-actions {

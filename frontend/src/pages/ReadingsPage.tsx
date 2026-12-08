@@ -68,7 +68,9 @@ function ReadingTableRow({ row, period, onSaved, onOpenRoom }: ReadingTableRowPr
       <td data-label="Phòng">
         <RoomLink code={row.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(row.roomId, period))} />
       </td>
-      <td data-label="Người thuê">{row.tenantName}</td>
+      <td data-label="Người thuê" className="tenant-name">
+        {row.tenantName}
+      </td>
       <td data-label="Điện cũ" className="num">
         {row.previousElectricity}
       </td>
@@ -77,6 +79,7 @@ function ReadingTableRow({ row, period, onSaved, onOpenRoom }: ReadingTableRowPr
           type="number"
           min="0"
           step="1"
+          className="reading-input"
           aria-label={`Điện mới ${row.roomCode}`}
           value={electricity}
           readOnly={row.locked}
@@ -94,6 +97,7 @@ function ReadingTableRow({ row, period, onSaved, onOpenRoom }: ReadingTableRowPr
           type="number"
           min="0"
           step="1"
+          className="reading-input"
           aria-label={`Nước mới ${row.roomCode}`}
           value={water}
           readOnly={row.locked}
@@ -194,7 +198,7 @@ function ReadingsPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
         <p className="card">Không có phòng nào có hợp đồng trong tháng này</p>
       ) : (
         <div className="table-wrap">
-          <table className="table-responsive">
+          <table className="table-responsive readings-table">
             <thead>
               <tr>
                 <th>Phòng</th>

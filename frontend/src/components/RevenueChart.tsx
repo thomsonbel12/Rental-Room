@@ -19,6 +19,12 @@ function niceMax(value: number): number {
   return step * power
 }
 
+/** Nhãn trục ngắn: '2026-11' → '11/26' */
+function shortPeriod(period: Period): string {
+  const [year, month] = period.split('-')
+  return `${month}/${year.slice(2)}`
+}
+
 function RevenueChart({ months, current }: { months: RevenueMonth[]; current: Period }) {
   const top = niceMax(Math.max(0, ...months.map((m) => m.collected + m.outstanding)))
   const height = (value: number) => (top === 0 ? '0%' : `${(value * 100) / top}%`)
@@ -86,9 +92,14 @@ function RevenueChart({ months, current }: { months: RevenueMonth[]; current: Pe
             )
           })}
         </div>
+        {/* Nhãn dài "11/2026"; biểu đồ hẹp (điện thoại) thì nhãn ngắn "11/26" để 6 nhãn vừa khung.
+            Đủ thông tin vẫn có ở aria-label của cột và bảng số liệu. */}
         <div className="chart-labels" aria-hidden="true">
           {months.map((m) => (
-            <span key={m.period}>{formatPeriod(m.period)}</span>
+            <span key={m.period}>
+              <span className="chart-label-long">{formatPeriod(m.period)}</span>
+              <span className="chart-label-short">{shortPeriod(m.period)}</span>
+            </span>
           ))}
         </div>
       </div>
