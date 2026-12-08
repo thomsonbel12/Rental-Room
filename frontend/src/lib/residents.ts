@@ -28,6 +28,20 @@ export function residenceStatus(until: string | null, today: string): ResidenceS
   return { kind: 'valid', daysLeft }
 }
 
+// Người đang ở cần lo tạm trú (Việc cần làm ở Tổng quan): hết hạn, sắp hết (≤ 30 ngày) hoặc chưa đăng ký.
+// Người có ngày đứng trước, ngày hết hạn sớm nhất trước (quá hạn lâu nhất đầu tiên);
+// người chưa đăng ký đứng sau, theo mã phòng rồi tên.
+export function residencesToRenew(residents: ResidentResponse[], today: string): ResidentResponse[] {
+  const needsAction = residents.filter((r) => residenceStatus(r.temporaryResidenceUntil, today).kind !== 'valid')
+  const dated = needsAction
+    .filter((r) => r.temporaryResidenceUntil !== null)
+    .sort((a, b) => (a.temporaryResidenceUntil as string).localeCompare(b.temporaryResidenceUntil as string))
+  const unregistered = needsAction
+    .filter((r) => r.temporaryResidenceUntil === null)
+    .sort((a, b) => a.roomCode.localeCompare(b.roomCode) || a.fullName.localeCompare(b.fullName, 'vi'))
+  return [...dated, ...unregistered]
+}
+
 // Tổng người đang ở và số phòng có người
 export function summarizeResidents(residents: ResidentResponse[]): { people: number; rooms: number } {
   return { people: residents.length, rooms: new Set(residents.map((r) => r.roomId)).size }

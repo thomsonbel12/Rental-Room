@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ResidentResponse } from '../api/types'
-import { filterResidents, residenceStatus, summarizeResidents } from './residents'
+import { filterResidents, residenceStatus, residencesToRenew, summarizeResidents } from './residents'
 
 function resident(overrides: Partial<ResidentResponse>): ResidentResponse {
   return {
@@ -44,6 +44,36 @@ describe('summarizeResidents', () => {
       resident({ tenantId: 3, roomId: 2, roomCode: 'P102' }),
     ]
     expect(summarizeResidents(list)).toEqual({ people: 3, rooms: 2 })
+  })
+})
+
+describe('residencesToRenew', () => {
+  const today = '2026-12-08'
+
+  it('keeps expired, expiring (≤ 30 days) and unregistered people, drops valid ones', () => {
+    const list = [
+      resident({ tenantId: 1, temporaryResidenceUntil: '2027-01-08' }), // còn 31 ngày: bỏ
+      resident({ tenantId: 2, temporaryResidenceUntil: '2027-01-07' }), // còn 30 ngày
+      resident({ tenantId: 3, temporaryResidenceUntil: '2026-12-07' }), // hết hạn hôm qua
+      resident({ tenantId: 4, temporaryResidenceUntil: null }), // chưa đăng ký
+      resident({ tenantId: 5, temporaryResidenceUntil: '2026-12-08' }), // hết hạn hôm nay
+    ]
+    expect(residencesToRenew(list, today).map((r) => r.tenantId)).toEqual([3, 5, 2, 4])
+  })
+
+  it('puts dated people first (earliest end date first), then unregistered by room then name', () => {
+    const list = [
+      resident({ tenantId: 1, roomCode: 'P201', fullName: 'BÌNH', temporaryResidenceUntil: null }),
+      resident({ tenantId: 2, roomCode: 'P101', fullName: 'CHI', temporaryResidenceUntil: null }),
+      resident({ tenantId: 3, roomCode: 'P101', fullName: 'AN', temporaryResidenceUntil: null }),
+      resident({ tenantId: 4, roomCode: 'P301', temporaryResidenceUntil: '2026-12-20' }),
+      resident({ tenantId: 5, roomCode: 'P302', temporaryResidenceUntil: '2026-10-01' }),
+    ]
+    expect(residencesToRenew(list, today).map((r) => r.tenantId)).toEqual([5, 4, 3, 2, 1])
+  })
+
+  it('returns an empty list when everyone is registered for long enough', () => {
+    expect(residencesToRenew([resident({ temporaryResidenceUntil: '2027-06-30' })], today)).toEqual([])
   })
 })
 
