@@ -1,8 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-// Phần tử bấm được đầu tiên trong hộp (để Tab từ nút mở nhảy vào hộp)
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select, [tabindex]:not([tabindex="-1"])'
+// Phần tử Tab tới được trong hộp (bỏ tabindex="-1", vd các ngày không được chọn của lịch)
+const TABBABLE = 'button, input, select, textarea, [tabindex]'
+
+function tabbables(root: HTMLElement | null): HTMLElement[] {
+  if (!root) return []
+  return Array.from(root.querySelectorAll<HTMLElement>(TABBABLE)).filter(
+    (el) => el.tabIndex >= 0 && !el.hasAttribute('disabled'),
+  )
+}
 
 // Hộp nổi ngay dưới phần tử cha (ô nhập + nút mở).
 // Hộp được vẽ vào <body> (portal) với position: fixed, nên không bị cắt bởi khung cuộn
@@ -62,13 +69,17 @@ export default function Popover({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onCloseRef.current()
-      // Hộp nằm cuối <body> nên Tab tự nhiên không tới; Tab từ nút mở thì nhảy vào hộp
-      if (event.key === 'Tab' && !event.shiftKey && opener && document.activeElement === opener) {
-        const first = ref.current?.querySelector<HTMLElement>(FOCUSABLE)
-        if (first) {
-          event.preventDefault()
-          first.focus()
-        }
+      if (event.key !== 'Tab') return
+      // Hộp nằm cuối <body> nên thứ tự Tab tự nhiên sai; tự giữ thứ tự:
+      // nút mở -> Tab -> ô đầu của hộp; ô đầu -> Shift+Tab và ô cuối -> Tab: đóng hộp, focus về nút mở
+      const items = tabbables(ref.current)
+      const active = document.activeElement
+      if (!event.shiftKey && opener && active === opener && items.length > 0) {
+        event.preventDefault()
+        items[0].focus()
+      } else if (items.length > 0 && active === (event.shiftKey ? items[0] : items[items.length - 1])) {
+        event.preventDefault()
+        onCloseRef.current() // cleanup của effect này trả focus về nút mở
       }
     }
     function handleMouseDown(event: MouseEvent) {

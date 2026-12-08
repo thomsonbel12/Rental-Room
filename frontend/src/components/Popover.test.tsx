@@ -15,6 +15,10 @@ function Harness() {
           </button>
           <Popover open={open} onClose={() => setOpen(false)} label="Hộp thử">
             <button type="button">Bên trong</button>
+            <button type="button" tabIndex={-1}>
+              Không Tab tới
+            </button>
+            <button type="button">Cuối</button>
           </Popover>
         </span>
       </div>
@@ -47,5 +51,37 @@ describe('Popover', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mở' }))
     await userEvent.tab()
     expect(screen.getByRole('button', { name: 'Bên trong' })).toHaveFocus()
+  })
+
+  it('Escape closes and returns focus to the opener', async () => {
+    render(<Harness />)
+    const opener = screen.getByRole('button', { name: 'Mở' })
+    await userEvent.click(opener)
+    await userEvent.tab()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener).toHaveFocus()
+  })
+
+  it('Shift+Tab from the first control closes and returns focus to the opener', async () => {
+    render(<Harness />)
+    const opener = screen.getByRole('button', { name: 'Mở' })
+    await userEvent.click(opener)
+    await userEvent.tab()
+    await userEvent.tab({ shift: true })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener).toHaveFocus()
+  })
+
+  it('Tab from the last control (skipping tabindex=-1) closes and returns focus to the opener', async () => {
+    render(<Harness />)
+    const opener = screen.getByRole('button', { name: 'Mở' })
+    await userEvent.click(opener)
+    await userEvent.tab() // Bên trong
+    await userEvent.tab() // Cuối (nút tabindex=-1 bị bỏ qua)
+    expect(screen.getByRole('button', { name: 'Cuối' })).toHaveFocus()
+    await userEvent.tab()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener).toHaveFocus()
   })
 })
