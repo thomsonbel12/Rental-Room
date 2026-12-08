@@ -28,9 +28,6 @@ public class Tenant {
     @Column(length = 100)
     private String hometown;
 
-    @Column(name = "license_plate", length = 20)
-    private String licensePlate;
-
     /** Last day of the registered temporary residence; null = not registered. */
     @Column(name = "temporary_residence_until")
     private LocalDate temporaryResidenceUntil;
@@ -65,17 +62,12 @@ public class Tenant {
         return hometown;
     }
 
-    public String getLicensePlate() {
-        return licensePlate;
-    }
-
     public LocalDate getTemporaryResidenceUntil() {
         return temporaryResidenceUntil;
     }
 
-    public void updateResidence(String hometown, String licensePlate, LocalDate temporaryResidenceUntil) {
+    public void updateResidence(String hometown, LocalDate temporaryResidenceUntil) {
         this.hometown = hometown;
-        this.licensePlate = licensePlate;
         this.temporaryResidenceUntil = temporaryResidenceUntil;
     }
 

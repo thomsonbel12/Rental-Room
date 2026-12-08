@@ -29,8 +29,8 @@ export interface TenantResponse {
   phone: string
   idNumber: string | null
   hometown: string | null // quê quán
-  licensePlate: string | null // biển số xe, chữ hoa
   temporaryResidenceUntil: string | null // tạm trú đến ngày (YYYY-MM-DD); null = chưa đăng ký
+  vehicleCount: number // số xe của người thuê (xem api/vehicles.ts)
 }
 
 export interface TenantRequest {
@@ -38,8 +38,26 @@ export interface TenantRequest {
   phone: string
   idNumber: string | null
   hometown: string | null
-  licensePlate: string | null
   temporaryResidenceUntil: string | null
+}
+
+// Vehicle: xe của một người thuê, mỗi xe một phí gửi riêng mỗi tháng
+export type VehicleType = 'MOTORBIKE' | 'BICYCLE' | 'CAR' | 'OTHER'
+
+export interface VehicleResponse {
+  id: number
+  tenantId: number
+  type: VehicleType
+  plate: string | null // biển số, chữ hoa; null = không có biển (xe đạp...)
+  monthlyFee: number // VND
+  note: string | null
+}
+
+export interface VehicleRequest {
+  type: VehicleType
+  plate: string | null
+  monthlyFee: number
+  note: string | null
 }
 
 // Contract

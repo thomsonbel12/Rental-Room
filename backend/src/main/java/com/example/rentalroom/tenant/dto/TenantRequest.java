@@ -16,14 +16,10 @@ public record TenantRequest(
         String idNumber,
         @Size(max = 100, message = "Quê quán tối đa 100 ký tự")
         String hometown,
-        @Size(max = 20, message = "Biển số xe tối đa 20 ký tự")
-        @Pattern(regexp = "^[\\p{L}\\p{N} .-]*$",
-                message = "Biển số xe chỉ gồm chữ, số, khoảng trắng, dấu chấm và gạch ngang")
-        String licensePlate,
         LocalDate temporaryResidenceUntil) {
 
-    /** Without residence / vehicle details (all optional). */
+    /** Without residence details (all optional). */
     public TenantRequest(String fullName, String phone, String idNumber) {
-        this(fullName, phone, idNumber, null, null, null);
+        this(fullName, phone, idNumber, null, null);
     }
 }

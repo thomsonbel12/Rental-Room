@@ -3,6 +3,7 @@ package com.example.rentalroom.tenant;
 import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.tenant.dto.TenantRequest;
 import com.example.rentalroom.tenant.dto.TenantResponse;
+import com.example.rentalroom.vehicle.VehicleRepository;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.stereotype.Service;
@@ -12,9 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class TenantService {
 
     private final TenantRepository tenantRepository;
+    private final VehicleRepository vehicleRepository;
 
-    public TenantService(TenantRepository tenantRepository) {
+    public TenantService(TenantRepository tenantRepository, VehicleRepository vehicleRepository) {
         this.tenantRepository = tenantRepository;
+        this.vehicleRepository = vehicleRepository;
     }
 
     @Transactional(readOnly = true)
@@ -42,18 +45,16 @@ public class TenantService {
         return fullName.trim().toUpperCase(Locale.ROOT);
     }
 
-    /** Optional fields: blank becomes null; licence plates are stored in uppercase like names. */
+    /** Optional fields: blank becomes null. */
     private void applyResidence(Tenant tenant, TenantRequest request) {
-        String plate = blankToNull(request.licensePlate());
-        tenant.updateResidence(blankToNull(request.hometown()),
-                plate == null ? null : plate.toUpperCase(Locale.ROOT),
-                request.temporaryResidenceUntil());
+        tenant.updateResidence(blankToNull(request.hometown()), request.temporaryResidenceUntil());
     }
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
+    /** The tenant's vehicles are deleted with them (ON DELETE CASCADE in V15). */
     @Transactional
     public void delete(Long id) {
         tenantRepository.delete(getEntity(id));
@@ -66,7 +67,8 @@ public class TenantService {
     }
 
     private TenantResponse toResponse(Tenant tenant) {
+        int vehicleCount = tenant.getId() == null ? 0 : (int) vehicleRepository.countByTenantId(tenant.getId());
         return new TenantResponse(tenant.getId(), tenant.getFullName(), tenant.getPhone(), tenant.getIdNumber(),
-                tenant.getHometown(), tenant.getLicensePlate(), tenant.getTemporaryResidenceUntil());
+                tenant.getHometown(), tenant.getTemporaryResidenceUntil(), vehicleCount);
     }
 }

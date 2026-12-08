@@ -13,7 +13,6 @@ interface TenantFields {
   phone: string
   idNumber: string
   hometown: string
-  licensePlate: string
   temporaryResidenceUntil: string
 }
 
@@ -22,14 +21,13 @@ interface TenantDraft extends TenantFields {
   id: number
 }
 
-type DraftField = 'fullName' | 'phone' | 'idNumber' | 'hometown' | 'licensePlate'
+type DraftField = 'fullName' | 'phone' | 'idNumber' | 'hometown'
 
 const EMPTY_FIELDS: TenantFields = {
   fullName: '',
   phone: '',
   idNumber: '',
   hometown: '',
-  licensePlate: '',
   temporaryResidenceUntil: '',
 }
 
@@ -39,13 +37,11 @@ function orNull(value: string): string | null {
 }
 
 function toRequest(fields: TenantFields): TenantRequest {
-  const plate = orNull(fields.licensePlate)
   return {
     fullName: fields.fullName.trim().toLocaleUpperCase('vi'),
     phone: fields.phone.trim(),
     idNumber: orNull(fields.idNumber),
     hometown: orNull(fields.hometown),
-    licensePlate: plate === null ? null : plate.toLocaleUpperCase('vi'),
     temporaryResidenceUntil: orNull(fields.temporaryResidenceUntil),
   }
 }
@@ -57,7 +53,6 @@ function toDraft(tenant: TenantResponse): TenantDraft {
     phone: tenant.phone,
     idNumber: tenant.idNumber ?? '',
     hometown: tenant.hometown ?? '',
-    licensePlate: tenant.licensePlate ?? '',
     temporaryResidenceUntil: tenant.temporaryResidenceUntil ?? '',
   }
 }
@@ -85,7 +80,7 @@ function TextCell({ tenant, field, label }: { tenant: TenantResponse; field: Dra
     return (
       <input
         aria-label={label}
-        className={field === 'fullName' || field === 'licensePlate' ? 'uppercase' : undefined}
+        className={field === 'fullName' ? 'uppercase' : undefined}
         value={draft[field]}
         onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
       />
@@ -164,11 +159,6 @@ const columns = [
     header: 'Quê quán',
     enableSorting: false,
     cell: ({ row }) => <TextCell tenant={row.original} field="hometown" label="Quê quán" />,
-  }),
-  column.accessor('licensePlate', {
-    header: 'Biển số xe',
-    enableSorting: false,
-    cell: ({ row }) => <TextCell tenant={row.original} field="licensePlate" label="Biển số xe" />,
   }),
   column.accessor('temporaryResidenceUntil', {
     header: 'Tạm trú',
@@ -291,15 +281,6 @@ function TenantsPage() {
         <label className="field">
           Quê quán
           <input value={fields.hometown} maxLength={100} onChange={(e) => setField('hometown', e.target.value)} />
-        </label>
-        <label className="field">
-          Biển số xe
-          <input
-            className="uppercase"
-            value={fields.licensePlate}
-            maxLength={20}
-            onChange={(e) => setField('licensePlate', e.target.value)}
-          />
         </label>
         <label className="field">
           Tạm trú đến

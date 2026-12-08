@@ -19,7 +19,7 @@ describe('TenantsPage', () => {
             phone: '0900000000',
             idNumber: null,
             hometown: null,
-            licensePlate: null,
+            vehicleCount: 0,
             temporaryResidenceUntil: null,
           },
         ]),
@@ -59,12 +59,11 @@ describe('TenantsPage', () => {
       phone: '0900000000',
       idNumber: null,
       hometown: null,
-      licensePlate: null,
       temporaryResidenceUntil: null,
     })
   })
 
-  it('sends hometown, licence plate (in capitals) and residence date', async () => {
+  it('sends hometown and residence date, with no licence plate field', async () => {
     const fetchMock = mockApi({
       'GET /api/tenants': () => jsonResponse([]),
       'POST /api/tenants': () => jsonResponse({ id: 1, fullName: 'AN', phone: '0900000000', idNumber: null }, 201),
@@ -75,21 +74,22 @@ describe('TenantsPage', () => {
     await userEvent.type(screen.getByLabelText('Họ tên'), 'An')
     await userEvent.type(screen.getByLabelText('Số điện thoại'), '0900000000')
     await userEvent.type(screen.getByLabelText('Quê quán'), ' Huế ')
-    await userEvent.type(screen.getByLabelText('Biển số xe'), '59-x1 123.45')
     await typeDate(userEvent, screen.getByPlaceholderText('dd/mm/yyyy'), '2027-06-30')
     await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
 
     await waitFor(() =>
       expect(sentBody(fetchMock, 'POST', '/api/tenants')).toMatchObject({
         hometown: 'Huế',
-        licensePlate: '59-X1 123.45',
         temporaryResidenceUntil: '2027-06-30',
       }),
     )
+    // biển số giờ thuộc về từng xe (/api/tenants/{id}/vehicles), không còn trên người thuê
+    expect(screen.queryByLabelText('Biển số xe')).toBeNull()
+    expect(sentBody(fetchMock, 'POST', '/api/tenants')).not.toHaveProperty('licensePlate')
   })
 
   it('shows whether the temporary residence is registered or expired', async () => {
-    const base = { phone: '0900000000', idNumber: null, hometown: null, licensePlate: null }
+    const base = { phone: '0900000000', idNumber: null, hometown: null, vehicleCount: 0 }
     mockApi({
       'GET /api/tenants': () =>
         jsonResponse([
@@ -130,7 +130,7 @@ describe('TenantsPage', () => {
     phone: '0900000000',
     idNumber: null,
     hometown: null,
-    licensePlate: null,
+    vehicleCount: 0,
     temporaryResidenceUntil: null,
   }
 
@@ -156,7 +156,6 @@ describe('TenantsPage', () => {
         phone: '0911111111',
         idNumber: null,
         hometown: null,
-        licensePlate: null,
         temporaryResidenceUntil: null,
       }),
     )
@@ -193,7 +192,15 @@ describe('TenantsPage', () => {
     expect(names).toEqual(['AN', 'BÌNH', 'CHI'])
   })
 
-  it('edits hometown, plate and residence date inline', async () => {
+  it('has no licence plate column', async () => {
+    mockApi({ 'GET /api/tenants': () => jsonResponse([an]) })
+    render(<TenantsPage />)
+
+    await screen.findByRole('table')
+    expect(screen.queryByRole('columnheader', { name: /Biển số/ })).toBeNull()
+  })
+
+  it('edits hometown and residence date inline', async () => {
     const fetchMock = mockApi({
       'GET /api/tenants': () => jsonResponse([an]),
       'PUT /api/tenants/1': () => jsonResponse({ ...an, hometown: 'Huế' }),
@@ -203,7 +210,6 @@ describe('TenantsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sửa' }))
     const row = screen.getAllByRole('row')[1]
     await userEvent.type(within(row).getByLabelText('Quê quán'), 'Huế')
-    await userEvent.type(within(row).getByLabelText('Biển số xe'), '51f-123.45')
     await typeDate(userEvent, within(row).getByLabelText('Tạm trú đến'), '2027-01-31')
     await userEvent.click(within(row).getByRole('button', { name: 'Lưu' }))
 
@@ -213,7 +219,6 @@ describe('TenantsPage', () => {
         phone: '0900000000',
         idNumber: null,
         hometown: 'Huế',
-        licensePlate: '51F-123.45',
         temporaryResidenceUntil: '2027-01-31',
       }),
     )

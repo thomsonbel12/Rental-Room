@@ -6,7 +6,7 @@ import type { TenantResponse } from '../api/types'
 import TenantPicker from './TenantPicker'
 
 function tenant(id: number, fullName: string, phone: string): TenantResponse {
-  return { id, fullName, phone, idNumber: null, hometown: null, licensePlate: null, temporaryResidenceUntil: null }
+  return { id, fullName, phone, idNumber: null, hometown: null, temporaryResidenceUntil: null, vehicleCount: 0 }
 }
 
 const people = [
