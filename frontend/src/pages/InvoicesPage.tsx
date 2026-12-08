@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { deleteInvoice, generateInvoices, listInvoices, payInvoice } from '../api/invoices'
 import type { InvoiceSummary, Period, SkippedRoom } from '../api/types'
-import { currentPeriod, formatPeriod, formatVnd } from '../lib/format'
+import { formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
 import InvoiceDetail from './InvoiceDetail'
 
 interface GenerateResult {
@@ -10,7 +10,7 @@ interface GenerateResult {
 }
 
 function InvoicesPage() {
-  const [period, setPeriod] = useState<Period>(currentPeriod())
+  const [period, setPeriod] = useState<Period>(previousPeriod())
   const [invoices, setInvoices] = useState<InvoiceSummary[] | null>(null)
   const [error, setError] = useState('')
   const [result, setResult] = useState<GenerateResult | null>(null)
@@ -38,7 +38,7 @@ function InvoicesPage() {
   }, [period, reloadKey])
 
   function handlePeriodChange(value: string) {
-    if (value === '') return
+    if (!isValidPeriod(value)) return
     setInvoices(null)
     setResult(null)
     setError('')
@@ -61,6 +61,8 @@ function InvoicesPage() {
   }
 
   async function handlePay(invoice: InvoiceSummary) {
+    const message = `Xác nhận đã thu ${formatVnd(invoice.total)} của phòng ${invoice.roomCode} tháng ${formatPeriod(period)}?`
+    if (!window.confirm(message)) return
     setBusy(true)
     try {
       await payInvoice(invoice.id)

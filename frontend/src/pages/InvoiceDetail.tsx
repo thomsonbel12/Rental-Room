@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getInvoice, payInvoice } from '../api/invoices'
 import type { InvoiceDetail as InvoiceDetailData } from '../api/types'
-import { formatPeriod, formatVnd } from '../lib/format'
+import { formatDateTime, formatPeriod, formatVnd } from '../lib/format'
 
 interface InvoiceDetailProps {
   invoiceId: number
@@ -31,6 +31,9 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
   }, [invoiceId])
 
   async function handlePay() {
+    if (!invoice) return
+    const message = `Xác nhận đã thu ${formatVnd(invoice.total)} của phòng ${invoice.roomCode} tháng ${formatPeriod(invoice.period)}?`
+    if (!window.confirm(message)) return
     setPaying(true)
     try {
       await payInvoice(invoiceId)
@@ -102,7 +105,7 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
             <span className="badge badge-muted">Chưa thu</span>
           )}
           {invoice.status === 'PAID' && invoice.paidAt && (
-            <span> (lúc {new Date(invoice.paidAt).toLocaleString('vi-VN')})</span>
+            <span> (lúc {formatDateTime(invoice.paidAt)})</span>
           )}
         </p>
       </div>

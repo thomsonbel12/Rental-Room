@@ -56,8 +56,8 @@ function SettingsPage() {
     edit(() => setFees((current) => current.map((f, i) => (i === index ? { ...f, ...patch } : f))))
   }
 
-  const electricityInvalid = electricityPrice !== '' && !isValidAmount(electricityPrice)
-  const waterInvalid = waterPrice !== '' && !isValidAmount(waterPrice)
+  const electricityInvalid = !isValidAmount(electricityPrice)
+  const waterInvalid = !isValidAmount(waterPrice)
   const allValid =
     isValidAmount(electricityPrice) &&
     isValidAmount(waterPrice) &&
@@ -143,7 +143,7 @@ function SettingsPage() {
                   value={fee.amount}
                   onChange={(e) => updateFee(index, { amount: e.target.value })}
                 />
-                {fee.amount !== '' && !isValidAmount(fee.amount) && (
+                {!isValidAmount(fee.amount) && (
                   <span className="alert-error">{INVALID_MESSAGE}</span>
                 )}
               </label>

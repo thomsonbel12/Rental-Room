@@ -9,7 +9,7 @@ import type {
   RoomResponse,
   TenantResponse,
 } from '../api/types'
-import { formatVnd } from '../lib/format'
+import { formatDate, formatVnd } from '../lib/format'
 
 const statusLabels: Record<ContractStatus, string> = {
   ACTIVE: 'Đang hiệu lực',
@@ -91,8 +91,10 @@ function ContractsPage() {
   }
 
   async function handleEnd(contract: ContractResponse) {
+    const endDate = endDates[contract.id] ?? today()
+    if (!window.confirm(`Kết thúc hợp đồng phòng ${contract.roomCode} ngày ${formatDate(endDate)}?`)) return
     try {
-      await endContract(contract.id, endDates[contract.id] ?? today())
+      await endContract(contract.id, endDate)
       await reload()
       setError('')
     } catch (e) {
@@ -229,8 +231,8 @@ function ContractsPage() {
               <tr key={contract.id}>
                 <td data-label="Phòng">{contract.roomCode}</td>
                 <td data-label="Người thuê">{contract.tenantName}</td>
-                <td data-label="Ngày bắt đầu">{contract.startDate}</td>
-                <td data-label="Ngày kết thúc">{contract.endDate}</td>
+                <td data-label="Ngày bắt đầu">{formatDate(contract.startDate)}</td>
+                <td data-label="Ngày kết thúc">{contract.endDate ? formatDate(contract.endDate) : ''}</td>
                 <td data-label="Tiền phòng" className="num">
                   {formatVnd(contract.monthlyRent)}
                 </td>
@@ -256,6 +258,7 @@ function ContractsPage() {
                       <input
                         type="date"
                         aria-label={`Ngày kết thúc hợp đồng ${contract.roomCode}`}
+                        max={today()}
                         value={endDates[contract.id] ?? today()}
                         onChange={(e) =>
                           setEndDates({ ...endDates, [contract.id]: e.target.value })

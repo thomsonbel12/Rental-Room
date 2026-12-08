@@ -24,6 +24,7 @@ const activeContract = {
 describe('ContractsPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
   })
 
   it('has start electricity/water inputs and prefills rent from the chosen room', async () => {
@@ -70,6 +71,7 @@ describe('ContractsPage', () => {
   })
 
   it('calls the end endpoint with the chosen date', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const endedContract = { ...activeContract, endDate: '2026-12-31', status: 'ENDED' }
     let ended = false
     const fetchMock = mockApi({
@@ -94,5 +96,44 @@ describe('ContractsPage', () => {
       }),
     )
     expect(await screen.findByText('Đã kết thúc', { selector: '.badge-muted' })).toBeInTheDocument()
+  })
+
+  it('asks for confirmation before ending and sends nothing when cancelled', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const fetchMock = mockApi({
+      'GET /api/contracts': () => jsonResponse([activeContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+    })
+    render(<ContractsPage />)
+    const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
+    await userEvent.clear(dateInput)
+    await userEvent.type(dateInput, '2026-12-05')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Kết thúc' }))
+
+    expect(confirmSpy).toHaveBeenCalledWith('Kết thúc hợp đồng phòng P101 ngày 05/12/2026?')
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+  })
+
+  it('limits the end date to today and shows contract dates as dd/MM/yyyy', async () => {
+    mockApi({
+      'GET /api/contracts': () =>
+        jsonResponse([activeContract, { ...activeContract, id: 6, status: 'ENDED', endDate: '2026-03-31' }]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+    })
+    render(<ContractsPage />)
+    const dateInput = await screen.findByLabelText('Ngày kết thúc hợp đồng P101')
+
+    const now = new Date()
+    const todayText = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-')
+    expect(dateInput).toHaveAttribute('max', todayText)
+    expect(screen.getAllByText('01/01/2026')).toHaveLength(2)
+    expect(screen.getByText('31/03/2026')).toBeInTheDocument()
   })
 })

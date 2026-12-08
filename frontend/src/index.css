@@ -218,6 +218,25 @@ select {
   background: var(--color-danger-bg);
 }
 
+/* Nút bị vô hiệu: mờ đi, con trỏ cấm, không đổi màu khi rê chuột */
+.btn:disabled,
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary:disabled:hover {
+  background: var(--color-primary);
+}
+
+.btn-secondary:disabled:hover {
+  background: var(--color-surface);
+}
+
+.btn-danger:disabled:hover {
+  background: var(--color-surface);
+}
+
 /* 6. Thông báo & badge ------------------------------------------------ */
 .alert-error,
 .alert-warning,
@@ -327,10 +346,15 @@ select {
   width: auto;
 }
 
-/* Dòng tổng cuối bảng hoá đơn */
-.table-responsive tfoot,
-.table-responsive tfoot tr {
-  display: block;
+/* Dòng tổng cuối bảng hoá đơn: chỉ dạng thẻ trên điện thoại.
+   Không đặt ở ngoài media query: selector `.table-responsive tfoot tr` (độ ưu tiên 0,1,2)
+   sẽ thắng `.table-responsive tr { display: table-row }` (0,1,1) của khối in, làm dòng
+   "Tổng cộng" mất colSpan khi in. Trên màn hình rộng thì quy tắc ở mục 9 ghi đè nhờ đứng sau. */
+@media screen and (max-width: 639px) {
+  .table-responsive tfoot,
+  .table-responsive tfoot tr {
+    display: block;
+  }
 }
 
 .table-responsive td.totals {
@@ -534,6 +558,10 @@ select {
 
   .table-responsive td.num {
     text-align: right;
+  }
+
+  .table-responsive td.totals {
+    display: table-cell;
   }
 
   .table-responsive td::before {

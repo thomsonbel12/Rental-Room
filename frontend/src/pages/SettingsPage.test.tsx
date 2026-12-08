@@ -24,12 +24,12 @@ describe('SettingsPage', () => {
       'PUT /api/settings/billing': () => jsonResponse({}),
     })
     render(<SettingsPage />)
-    expect(await screen.findByLabelText('Đơn giá điện (đ/kWh)')).toHaveValue(3500)
-    expect(screen.getByLabelText('Đơn giá nước (đ/m³)')).toHaveValue(15000)
+    expect(await screen.findByLabelText(/^Đơn giá điện/)).toHaveValue(3500)
+    expect(screen.getByLabelText(/^Đơn giá nước/)).toHaveValue(15000)
 
     // sửa đơn giá điện
-    await userEvent.clear(screen.getByLabelText('Đơn giá điện (đ/kWh)'))
-    await userEvent.type(screen.getByLabelText('Đơn giá điện (đ/kWh)'), '4000')
+    await userEvent.clear(screen.getByLabelText(/^Đơn giá điện/))
+    await userEvent.type(screen.getByLabelText(/^Đơn giá điện/), '4000')
     // xoá phí đầu tiên (Rác)
     await userEvent.click(screen.getAllByRole('button', { name: 'Xoá' })[0])
     // sửa phí còn lại
@@ -39,7 +39,7 @@ describe('SettingsPage', () => {
     // thêm phí mới
     await userEvent.click(screen.getByRole('button', { name: 'Thêm phí' }))
     const names = screen.getAllByLabelText('Tên phí')
-    const amounts = screen.getAllByLabelText('Số tiền')
+    const amounts = screen.getAllByLabelText(/^Số tiền/)
     await userEvent.type(names[1], 'Gửi xe')
     await userEvent.type(amounts[1], '50000')
 
@@ -63,7 +63,7 @@ describe('SettingsPage', () => {
         jsonResponse({ message: 'Tên phí không được để trống' }, 400),
     })
     render(<SettingsPage />)
-    await screen.findByLabelText('Đơn giá điện (đ/kWh)')
+    await screen.findByLabelText(/^Đơn giá điện/)
 
     await userEvent.click(screen.getByRole('button', { name: 'Lưu cài đặt' }))
 
@@ -76,7 +76,7 @@ describe('SettingsPage', () => {
   it('disables saving and shows a message for decimal or negative values', async () => {
     const fetchMock = mockApi({ 'GET /api/settings/billing': () => jsonResponse(settings) })
     render(<SettingsPage />)
-    const electricity = await screen.findByLabelText('Đơn giá điện (đ/kWh)')
+    const electricity = await screen.findByLabelText(/^Đơn giá điện/)
 
     await userEvent.clear(electricity)
     await userEvent.type(electricity, '35.5')
@@ -87,9 +87,9 @@ describe('SettingsPage', () => {
     await userEvent.type(electricity, '3500')
     expect(screen.getByRole('button', { name: 'Lưu cài đặt' })).toBeEnabled()
 
-    await userEvent.type(screen.getAllByLabelText('Số tiền')[0], '-')
-    await userEvent.clear(screen.getAllByLabelText('Số tiền')[0])
-    await userEvent.type(screen.getAllByLabelText('Số tiền')[0], '-5')
+    await userEvent.type(screen.getAllByLabelText(/^Số tiền/)[0], '-')
+    await userEvent.clear(screen.getAllByLabelText(/^Số tiền/)[0])
+    await userEvent.type(screen.getAllByLabelText(/^Số tiền/)[0], '-5')
     expect(screen.getByRole('button', { name: 'Lưu cài đặt' })).toBeDisabled()
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
   })
@@ -98,10 +98,27 @@ describe('SettingsPage', () => {
     const many = Array.from({ length: 10 }, (_, i) => ({ name: `Phí ${i}`, amount: 1000 }))
     mockApi({ 'GET /api/settings/billing': () => jsonResponse({ ...settings, fixedFees: many }) })
     render(<SettingsPage />)
-    await screen.findByLabelText('Đơn giá điện (đ/kWh)')
+    await screen.findByLabelText(/^Đơn giá điện/)
 
     expect(screen.getByRole('button', { name: 'Thêm phí' })).toBeDisabled()
     const form = within(screen.getByRole('form', { name: 'Cài đặt đơn giá' }))
     expect(form.getAllByLabelText('Tên phí')).toHaveLength(10)
+  })
+
+  it('shows the validation message when a price or fee amount is empty', async () => {
+    mockApi({ 'GET /api/settings/billing': () => jsonResponse(settings) })
+    render(<SettingsPage />)
+    const electricity = await screen.findByLabelText(/^Đơn giá điện/)
+
+    await userEvent.clear(electricity)
+    expect(screen.getByText('Giá trị phải là số nguyên không âm')).toHaveClass('alert-error')
+    expect(screen.getByRole('button', { name: 'Lưu cài đặt' })).toBeDisabled()
+
+    await userEvent.type(electricity, '3500')
+    expect(screen.queryByText('Giá trị phải là số nguyên không âm')).not.toBeInTheDocument()
+
+    await userEvent.clear(screen.getAllByLabelText(/^Số tiền/)[0])
+    expect(screen.getByText('Giá trị phải là số nguyên không âm')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lưu cài đặt' })).toBeDisabled()
   })
 })

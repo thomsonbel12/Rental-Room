@@ -1,13 +1,13 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { currentPeriod, formatPeriod, formatVnd as rawFormatVnd } from '../lib/format'
+import { previousPeriod, formatPeriod, formatVnd as rawFormatVnd } from '../lib/format'
 import InvoicesPage from './InvoicesPage'
 import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
 
 // Testing Library chuẩn hoá khoảng trắng (kể cả nbsp) trong text của DOM
 const formatVnd = (n: number) => rawFormatVnd(n).replace(/\s/g, ' ')
-const period = currentPeriod()
+const period = previousPeriod()
 const listUrl = `/api/invoices?period=${period}`
 
 function makeSummary(id: number, code: string, total: number, status = 'UNPAID') {
@@ -144,6 +144,7 @@ describe('InvoicesPage', () => {
 
   it('opens the detail with readings, lines and total; Thu tiền posts and refreshes; Print calls window.print', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     let paid = false
     const fetchMock = mockApi({
       [`GET ${listUrl}`]: () => jsonResponse([makeSummary(1, 'P101', 3180000)]),
@@ -185,5 +186,74 @@ describe('InvoicesPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Quay lại' }))
     expect(await screen.findByRole('heading', { name: 'Hoá đơn' })).toBeInTheDocument()
+  })
+
+  it('asks for confirmation before collecting payment in the list', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const fetchMock = mockApi({
+      [`GET ${listUrl}`]: () => jsonResponse([makeSummary(1, 'P101', 3180000)]),
+      'POST /api/invoices/1/pay': () => jsonResponse(makeDetail(1, 'P101', { status: 'PAID' })),
+    })
+    render(<InvoicesPage />)
+    await screen.findByText('P101')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Thu tiền' }))
+    expect(confirmSpy).toHaveBeenCalledWith(
+      `Xác nhận đã thu ${rawFormatVnd(3180000)} của phòng P101 tháng ${formatPeriod(period)}?`,
+    )
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+
+    confirmSpy.mockReturnValue(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Thu tiền' }))
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([u, init]) => u === '/api/invoices/1/pay' && init?.method === 'POST')).toBe(true),
+    )
+  })
+
+  it('asks for confirmation before collecting payment in the detail and shows the paid time as dd/MM/yyyy HH:mm', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    let paid = false
+    const fetchMock = mockApi({
+      [`GET ${listUrl}`]: () => jsonResponse([makeSummary(1, 'P101', 3180000)]),
+      'GET /api/invoices/1': () =>
+        jsonResponse(
+          paid
+            ? makeDetail(1, 'P101', { status: 'PAID', paidAt: '2026-12-08T10:30:00' })
+            : makeDetail(1, 'P101'),
+        ),
+      'POST /api/invoices/1/pay': () => {
+        paid = true
+        return jsonResponse(makeDetail(1, 'P101', { status: 'PAID', paidAt: '2026-12-08T10:30:00' }))
+      },
+    })
+    render(<InvoicesPage />)
+    await screen.findByText('P101')
+    await userEvent.click(screen.getByRole('button', { name: 'Xem' }))
+    await screen.findByRole('button', { name: 'In' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Thu tiền' }))
+    expect(confirmSpy).toHaveBeenCalledWith(
+      `Xác nhận đã thu ${rawFormatVnd(3180000)} của phòng P101 tháng ${formatPeriod(period)}?`,
+    )
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+
+    confirmSpy.mockReturnValue(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Thu tiền' }))
+    expect(await screen.findByText('(lúc 08/12/2026 10:30)')).toBeInTheDocument()
+  })
+
+  it('does not fetch for a half-typed month', async () => {
+    const fetchMock = mockApi({ [`GET ${listUrl}`]: () => jsonResponse([makeSummary(1, 'P101', 100)]) })
+    render(<InvoicesPage />)
+    await screen.findByText('P101')
+    const callsBefore = fetchMock.mock.calls.length
+
+    fireEvent.change(screen.getByLabelText('Tháng'), { target: { value: '2026-1' } })
+
+    await new Promise((r) => setTimeout(r, 50))
+    expect(fetchMock.mock.calls.length).toBe(callsBefore)
+    expect(
+      screen.getByRole('button', { name: `Lập hoá đơn tháng ${formatPeriod(period)}` }),
+    ).toBeInTheDocument()
   })
 })

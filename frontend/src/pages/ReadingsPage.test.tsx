@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { currentPeriod } from '../lib/format'
+import { formatPeriod, previousPeriod } from '../lib/format'
 import ReadingsPage from './ReadingsPage'
 import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
 
-const period = currentPeriod()
+const period = previousPeriod()
 const listUrl = `/api/readings?period=${period}`
 
 function makeRow(roomId: number, code: string, overrides = {}) {
@@ -188,5 +188,35 @@ describe('ReadingsPage', () => {
     expect(
       await screen.findByText('Không có phòng nào có hợp đồng trong tháng này'),
     ).toHaveClass('card')
+  })
+
+  it('explains why Lưu is disabled when only one new reading is filled', async () => {
+    mockApi({ [`GET ${listUrl}`]: () => jsonResponse([makeRow(1, 'P101'), makeRow(2, 'P102')]) })
+    render(<ReadingsPage />)
+    await screen.findByText('P101')
+
+    await userEvent.type(rowOf('P101').getByLabelText('Điện mới P101'), '130')
+
+    expect(rowOf('P101').getByText('Nhập đủ chỉ số điện và nước')).toHaveClass('alert-error')
+    expect(rowOf('P101').getByRole('button', { name: 'Lưu' })).toBeDisabled()
+    // Hàng chưa nhập gì thì chưa nhắc
+    expect(rowOf('P102').queryByText('Nhập đủ chỉ số điện và nước')).not.toBeInTheDocument()
+
+    await userEvent.type(rowOf('P101').getByLabelText('Nước mới P101'), '25')
+    expect(rowOf('P101').queryByText('Nhập đủ chỉ số điện và nước')).not.toBeInTheDocument()
+  })
+
+  it('does not fetch or change the heading for a half-typed month', async () => {
+    const fetchMock = mockApi({ [`GET ${listUrl}`]: () => jsonResponse([makeRow(1, 'P101')]) })
+    render(<ReadingsPage />)
+    await screen.findByText('P101')
+    const callsBefore = fetchMock.mock.calls.length
+
+    fireEvent.change(screen.getByLabelText('Tháng'), { target: { value: '2026-1' } })
+
+    await new Promise((r) => setTimeout(r, 50))
+    expect(fetchMock.mock.calls.length).toBe(callsBefore)
+    expect(screen.getByRole('heading', { name: `Chỉ số điện nước tháng ${formatPeriod(period)}` })).toBeInTheDocument()
+    expect(screen.getByText('P101')).toBeInTheDocument()
   })
 })

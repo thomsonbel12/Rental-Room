@@ -12,9 +12,29 @@ export function formatPeriod(p: Period): string {
   return `${month}/${year}`
 }
 
-// Tháng hiện tại theo giờ máy, dạng 'YYYY-MM'
-export function currentPeriod(): Period {
+// Tháng trước theo giờ máy, dạng 'YYYY-MM' (tháng 1 -> tháng 12 năm trước).
+// Chủ trọ thường chốt chỉ số và lập hoá đơn cho tháng vừa qua.
+export function previousPeriod(): Period {
   const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  return `${now.getFullYear()}-${month}`
+  // Date tự lùi năm khi tháng = -1; ngày 1 để tránh tràn ngày (vd 31/3 -> "31/2")
+  const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const month = String(previous.getMonth() + 1).padStart(2, '0')
+  return `${previous.getFullYear()}-${month}`
+}
+
+// Trình duyệt không hỗ trợ type="month" cho ô nhập chữ thường, nên phải kiểm tra 'YYYY-MM'
+export function isValidPeriod(value: string): boolean {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+}
+
+// '2026-12-01' -> '01/12/2026'
+export function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-')
+  return `${day}/${month}/${year}`
+}
+
+// '2026-12-08T09:05:30' -> '08/12/2026 09:05'
+export function formatDateTime(isoDateTime: string): string {
+  const [date, time] = isoDateTime.split('T')
+  return `${formatDate(date)} ${time.slice(0, 5)}`
 }

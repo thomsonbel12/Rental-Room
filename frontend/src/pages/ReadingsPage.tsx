@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { listReadings, saveReading } from '../api/readings'
 import type { Period, ReadingRow } from '../api/types'
-import { currentPeriod, formatPeriod } from '../lib/format'
+import { formatPeriod, isValidPeriod, previousPeriod } from '../lib/format'
 
 type RowMessage = { kind: 'error' | 'success' | 'warning'; lines: string[] }
 
@@ -35,7 +35,9 @@ function ReadingTableRow({ row, period, onSaved }: ReadingTableRowProps) {
   const decreased =
     (electricityUsage !== null && electricityUsage < 0) || (waterUsage !== null && waterUsage < 0)
   const invalidNumber = isInvalidReading(electricity) || isInvalidReading(water)
-  const incomplete =electricity === '' || water === ''
+  const incomplete = electricity === '' || water === ''
+  // Chỉ nhắc khi mới nhập một nửa; hàng chưa nhập gì thì để yên
+  const halfFilled = incomplete && (electricity !== '' || water !== '')
 
   async function handleSave() {
     setSaving(true)
@@ -108,6 +110,7 @@ function ReadingTableRow({ row, period, onSaved }: ReadingTableRowProps) {
             Lưu
           </button>
         )}
+        {halfFilled && <p className="alert-error">Nhập đủ chỉ số điện và nước</p>}
         {invalidNumber && <p className="alert-error">Chỉ số phải là số nguyên không âm</p>}
         {decreased && <p className="alert-error">Chỉ số mới nhỏ hơn chỉ số cũ</p>}
         {message?.kind === 'error' && (
@@ -127,7 +130,7 @@ function ReadingTableRow({ row, period, onSaved }: ReadingTableRowProps) {
 }
 
 function ReadingsPage() {
-  const [period, setPeriod] = useState<Period>(currentPeriod())
+  const [period, setPeriod] = useState<Period>(previousPeriod())
   const [rows, setRows] = useState<ReadingRow[] | null>(null)
   const [error, setError] = useState('')
   // Tháng đang mở; dùng để bỏ kết quả lưu của tháng đã đóng
@@ -151,7 +154,7 @@ function ReadingsPage() {
   }, [period])
 
   function handlePeriodChange(value: string) {
-    if (value === '') return
+    if (!isValidPeriod(value)) return
     setRows(null)
     periodRef.current = value
     setPeriod(value)
