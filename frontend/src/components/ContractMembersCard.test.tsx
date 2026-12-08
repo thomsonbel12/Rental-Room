@@ -60,8 +60,8 @@ function tenant(id: number, fullName: string, phone: string): TenantResponse {
     phone,
     idNumber: null,
     hometown: null,
-    licensePlate: null,
     temporaryResidenceUntil: null,
+    vehicleCount: 0,
   }
 }
 
