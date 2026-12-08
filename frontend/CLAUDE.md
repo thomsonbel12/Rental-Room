@@ -72,8 +72,13 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Nội thất: danh mục chung ở Cài đặt (`AmenityCatalogCard`, `/api/amenities`), mỗi phòng chọn từ danh mục
   (`RoomAmenitiesCard`, `GET|PUT /api/rooms/{id}/amenities`, thay cả danh sách). Nội thất **không** kèm tiền — thu thêm thì dùng phí riêng.
   Nhãn tình trạng trong `src/lib/amenities.ts`.
-- Người ở cùng (`ContractResponse.occupants`, gửi `occupantIds` khi tạo hợp đồng): chỉ chọn lúc tạo. Form chỉ gợi ý người
-  chưa ở theo hợp đồng còn hiệu lực nào; backend là chốt chặn thật (409 nếu người đó đang ở phòng khác).
+- Người ở cùng (`ContractResponse.occupants`, gửi `occupantIds` khi tạo hợp đồng): chọn lúc tạo, sau đó thêm / cho dọn đi
+  ở thẻ "Người ở" (`ContractMembersCard`) trên trang Chi tiết phòng. Thẻ liệt kê `ContractResponse.members` (cả người đã đi),
+  có Thêm người ở, Dọn đi, Chuyển giao (cho người ở cùng đang ở) và hoàn tác thay đổi gần nhất (`undoableChange`).
+  Chỉ gợi ý người chưa ở theo hợp đồng còn hiệu lực nào (`GET /api/contracts/living`); backend là chốt chặn thật
+  (409 nếu người đó đang ở phòng khác).
+- Hộp thoại: `<Modal>` + `<TenantPicker>`. Lịch / chọn tháng (`Popover`) mở trong Modal được vẽ vào chính hộp thoại
+  (`aria-modal`), ngoài Modal thì vào `<body>`.
 
 ## Trang Tổng quan
 

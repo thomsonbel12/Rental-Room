@@ -857,7 +857,7 @@
     @apply w-full text-sm font-normal text-red-600;
   }
 
-  /* Hộp thoại (Modal.tsx, portal vào <body>). Trên sidebar (z-40), dưới .popover (z-50) để lịch của DateInput trong hộp vẫn nổi lên trên */
+  /* Hộp thoại (Modal.tsx, portal vào <body>). Trên sidebar (z-40); lịch của DateInput trong hộp được vẽ vào chính .modal với z-50 nên nổi lên trên */
   .modal-backdrop {
     @apply fixed inset-0 z-45 flex items-center justify-center p-4;
     background: var(--backdrop);
@@ -896,7 +896,7 @@
     @apply m-0 flex list-none flex-col divide-y divide-line p-0;
   }
 
-  /* Vẽ vào <body> bằng portal; top/left do Popover.tsx tính từ vị trí neo */
+  /* Vẽ bằng portal vào <body> (hoặc vào .modal chứa ô nhập); top/left do Popover.tsx tính từ vị trí neo */
   .popover {
     @apply fixed z-50 rounded-xl border border-line bg-surface p-3 text-ink shadow-glass;
   }

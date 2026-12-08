@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 // Phần tử Tab tới được trong hộp (bỏ tabindex="-1", vd các ngày không được chọn của lịch)
@@ -11,9 +11,14 @@ function tabbables(root: HTMLElement | null): HTMLElement[] {
   )
 }
 
+// Hộp thoại (Modal) có aria-modal="true": trình đọc màn hình bỏ qua mọi thứ nằm ngoài nó,
+// nên lịch mở trong Modal phải được vẽ vào chính hộp thoại đó.
+const MODAL_DIALOG = '[role="dialog"][aria-modal="true"]'
+
 // Hộp nổi ngay dưới phần tử cha (ô nhập + nút mở).
-// Hộp được vẽ vào <body> (portal) với position: fixed, nên không bị cắt bởi khung cuộn
-// (vd `.table-wrap` có overflow-x: auto). Toạ độ tính lại khi cuộn / đổi cỡ cửa sổ.
+// Hộp được vẽ bằng portal — vào Modal chứa neo nếu có, không thì vào <body> — với position: fixed,
+// nên không bị cắt bởi khung cuộn (vd `.table-wrap` có overflow-x: auto, `.modal-body` có overflow-y: auto).
+// Toạ độ tính lại khi cuộn / đổi cỡ cửa sổ.
 // Đóng khi bấm Escape hoặc bấm ra ngoài; khi đóng, focus trả về phần tử đã mở nó.
 export default function Popover({
   open,
@@ -27,7 +32,13 @@ export default function Popover({
   label: string
 }) {
   // Mốc ẩn nằm tại chỗ trong cây DOM; phần tử cha của nó là "neo" của hộp
-  const markerRef = useRef<HTMLSpanElement>(null)
+  const markerRef = useRef<HTMLSpanElement | null>(null)
+  // Nơi vẽ hộp: chỉ biết khi mốc đã nằm trong DOM. Callback ref ổn định (useCallback) nên chỉ chạy lúc gắn / gỡ.
+  const [container, setContainer] = useState<Element | null>(null)
+  const attachMarker = useCallback((marker: HTMLSpanElement | null) => {
+    markerRef.current = marker
+    setContainer(marker ? (marker.closest(MODAL_DIALOG) ?? document.body) : null)
+  }, [])
   const ref = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   // onClose thường là hàm mới mỗi lần render; giữ trong ref để effect chỉ chạy lại khi open đổi
@@ -61,7 +72,7 @@ export default function Popover({
       window.removeEventListener('resize', place)
       window.removeEventListener('scroll', place, true)
     }
-  }, [open])
+  }, [open, container]) // container: hộp chỉ được vẽ khi đã biết nơi vẽ
 
   useEffect(() => {
     if (!open) return
@@ -100,8 +111,9 @@ export default function Popover({
 
   return (
     <>
-      <span ref={markerRef} hidden />
+      <span ref={attachMarker} hidden />
       {open &&
+        container &&
         createPortal(
           <div
             ref={ref}
@@ -113,7 +125,7 @@ export default function Popover({
           >
             {children}
           </div>,
-          document.body,
+          container,
         )}
     </>
   )

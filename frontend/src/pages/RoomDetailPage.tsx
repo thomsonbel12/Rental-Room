@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { listAmenities, listRoomAmenities } from '../api/amenities'
-import { listContracts } from '../api/contracts'
+import { listContracts, listLivingTenants } from '../api/contracts'
 import { generateInvoices, listRoomInvoices, payInvoice } from '../api/invoices'
 import { listReadings, saveReading } from '../api/readings'
 import { getRoomFees, listRooms } from '../api/rooms'
 import { getBillingSettings } from '../api/settings'
+import { listTenants } from '../api/tenants'
 import type {
   AmenityResponse,
   BillingSettingsResponse,
@@ -15,7 +16,9 @@ import type {
   ReadingRow,
   RoomAmenityResponse,
   RoomResponse,
+  TenantResponse,
 } from '../api/types'
+import ContractMembersCard from '../components/ContractMembersCard'
 import RoomAmenitiesCard from '../components/RoomAmenitiesCard'
 import RoomFeesCard from '../components/RoomFeesCard'
 import { estimateBill } from '../lib/estimate'
@@ -331,6 +334,9 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
   const [roomFees, setRoomFees] = useState<FeeItem[] | null>(null)
   const [catalog, setCatalog] = useState<AmenityResponse[] | null>(null)
   const [roomAmenities, setRoomAmenities] = useState<RoomAmenityResponse[] | null>(null)
+  const [tenants, setTenants] = useState<TenantResponse[] | null>(null)
+  // Người đang ở theo hợp đồng còn hiệu lực (mọi phòng): không gợi ý khi thêm người ở
+  const [livingIds, setLivingIds] = useState<Set<number>>(new Set())
   // undefined: đang tải; null: phòng không có hợp đồng trong tháng (API không trả dòng nào)
   const [reading, setReading] = useState<ReadingRow | null | undefined>(undefined)
   const [error, setError] = useState('')
@@ -346,8 +352,10 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
       getRoomFees(roomId),
       listAmenities(),
       listRoomAmenities(roomId),
+      listTenants(),
+      listLivingTenants(),
     ])
-      .then(([rooms, allContracts, loadedSettings, invoices, fees, amenities, items]) => {
+      .then(([rooms, allContracts, loadedSettings, invoices, fees, amenities, items, allTenants, living]) => {
         if (ignore) return
         const found = rooms.find((r) => r.id === roomId)
         if (!found) {
@@ -361,6 +369,8 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
         setRoomFees(fees)
         setCatalog(amenities)
         setRoomAmenities(items)
+        setTenants(allTenants)
+        setLivingIds(new Set(living.map((l) => l.tenantId)))
       })
       .catch((e: Error) => {
         if (!ignore) setError(e.message)
@@ -400,6 +410,14 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
   function reloadHistory() {
     listRoomInvoices(roomId)
       .then(setHistory)
+      .catch((e: Error) => setError(e.message))
+  }
+
+  // Người ở đổi (thêm, dọn đi, chuyển giao, hoàn tác): thay hợp đồng và tải lại danh sách người đang ở
+  function handleMembersChanged(updated: ContractResponse) {
+    setContracts((current) => current.map((c) => (c.id === updated.id ? updated : c)))
+    listLivingTenants()
+      .then((living) => setLivingIds(new Set(living.map((l) => l.tenantId))))
       .catch((e: Error) => setError(e.message))
   }
 
@@ -452,12 +470,6 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
               </dd>
               <dt className="text-ink-muted">Người thuê</dt>
               <dd>{activeContract.tenantName}</dd>
-              {activeContract.occupants.length > 0 && (
-                <>
-                  <dt className="text-ink-muted">Người ở cùng</dt>
-                  <dd>{activeContract.occupants.map((o) => o.fullName).join(', ')}</dd>
-                </>
-              )}
               <dt className="text-ink-muted">Bắt đầu</dt>
               <dd>{formatDate(activeContract.startDate)}</dd>
               <dt className="text-ink-muted">Giá phòng</dt>
@@ -475,6 +487,15 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings }: RoomD
             </>
           )}
         </div>
+      )}
+
+      {room && activeContract && tenants && (
+        <ContractMembersCard
+          contract={activeContract}
+          tenants={tenants}
+          livingIds={livingIds}
+          onChanged={handleMembersChanged}
+        />
       )}
 
       {room && roomFees && <RoomFeesCard roomId={roomId} fees={roomFees} onSaved={setRoomFees} />}

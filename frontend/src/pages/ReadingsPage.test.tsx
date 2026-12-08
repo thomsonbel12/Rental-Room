@@ -149,7 +149,8 @@ describe('ReadingsPage', () => {
   })
 
   it('ignores a save result that arrives after the month changed', async () => {
-    const otherPeriod = '2099-01'
+    // Tháng khác ở năm sau: chỉ một lần bấm "Năm sau" (năm xa như 2099 làm test chậm, quá 5 giây)
+    const otherPeriod = `${Number(period.slice(0, 4)) + 1}-01`
     let resolveSave: (r: Response) => void = () => {}
     mockApi({
       [`GET ${listUrl}`]: () => jsonResponse([makeRow(1, 'P101')]),

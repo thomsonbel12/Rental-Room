@@ -69,6 +69,8 @@ function mockRoomApi(routes: Record<string, (url: string, init: RequestInit) => 
     'GET /api/rooms/1/fees': () => jsonResponse([]),
     'GET /api/amenities': () => jsonResponse(catalog),
     'GET /api/rooms/1/amenities': () => jsonResponse([airCon]),
+    'GET /api/tenants': () => jsonResponse([]),
+    'GET /api/contracts/living': () => jsonResponse([]),
     ...routes,
   })
 }
@@ -98,15 +100,23 @@ describe('RoomDetailPage', () => {
     expect(screen.getByText('01/10/2026')).toBeInTheDocument()
   })
 
-  it('lists the co-occupants of the active contract', async () => {
+  it('shows the members card for the active contract', async () => {
+    const members = [
+      { id: 20, tenantId: 4, fullName: 'Nguyễn Văn A', role: 'HOLDER', moveInDate: '2026-10-01', moveOutDate: null },
+      { id: 21, tenantId: 8, fullName: 'TRẦN THỊ B', role: 'OCCUPANT', moveInDate: '2026-10-05', moveOutDate: null },
+    ]
     mockRoomApi({
       'GET /api/contracts': () =>
-        jsonResponse([{ ...activeContract, occupants: [{ id: 8, fullName: 'TRẦN THỊ B' }, { id: 9, fullName: 'LÊ VĂN C' }] }]),
+        jsonResponse([{ ...activeContract, occupants: [{ id: 8, fullName: 'TRẦN THỊ B' }], members }]),
     })
     renderPage()
 
-    expect(await screen.findByText('Người ở cùng')).toBeInTheDocument()
-    expect(screen.getByText('TRẦN THỊ B, LÊ VĂN C')).toBeInTheDocument()
+    const table = await screen.findByRole('table', { name: 'Người ở' })
+    expect(within(table).getByText('TRẦN THỊ B')).toBeInTheDocument()
+    expect(within(table).getByText('Ở cùng')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Thêm người ở' })).toBeInTheDocument()
+    // Dòng "Người ở cùng" cũ trong thông tin phòng đã thay bằng thẻ
+    expect(screen.queryByText('Người ở cùng')).toBeNull()
   })
 
   it('shows a vacant room', async () => {

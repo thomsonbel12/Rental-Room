@@ -57,6 +57,15 @@ describe('Modal', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('renders an opened date popup inside the dialog, so aria-modal does not hide it', async () => {
+    render(<Harness onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Mở' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Chọn ngày' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Hộp thử' })
+    expect(dialog).toContainElement(screen.getByRole('dialog', { name: 'Chọn ngày' }))
+  })
+
   it('a date popup inside stays open on click and takes Escape for itself', async () => {
     const onClose = vi.fn()
     render(<Harness onClose={onClose} />)
