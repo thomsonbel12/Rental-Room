@@ -1,6 +1,7 @@
 import { Menu, Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import GlobalSearch from './components/GlobalSearch'
+import ReminderCenter from './components/ReminderCenter'
 import Sidebar from './components/Sidebar'
 import TenantProfileDrawer from './components/TenantProfileDrawer'
 import { applyTheme, getInitialTheme, type Theme } from './lib/theme'
@@ -79,6 +80,13 @@ function App() {
     setRoomDetail({ roomId })
   }
 
+  // Từ chuông nhắc việc: đóng hồ sơ (nếu đang mở) rồi mở phòng, đúng tháng của việc (vd hoá đơn quá hạn);
+  // callerPeriod giữ nguyên như khi mở từ ô tìm kiếm
+  function openRoomFromReminder(roomId: number, period?: Period) {
+    setProfileId(null)
+    setRoomDetail({ roomId, period })
+  }
+
   // Từ hồ sơ mở Chi tiết phòng: đóng hồ sơ trước
   function openRoomFromProfile(roomId: number) {
     setProfileId(null)
@@ -127,6 +135,11 @@ function App() {
           onOpenProfile={setProfileId}
           onOpenMaintenance={openMaintenance}
           shortcutEnabled={!drawerOpen}
+        />
+        <ReminderCenter
+          onOpenRoom={openRoomFromReminder}
+          onOpenProfile={setProfileId}
+          onOpenMaintenance={openMaintenance}
         />
       </header>
 

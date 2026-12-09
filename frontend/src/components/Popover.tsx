@@ -18,11 +18,14 @@ export default function Popover({
   onClose,
   children,
   label,
+  className,
 }: {
   open: boolean
   onClose: () => void
   children: ReactNode
   label: string
+  // Class thêm cho hộp (vd `reminder-panel`: dưới 640px thành tấm rộng hết màn hình ở mép dưới)
+  className?: string
 }) {
   // Mốc ẩn nằm tại chỗ trong cây DOM; phần tử cha của nó là "neo" của hộp
   const markerRef = useRef<HTMLSpanElement | null>(null)
@@ -106,7 +109,7 @@ export default function Popover({
             ref={ref}
             role="dialog"
             aria-label={label}
-            className="popover"
+            className={className ? `popover ${className}` : 'popover'}
             // Lần vẽ đầu chưa có toạ độ: ẩn đi để đo kích thước rồi mới hiện
             style={position ? { top: position.top, left: position.left } : { visibility: 'hidden' }}
           >
