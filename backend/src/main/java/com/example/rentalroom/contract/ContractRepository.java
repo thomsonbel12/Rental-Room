@@ -18,6 +18,15 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
 
     List<Contract> findAllByStatusOrderByStartDateDescIdDesc(ContractStatus status);
 
+    /** Room and dates of every contract (ACTIVE or ENDED) overlapping [first, last], both inclusive. */
+    @Query("""
+            select new com.example.rentalroom.contract.ContractSpan(c.room.id, c.startDate, c.endDate)
+            from Contract c
+            where c.startDate <= :last
+              and (c.endDate is null or c.endDate >= :first)
+            """)
+    List<ContractSpan> findSpansOverlapping(@Param("first") LocalDate first, @Param("last") LocalDate last);
+
     /** Contracts of the room that overlap the period [periodStart, periodEnd] (both inclusive). */
     @Query("""
             select c from Contract c

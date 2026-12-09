@@ -21,6 +21,14 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
     List<Invoice> findAllByPeriodOrderByRoomCodeAsc(YearMonth period);
 
+    /** Room, period, total and status of every invoice billed from first to last (both inclusive), one query. */
+    @Query("""
+            select new com.example.rentalroom.invoice.InvoicePeriodTotal(i.room.id, i.period, i.total, i.status)
+            from Invoice i
+            where i.period >= :first and i.period <= :last
+            """)
+    List<InvoicePeriodTotal> findTotalsBetween(@Param("first") YearMonth first, @Param("last") YearMonth last);
+
     List<Invoice> findAllByRoomIdOrderByPeriodDesc(Long roomId);
 
     /** Phòng còn nợ: có hoá đơn chưa thu (của bất kỳ tháng nào). */
