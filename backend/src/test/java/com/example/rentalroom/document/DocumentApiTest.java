@@ -22,6 +22,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,6 +62,9 @@ class DocumentApiTest {
     static void uploadDir(DynamicPropertyRegistry registry) {
         registry.add("app.documents.dir", UPLOAD_DIR::toString);
     }
+
+    static final String APP_HEADER = "X-Requested-With";
+    static final String APP = "rental-room";
 
     static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3};
     static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};
@@ -102,7 +110,7 @@ class DocumentApiTest {
     }
 
     private MvcResult upload(String owner, long ownerId, String kind, MockMultipartFile file) throws Exception {
-        return mockMvc.perform(multipart("/api/" + owner + "/" + ownerId + "/documents").file(file).param("kind", kind))
+        return mockMvc.perform(multipart("/api/" + owner + "/" + ownerId + "/documents").file(file).param("kind", kind).header(APP_HEADER, APP))
                 .andReturn();
     }
 
@@ -168,10 +176,13 @@ class DocumentApiTest {
                 .andExpect(header().string("Content-Type", "image/png"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("Cache-Control", "private, no-store"))
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"))
+                .andExpect(header().string("Content-Security-Policy",
+                        "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"))
                 .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("inline")))
                 .andExpect(content().bytes(PNG));
 
-        mockMvc.perform(delete("/api/documents/" + id)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/documents/" + id).header(APP_HEADER, APP)).andExpect(status().isNoContent());
         assertThat(documentRepository.count()).isZero();
         assertThat(filesOnDisk()).isEmpty();
         mockMvc.perform(get("/api/documents/" + id + "/content")).andExpect(status().isNotFound());
@@ -272,13 +283,13 @@ class DocumentApiTest {
         }
 
         mockMvc.perform(get("/api/documents/" + id + "/content")).andExpect(status().isNotFound());
-        mockMvc.perform(delete("/api/documents/" + id)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/documents/" + id).header(APP_HEADER, APP)).andExpect(status().isNoContent());
         assertThat(documentRepository.count()).isZero();
     }
 
     @Test
     void deletingMissingDocumentReturns404() throws Exception {
-        mockMvc.perform(delete("/api/documents/999999"))
+        mockMvc.perform(delete("/api/documents/999999").header(APP_HEADER, APP))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Không tìm thấy giấy tờ"));
     }
@@ -314,5 +325,95 @@ class DocumentApiTest {
 
         assertThat(documentRepository.count()).isEqualTo(1);
         assertThat(filesOnDisk()).hasSize(1);
+    }
+
+    @Test
+    void writesWithoutTheAppHeaderAreRefused() throws Exception {
+        mockMvc.perform(multipart("/api/tenants/" + tenant.getId() + "/documents")
+                        .file(file("a.png", "image/png", PNG)).param("kind", "OTHER"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Yêu cầu bị từ chối: chỉ gửi được từ ứng dụng"));
+        assertThat(filesOnDisk()).isEmpty();
+
+        long id = json(upload("tenants", tenant.getId(), "OTHER", file("a.png", "image/png", PNG))).get("id").asLong();
+        mockMvc.perform(delete("/api/documents/" + id)).andExpect(status().isForbidden());
+        // a cross-site page cannot fake Sec-Fetch-Site, so it is refused even with the header
+        mockMvc.perform(delete("/api/documents/" + id).header(APP_HEADER, APP).header("Sec-Fetch-Site", "cross-site"))
+                .andExpect(status().isForbidden());
+        assertThat(documentRepository.count()).isEqualTo(1);
+
+        mockMvc.perform(delete("/api/documents/" + id).header(APP_HEADER, APP).header("Sec-Fetch-Site", "same-origin"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void downloadNameAlwaysEndsWithTheDetectedExtension() throws Exception {
+        long id = json(upload("contracts", contract.getId(), "CONTRACT_SCAN",
+                file("Hợp đồng P101.html.bat", "application/pdf", PDF))).get("id").asLong();
+
+        // metadata keeps the (sanitised) original name; the download name gets exactly one, safe extension
+        mockMvc.perform(get("/api/contracts/" + contract.getId() + "/documents"))
+                .andExpect(jsonPath("$[0].originalName").value("Hợp đồng P101.html.bat"));
+        mockMvc.perform(get("/api/documents/" + id + "/content"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/pdf"))
+                .andExpect(header().string("Content-Security-Policy", "sandbox"))
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"))
+                .andExpect(header().string("Content-Disposition",
+                        org.hamcrest.Matchers.containsString("filename*=UTF-8''H%E1%BB%A3p%20%C4%91%E1%BB%93ng%20P101_html.pdf")));
+    }
+
+    @Test
+    void concurrentIdFrontUploadsKeepOnlyOne() throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            List<Future<Integer>> results = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                String name = "front" + i + ".png";
+                results.add(pool.submit(() -> {
+                    start.await();
+                    return upload("tenants", tenant.getId(), "ID_FRONT", file(name, "image/png", PNG)).getResponse().getStatus();
+                }));
+            }
+            start.countDown();
+            for (Future<Integer> result : results) {
+                assertThat(result.get(30, TimeUnit.SECONDS)).isEqualTo(201);
+            }
+        } finally {
+            pool.shutdown();
+        }
+
+        assertThat(documentRepository.count()).isEqualTo(1);
+        assertThat(filesOnDisk()).hasSize(1);
+    }
+
+    @Test
+    void concurrentUploadsNeverPassTheCap() throws Exception {
+        for (int i = 0; i < 9; i++) {
+            upload("tenants", tenant.getId(), "OTHER", file("f" + i + ".pdf", "application/pdf", PDF));
+        }
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(3);
+        try {
+            List<Future<Integer>> results = new java.util.ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                results.add(pool.submit(() -> {
+                    start.await();
+                    return upload("tenants", tenant.getId(), "OTHER", file("x.pdf", "application/pdf", PDF)).getResponse().getStatus();
+                }));
+            }
+            start.countDown();
+            List<Integer> statuses = new java.util.ArrayList<>();
+            for (Future<Integer> result : results) {
+                statuses.add(result.get(30, TimeUnit.SECONDS));
+            }
+            assertThat(statuses).containsExactlyInAnyOrder(201, 400, 400);
+        } finally {
+            pool.shutdown();
+        }
+
+        assertThat(documentRepository.count()).isEqualTo(10);
+        assertThat(filesOnDisk()).hasSize(10);
     }
 }

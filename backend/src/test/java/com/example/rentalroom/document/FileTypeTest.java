@@ -33,6 +33,19 @@ class FileTypeTest {
     }
 
     @Test
+    void downloadNameGetsExactlyTheDetectedExtension() {
+        assertThat(DocumentService.downloadName("hopdong.bat", FileType.PDF)).isEqualTo("hopdong.pdf");
+        assertThat(DocumentService.downloadName("trang.html", FileType.PNG)).isEqualTo("trang.png");
+        assertThat(DocumentService.downloadName("logo.svg", FileType.WEBP)).isEqualTo("logo.webp");
+        assertThat(DocumentService.downloadName("scan.pdf.exe", FileType.PDF)).isEqualTo("scan_pdf.pdf");
+        assertThat(DocumentService.downloadName("CCCD mặt trước", FileType.JPEG)).isEqualTo("CCCD mặt trước.jpg");
+        assertThat(DocumentService.downloadName("Hợp đồng 第1页.pdf", FileType.PDF)).isEqualTo("Hợp đồng 第1页.pdf");
+        assertThat(DocumentService.downloadName(".bat", FileType.PDF)).isEqualTo("giay-to.pdf");
+        assertThat(DocumentService.downloadName("...", FileType.PNG)).isEqualTo("giay-to.png");
+        assertThat(DocumentService.downloadName(null, FileType.PNG)).isEqualTo("giay-to.png");
+    }
+
+    @Test
     void sanitizedNameFallsBackWhenNothingIsLeft() {
         assertThat(DocumentService.sanitizeName("../..", FileType.PDF)).isEqualTo("giay-to.pdf");
         assertThat(DocumentService.sanitizeName(null, FileType.PNG)).isEqualTo("giay-to.png");

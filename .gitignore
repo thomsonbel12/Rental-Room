@@ -1,0 +1,15 @@
+# Repo-wide safety net (backend/.gitignore and frontend/.gitignore keep their own rules).
+
+# App data: H2 database and uploaded documents (national ID photos!) — never commit
+data/
+**/data/uploads/
+
+# Dependencies / build output
+node_modules/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

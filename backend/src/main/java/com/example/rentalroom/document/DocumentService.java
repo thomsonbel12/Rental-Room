@@ -1,11 +1,19 @@
 package com.example.rentalroom.document;
 
 import com.example.rentalroom.common.BusinessException;
+import com.example.rentalroom.contract.Contract;
 import com.example.rentalroom.contract.ContractRepository;
 import com.example.rentalroom.document.dto.DocumentResponse;
+import com.example.rentalroom.tenant.Tenant;
 import com.example.rentalroom.tenant.TenantRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -34,6 +42,9 @@ public class DocumentService {
     private final ContractRepository contractRepository;
     private final Clock clock;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     public DocumentService(DocumentRepository documentRepository, DocumentStorage storage,
             TenantRepository tenantRepository, ContractRepository contractRepository, Clock clock) {
         this.documentRepository = documentRepository;
@@ -54,7 +65,7 @@ public class DocumentService {
     @Transactional
     public DocumentResponse upload(OwnerType ownerType, Long ownerId, DocumentKind kind, String originalName,
             String declaredContentType, byte[] bytes) {
-        requireOwner(ownerType, ownerId);
+        lockOwner(ownerType, ownerId);
         if (kind == null || !ownerType.allows(kind)) {
             throw BusinessException.badRequest("Loại giấy tờ không hợp với " + ownerType.label());
         }
@@ -88,15 +99,36 @@ public class DocumentService {
         return toResponse(document);
     }
 
-    /** The file to send back; 404 when the row or the file on disk is missing. */
+    /** The file to send back; 404 when the row or the file on disk is missing (also if it vanishes while we read it). */
     @Transactional(readOnly = true)
     public DocumentContent content(Long id) {
         Document document = getEntity(id);
-        Path path = storage.resolve(document.getStoredName());
-        if (!Files.isRegularFile(path)) {
+        FileType type = FileType.fromContentType(document.getContentType());
+        try {
+            // Read whole (≤ 5 MB) instead of streaming: a file deleted mid-response becomes a clean 404, not a 500.
+            byte[] bytes = Files.readAllBytes(storage.resolve(document.getStoredName()));
+            return new DocumentContent(bytes, type, downloadName(document.getOriginalName(), type));
+        } catch (NoSuchFileException | FileNotFoundException e) {
             throw BusinessException.notFound("Không tìm thấy tệp của giấy tờ này");
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read document", e);
         }
-        return new DocumentContent(path, document.getContentType(), document.getOriginalName());
+    }
+
+    /**
+     * Name for Content-Disposition: the sanitised original name with exactly one extension — the one of the type we
+     * detected — so "hopdong.bat" or "x.html.pdf" can never be saved as something the OS would run / render as HTML.
+     * Other dots in the base become "_"; an empty base becomes "giay-to".
+     */
+    static String downloadName(String originalName, FileType type) {
+        String name = originalName == null ? "" : originalName.strip();
+        int dot = name.lastIndexOf('.');
+        String base = dot >= 0 ? name.substring(0, dot) : name;
+        base = base.replace('.', '_').strip();
+        if (base.isEmpty() || base.chars().allMatch(c -> c == '_')) {
+            base = "giay-to";
+        }
+        return base + "." + type.extension();
     }
 
     /** Removes the row, then the file after commit. A file already missing on disk is not an error. */
@@ -124,14 +156,30 @@ public class DocumentService {
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy giấy tờ"));
     }
 
+    /**
+     * Locks the owner's row (SELECT ... FOR UPDATE, H2 supports it) until the transaction ends, so two uploads for
+     * the same tenant / contract run one after the other: the single ID_FRONT / ID_BACK slot and the cap of 10 are
+     * checked against committed data. (H2 has no partial unique index for "one ID_FRONT per tenant", hence the lock.)
+     */
+    private void lockOwner(OwnerType ownerType, Long ownerId) {
+        Class<?> entity = ownerType == OwnerType.TENANT ? Tenant.class : Contract.class;
+        if (entityManager.find(entity, ownerId, LockModeType.PESSIMISTIC_WRITE) == null) {
+            throw ownerNotFound(ownerType);
+        }
+    }
+
+    private static BusinessException ownerNotFound(OwnerType ownerType) {
+        return BusinessException.notFound(ownerType == OwnerType.TENANT
+                ? "Không tìm thấy người thuê" : "Không tìm thấy hợp đồng");
+    }
+
     private void requireOwner(OwnerType ownerType, Long ownerId) {
         boolean exists = switch (ownerType) {
             case TENANT -> tenantRepository.existsById(ownerId);
             case CONTRACT -> contractRepository.existsById(ownerId);
         };
         if (!exists) {
-            throw BusinessException.notFound(ownerType == OwnerType.TENANT
-                    ? "Không tìm thấy người thuê" : "Không tìm thấy hợp đồng");
+            throw ownerNotFound(ownerType);
         }
     }
 
@@ -199,6 +247,6 @@ public class DocumentService {
     }
 
     /** A file ready to be streamed back. */
-    public record DocumentContent(Path path, String contentType, String fileName) {
+    public record DocumentContent(byte[] bytes, FileType type, String fileName) {
     }
 }

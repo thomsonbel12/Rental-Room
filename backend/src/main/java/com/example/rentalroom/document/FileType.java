@@ -52,6 +52,14 @@ public enum FileType {
         return Optional.empty();
     }
 
+    /** The type of a stored document (its content_type column only ever holds one of ours). */
+    public static FileType fromContentType(String contentType) {
+        return Arrays.stream(values())
+                .filter(type -> type.contentType.equals(contentType))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Unknown stored content type"));
+    }
+
     /** True when the Content-Type the browser sent names this type ("image/jpg" is a common alias of JPEG). */
     public boolean matchesDeclared(String declared) {
         if (declared == null) {

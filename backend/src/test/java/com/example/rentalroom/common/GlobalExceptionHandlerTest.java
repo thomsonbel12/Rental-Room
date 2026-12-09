@@ -38,6 +38,26 @@ class GlobalExceptionHandlerTest {
         String unexpected() {
             throw new IllegalStateException("secret");
         }
+
+        @GetMapping("/test/bad-multipart")
+        String badMultipart() {
+            throw new org.springframework.web.multipart.MultipartException("Stream ended unexpectedly");
+        }
+
+        @GetMapping("/test/too-large")
+        String tooLarge() {
+            throw new org.springframework.web.multipart.MaxUploadSizeExceededException(5 * 1024 * 1024);
+        }
+    }
+
+    @Test
+    void brokenMultipartReturns400AndTooLargeStays413() throws Exception {
+        mockMvc.perform(get("/test/bad-multipart"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Yêu cầu tải lên không hợp lệ"));
+        mockMvc.perform(get("/test/too-large"))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(jsonPath("$.message").value("Tệp quá lớn (tối đa 5 MB)"));
     }
 
     @Autowired
