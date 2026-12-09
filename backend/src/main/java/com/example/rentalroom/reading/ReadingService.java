@@ -3,6 +3,8 @@ package com.example.rentalroom.reading;
 import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.contract.Contract;
 import com.example.rentalroom.contract.ContractService;
+import com.example.rentalroom.document.DocumentService;
+import com.example.rentalroom.document.OwnerType;
 import com.example.rentalroom.invoice.InvoiceRepository;
 import com.example.rentalroom.reading.dto.ReadingRow;
 import com.example.rentalroom.reading.dto.SaveReadingRequest;
@@ -16,6 +18,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
@@ -32,10 +36,13 @@ public class ReadingService {
     private final RoomService roomService;
     private final ContractService contractService;
     private final InvoiceRepository invoiceRepository;
+    private final DocumentService documentService;
 
     public ReadingService(MeterReadingRepository meterReadingRepository, RoomRepository roomRepository,
-            RoomService roomService, ContractService contractService, InvoiceRepository invoiceRepository) {
+            RoomService roomService, ContractService contractService, InvoiceRepository invoiceRepository,
+            DocumentService documentService) {
         this.invoiceRepository = invoiceRepository;
+        this.documentService = documentService;
         this.meterReadingRepository = meterReadingRepository;
         this.roomRepository = roomRepository;
         this.roomService = roomService;
@@ -52,7 +59,7 @@ public class ReadingService {
                 rows.add(toRow(contracts.get(0), period));
             }
         }
-        return rows;
+        return withPhotoCounts(rows);
     }
 
     @Transactional
@@ -77,7 +84,7 @@ public class ReadingService {
         }
 
         List<String> warnings = buildWarnings(contract, period, previous, request);
-        return new SaveReadingResponse(toRow(contract, period), warnings);
+        return new SaveReadingResponse(withPhotoCounts(List.of(toRow(contract, period))).get(0), warnings);
     }
 
     /**
@@ -162,6 +169,18 @@ public class ReadingService {
                 previous.electricity(), previous.water(),
                 current.map(MeterReading::getElectricity).orElse(null),
                 current.map(MeterReading::getWater).orElse(null),
-                invoiceRepository.existsByRoomIdAndPeriodGreaterThanEqual(room.getId(), period));
+                invoiceRepository.existsByRoomIdAndPeriodGreaterThanEqual(room.getId(), period),
+                current.map(MeterReading::getId).orElse(null), 0);
+    }
+
+    /** Fills photoCount of every saved row with one grouped query (no query per row). */
+    private List<ReadingRow> withPhotoCounts(List<ReadingRow> rows) {
+        List<Long> readingIds = rows.stream().map(ReadingRow::readingId).filter(Objects::nonNull).toList();
+        Map<Long, Long> counts = documentService.countByOwners(OwnerType.READING, readingIds);
+        return rows.stream()
+                .map(row -> row.readingId() == null ? row : new ReadingRow(row.roomId(), row.roomCode(), row.tenantName(),
+                        row.previousElectricity(), row.previousWater(), row.electricity(), row.water(), row.locked(),
+                        row.readingId(), counts.getOrDefault(row.readingId(), 0L)))
+                .toList();
     }
 }

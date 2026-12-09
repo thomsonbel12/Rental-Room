@@ -36,7 +36,7 @@ class ReadingControllerTest {
     @Test
     void listReturnsRowsForPeriod() throws Exception {
         when(readingService.listForPeriod(YearMonth.of(2026, 12))).thenReturn(
-                List.of(new ReadingRow(1L, "P101", "Nguyễn Văn A", 1200, 340, null, null, false)));
+                List.of(new ReadingRow(1L, "P101", "Nguyễn Văn A", 1200, 340, null, null, false, null, 0)));
 
         mockMvc.perform(get("/api/readings").param("period", "2026-12"))
                 .andExpect(status().isOk())
@@ -54,7 +54,7 @@ class ReadingControllerTest {
 
     @Test
     void saveReturnsRowAndWarnings() throws Exception {
-        ReadingRow row = new ReadingRow(1L, "P101", "Nguyễn Văn A", 1200, 340, 1325L, 352L, false);
+        ReadingRow row = new ReadingRow(1L, "P101", "Nguyễn Văn A", 1200, 340, 1325L, 352L, false, 9L, 2);
         when(readingService.save(eq(1L), eq(YearMonth.of(2026, 12)), any(SaveReadingRequest.class)))
                 .thenReturn(new SaveReadingResponse(row, List.of("cảnh báo")));
 

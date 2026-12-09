@@ -233,7 +233,9 @@ class ReadingServiceTest {
     void saveReturnsRowWithPreviousAndCurrent() {
         ReadingRow row = save(DEC, 1325, 352).row();
 
-        assertThat(row).isEqualTo(new ReadingRow(room.getId(), "P101", "Nguyễn Văn A", 1200, 340, 1325L, 352L, false));
+        Long readingId = meterReadingRepository.findByRoomIdAndPeriod(room.getId(), DEC).orElseThrow().getId();
+        assertThat(row).isEqualTo(new ReadingRow(room.getId(), "P101", "Nguyễn Văn A", 1200, 340, 1325L, 352L, false,
+                readingId, 0));
     }
 
     /** Saves a December reading and generates the invoice of the given period through the real service. */
@@ -308,7 +310,8 @@ class ReadingServiceTest {
         List<ReadingRow> rows = readingService.listForPeriod(DEC);
 
         assertThat(rows).containsExactly(
-                new ReadingRow(room.getId(), "P101", "Nguyễn Văn A", 1200, 340, 1325L, 352L, false),
-                new ReadingRow(room102.getId(), "P102", "Trần Thị B", 50, 10, null, null, false));
+                new ReadingRow(room.getId(), "P101", "Nguyễn Văn A", 1200, 340, 1325L, 352L, false,
+                        meterReadingRepository.findByRoomIdAndPeriod(room.getId(), DEC).orElseThrow().getId(), 0),
+                new ReadingRow(room102.getId(), "P102", "Trần Thị B", 50, 10, null, null, false, null, 0));
     }
 }

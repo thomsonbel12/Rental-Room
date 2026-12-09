@@ -4,6 +4,9 @@ import com.example.rentalroom.common.BusinessException;
 import com.example.rentalroom.contract.Contract;
 import com.example.rentalroom.contract.ContractRepository;
 import com.example.rentalroom.document.dto.DocumentResponse;
+import com.example.rentalroom.invoice.InvoiceRepository;
+import com.example.rentalroom.reading.MeterReading;
+import com.example.rentalroom.reading.MeterReadingRepository;
 import com.example.rentalroom.tenant.Tenant;
 import com.example.rentalroom.tenant.TenantRepository;
 import jakarta.persistence.EntityManager;
@@ -16,8 +19,14 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Files;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,23 +43,31 @@ public class DocumentService {
 
     public static final long MAX_SIZE_BYTES = 5L * 1024 * 1024;
     public static final int MAX_PER_OWNER = 10;
+    static final String METER_PHOTO_TYPES_MESSAGE = "Ảnh đồng hồ chỉ nhận JPG, PNG hoặc WebP";
     static final int MAX_NAME_LENGTH = 200;
 
     private final DocumentRepository documentRepository;
     private final DocumentStorage storage;
     private final TenantRepository tenantRepository;
     private final ContractRepository contractRepository;
+    private final MeterReadingRepository meterReadingRepository;
+    private final InvoiceRepository invoiceRepository;
     private final Clock clock;
+
+    private static final DateTimeFormatter MONTH_YEAR = DateTimeFormatter.ofPattern("MM/yyyy");
 
     @PersistenceContext
     private EntityManager entityManager;
 
     public DocumentService(DocumentRepository documentRepository, DocumentStorage storage,
-            TenantRepository tenantRepository, ContractRepository contractRepository, Clock clock) {
+            TenantRepository tenantRepository, ContractRepository contractRepository,
+            MeterReadingRepository meterReadingRepository, InvoiceRepository invoiceRepository, Clock clock) {
         this.documentRepository = documentRepository;
         this.storage = storage;
         this.tenantRepository = tenantRepository;
         this.contractRepository = contractRepository;
+        this.meterReadingRepository = meterReadingRepository;
+        this.invoiceRepository = invoiceRepository;
         this.clock = clock;
     }
 
@@ -77,7 +94,11 @@ public class DocumentService {
         }
         FileType type = FileType.detect(bytes)
                 .filter(detected -> detected.matchesDeclared(declaredContentType))
-                .orElseThrow(() -> BusinessException.badRequest("Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF"));
+                .orElseThrow(() -> BusinessException.badRequest(ownerType.imagesOnly()
+                        ? METER_PHOTO_TYPES_MESSAGE : "Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF"));
+        if (ownerType.imagesOnly() && type == FileType.PDF) {
+            throw BusinessException.badRequest(METER_PHOTO_TYPES_MESSAGE);
+        }
 
         List<Document> replaced = kind.isSingleSlot()
                 ? documentRepository.findByOwnerTypeAndOwnerIdAndKind(ownerType, ownerId, kind)
@@ -135,6 +156,9 @@ public class DocumentService {
     @Transactional
     public void delete(Long id) {
         Document document = getEntity(id);
+        if (document.getOwnerType() == OwnerType.READING) {
+            lockOwner(OwnerType.READING, document.getOwnerId());
+        }
         documentRepository.delete(document);
         afterCommit(() -> storage.deleteQuietly(document.getStoredName()));
     }
@@ -162,21 +186,59 @@ public class DocumentService {
      * checked against committed data. (H2 has no partial unique index for "one ID_FRONT per tenant", hence the lock.)
      */
     private void lockOwner(OwnerType ownerType, Long ownerId) {
-        Class<?> entity = ownerType == OwnerType.TENANT ? Tenant.class : Contract.class;
-        if (entityManager.find(entity, ownerId, LockModeType.PESSIMISTIC_WRITE) == null) {
+        Class<?> entity = switch (ownerType) {
+            case TENANT -> Tenant.class;
+            case CONTRACT -> Contract.class;
+            case READING -> MeterReading.class;
+        };
+        Object owner = entityManager.find(entity, ownerId, LockModeType.PESSIMISTIC_WRITE);
+        if (owner == null) {
             throw ownerNotFound(ownerType);
+        }
+        if (owner instanceof MeterReading reading) {
+            rejectIfInvoiced(reading);
         }
     }
 
+    /**
+     * Same rule as editing the reading (ReadingService.rejectIfLocked): once the room has an invoice for this month or a
+     * later one, the reading is final and so are its photos — they can be viewed but not replaced or deleted.
+     */
+    private void rejectIfInvoiced(MeterReading reading) {
+        Long roomId = reading.getRoom().getId();
+        invoiceRepository.findPeriodsFrom(roomId, reading.getPeriod(), Limit.of(1)).stream().findFirst()
+                .ifPresent(invoicePeriod -> {
+                    throw BusinessException.conflict("Đã lập hoá đơn tháng " + invoicePeriod.format(MONTH_YEAR)
+                            + " cho phòng " + reading.getRoom().getCode() + ". Xoá hoá đơn trước khi sửa ảnh đồng hồ.");
+                });
+    }
+
+    /** Number of documents of each owner in ownerIds (owners without any are absent), in one query. */
+    @Transactional(readOnly = true)
+    public Map<Long, Long> countByOwners(OwnerType ownerType, Collection<Long> ownerIds) {
+        Map<Long, Long> counts = new HashMap<>();
+        if (ownerIds.isEmpty()) {
+            return counts;
+        }
+        for (Object[] row : documentRepository.countByOwnerIds(ownerType, ownerIds)) {
+            counts.put((Long) row[0], (Long) row[1]);
+        }
+        return counts;
+    }
+
     private static BusinessException ownerNotFound(OwnerType ownerType) {
-        return BusinessException.notFound(ownerType == OwnerType.TENANT
-                ? "Không tìm thấy người thuê" : "Không tìm thấy hợp đồng");
+        return BusinessException.notFound(switch (ownerType) {
+            case TENANT -> "Không tìm thấy người thuê";
+            case CONTRACT -> "Không tìm thấy hợp đồng";
+            case READING -> "Không tìm thấy chỉ số điện nước";
+        });
     }
 
     private void requireOwner(OwnerType ownerType, Long ownerId) {
         boolean exists = switch (ownerType) {
             case TENANT -> tenantRepository.existsById(ownerId);
             case CONTRACT -> contractRepository.existsById(ownerId);
+            case READING -> meterReadingRepository.existsById(ownerId);
         };
         if (!exists) {
             throw ownerNotFound(ownerType);

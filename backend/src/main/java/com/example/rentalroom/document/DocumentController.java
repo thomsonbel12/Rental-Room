@@ -72,6 +72,22 @@ public class DocumentController {
         return upload(OwnerType.CONTRACT, id, kind, file);
     }
 
+    /** Meter photos of a saved reading row. {id} is the meter_reading id, not the room id of PUT /api/readings/{roomId}/{period}. */
+    @GetMapping("/readings/{id}/documents")
+    public List<DocumentResponse> readingDocuments(@PathVariable Long id) {
+        return documentService.list(OwnerType.READING, id);
+    }
+
+    @PostMapping(path = "/readings/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public DocumentResponse uploadReadingDocument(@PathVariable Long id, @RequestParam("kind") DocumentKind kind,
+            @RequestParam("file") MultipartFile file,
+            @RequestHeader(value = APP_HEADER, required = false) String appHeader,
+            @RequestHeader(value = "Sec-Fetch-Site", required = false) String fetchSite) {
+        requireAppRequest(appHeader, fetchSite);
+        return upload(OwnerType.READING, id, kind, file);
+    }
+
     /**
      * Sends the file with the type we validated on upload. nosniff stops the browser from guessing another
      * type; inline + a cleaned filename with the real extension lets images / PDF open in a tab; no-store keeps

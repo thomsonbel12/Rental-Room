@@ -107,6 +107,30 @@ class DocumentControllerTest {
     }
 
     @Test
+    void meterPhotoUploadNeedsTheAppHeaderAndGoesToTheReadingOwner() throws Exception {
+        MockMultipartFile png = new MockMultipartFile("file", "dien.png", "image/png", new byte[] {1});
+        mockMvc.perform(multipart("/api/readings/4/documents").file(png).param("kind", "METER_ELECTRICITY"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(multipart("/api/readings/4/documents").file(png).param("kind", "METER_ELECTRICITY")
+                        .header("X-Requested-With", "rental-room").header("Sec-Fetch-Site", "cross-site"))
+                .andExpect(status().isForbidden());
+        verify(documentService, never()).upload(any(), anyLong(), any(), any(), any(), any());
+
+        when(documentService.upload(eq(OwnerType.READING), eq(4L), eq(DocumentKind.METER_ELECTRICITY), eq("dien.png"),
+                eq("image/png"), any()))
+                .thenReturn(new DocumentResponse(2L, DocumentKind.METER_ELECTRICITY, "dien.png", "image/png", 1,
+                        LocalDateTime.of(2026, 12, 9, 10, 0)));
+        mockMvc.perform(multipart("/api/readings/4/documents").file(png).param("kind", "METER_ELECTRICITY")
+                        .header("X-Requested-With", "rental-room"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kind").value("METER_ELECTRICITY"));
+
+        when(documentService.list(OwnerType.READING, 4L)).thenReturn(java.util.List.of());
+        mockMvc.perform(get("/api/readings/4/documents")).andExpect(status().isOk());
+        verify(documentService).list(OwnerType.READING, 4L);
+    }
+
+    @Test
     void imageContentGetsAStrictContentSecurityPolicy() throws Exception {
         when(documentService.content(6L)).thenReturn(new DocumentContent(new byte[] {1, 2}, FileType.PNG, "cccd.png"));
 
