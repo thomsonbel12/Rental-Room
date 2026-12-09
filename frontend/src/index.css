@@ -33,13 +33,13 @@
     inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(12 38 56 / 0.06), 0 12px 32px -12px rgb(12 38 56 / 0.22);
   --shadow-popover: 0 2px 6px rgb(12 38 56 / 0.08), 0 20px 48px -12px rgb(12 38 56 / 0.3); /* hộp nổi */
   --backdrop: rgb(12 38 56 / 0.4); /* nền mờ phía sau hộp thoại */
-  --row-hover: rgb(11 92 138 / 0.08); /* nền dòng bảng bấm được khi rê chuột (phủ lên nền sẵn có) */
-  --row-selected: rgb(11 92 138 / 0.15); /* dòng đang được sửa (vd xe trong hộp thoại Xe) */
+  --row-hover: rgb(22 112 166 / 0.08); /* nền dòng bảng bấm được khi rê chuột (phủ lên nền sẵn có) */
+  --row-selected: rgb(22 112 166 / 0.15); /* dòng đang được sửa (vd xe trong hộp thoại Xe) */
   --ink: #0c2638;
   --ink-muted: #2e4a62; /* ≥ 5.0:1 trên mọi lớp kính, kể cả chỗ vệt xanh đậm nhất */
   --line: rgb(12 38 56 / 0.14);
-  --primary: #0b5c8a;
-  --primary-hover: #094a70;
+  --primary: #1670a6; /* chữ trắng 5.4:1 */
+  --primary-hover: #0f5f8f;
   --on-primary: #ffffff;
   --ring: #0a4f7a;
   --link: #0a4f7a; /* chữ link: ≥ 4.7:1 trên mọi lớp kính */
@@ -67,32 +67,32 @@
    giá trị sáng ở trên — hoá đơn in ra luôn nền trắng chữ đậm, dù đang bật giao diện tối. */
 @media screen {
   [data-theme='dark'] {
-    --bg: #06131f;
-    --blob-1: #175a92;
-    --blob-2: #0d6470;
-    --blob-3: #283f88;
-    --glass: rgb(8 24 40 / 0.34);
-    --glass-card: rgb(10 28 46 / 0.44);
-    --glass-strong: rgb(8 22 36 / 0.72);
+    --bg: #14273b;
+    --blob-1: #22629a;
+    --blob-2: #18707c;
+    --blob-3: #344c94;
+    --glass: rgb(20 38 58 / 0.4);
+    --glass-card: rgb(22 42 64 / 0.5);
+    --glass-strong: rgb(18 36 54 / 0.74);
     --glass-border: rgb(255 255 255 / 0.14);
     --glass-highlight: rgb(255 255 255 / 0.14);
-    --surface: #0e2133;
+    --surface: #1a3148;
     --shadow: inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(0 0 0 / 0.25), 0 12px 32px -12px rgb(0 0 0 / 0.55);
     --shadow-popover: 0 2px 6px rgb(0 0 0 / 0.3), 0 20px 48px -12px rgb(0 0 0 / 0.6);
     --backdrop: rgb(0 0 0 / 0.6);
     --row-hover: rgb(134 202 240 / 0.09);
     --row-selected: rgb(134 202 240 / 0.17);
     --ink: #e6f1f9;
-    --ink-muted: #acc5d7;
+    --ink-muted: #b6cddd;
     --line: rgb(255 255 255 / 0.12);
-    --primary: #1569a0;
-    --primary-hover: #1a73ad;
+    --primary: #2676ae; /* chữ trắng 4.9:1, viền nút 3:1 so với thẻ */
+    --primary-hover: #1d6aa1;
     --on-primary: #ffffff;
-    --ring: #86caf0;
-    --link: #86caf0;
-    --input-bg: rgb(8 22 36 / 0.7);
+    --ring: #8fd0f3;
+    --link: #8fd0f3;
+    --input-bg: rgb(16 32 50 / 0.72);
     --input-border: #6a8aa3;
-    --danger: #fdaca6;
+    --danger: #ffbcb7;
     --danger-bg: rgb(180 35 24 / 0.2);
     --warning: #fec84b;
     --warning-bg: rgb(138 75 0 / 0.28);
