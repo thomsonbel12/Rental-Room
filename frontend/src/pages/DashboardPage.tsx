@@ -10,7 +10,6 @@ import {
   Scale,
   UserRoundCheck,
   Wallet,
-  type LucideIcon,
 } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
 import { listContracts } from '../api/contracts'
@@ -34,6 +33,7 @@ import type {
 } from '../api/types'
 import RevenueChart from '../components/RevenueChart'
 import RoomLink from '../components/RoomLink'
+import Stat from '../components/Stat'
 import {
   buildTodo,
   expiringContracts,
@@ -468,53 +468,6 @@ function DashboardBody({
         )}
       </section>
     </>
-  )
-}
-
-// Một ô số liệu: nhãn + icon (trang trí, màu theo `tone`), số lớn, phần thêm (vd thanh tỷ lệ), ghi chú ở chân ô.
-// link: cả ô bấm được để mở trang danh sách đứng sau con số. Nút thật là nhãn (.stat-open, tên đọc = link.label);
-// ::after của nó phủ cả ô nên bấm chỗ nào trong ô cũng mở.
-function Stat({
-  label,
-  icon: Icon,
-  tone,
-  value,
-  extra,
-  link,
-  children,
-}: {
-  label: string
-  icon: LucideIcon
-  tone: 'blue' | 'teal' | 'green' | 'amber' | 'neutral'
-  value: string
-  extra?: React.ReactNode
-  link?: { label: string; onOpen?: () => void }
-  children: React.ReactNode
-}) {
-  const linked = link?.onOpen !== undefined
-  return (
-    <div className={linked ? 'stat stat-link' : 'stat'}>
-      <div className="stat-head">
-        <p className="stat-label">
-          {link?.onOpen ? (
-            <button type="button" className="stat-open" aria-label={link.label} title={link.label} onClick={link.onOpen}>
-              {label}
-            </button>
-          ) : (
-            label
-          )}
-        </p>
-        <span className={`stat-icon stat-icon-${tone}`}>
-          <Icon aria-hidden="true" />
-        </span>
-      </div>
-      <div className="stat-main">
-        <p className="stat-value">{value}</p>
-      </div>
-      {/* Luôn có (kể cả rỗng) để ô đủ 4 phần, thẳng hàng với các ô bên cạnh — xem .stat trong index.css */}
-      <div className="stat-extra">{extra}</div>
-      <div className="stat-foot">{children}</div>
-    </div>
   )
 }
 

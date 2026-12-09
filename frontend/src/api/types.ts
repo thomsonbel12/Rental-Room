@@ -366,3 +366,42 @@ export interface CompleteMaintenanceRequest {
   resolvedDate: string
   cost: number | null
 }
+
+// GET /api/reports/yearly?year=YYYY (Báo cáo năm). Tiền là số nguyên VND.
+// profit = đã thu (hoá đơn theo tháng hoá đơn) − chi (theo ngày chi), cùng cơ sở với profitAndLoss ở Tổng quan.
+export interface MonthReport {
+  period: Period
+  invoicedTotal: number
+  paidTotal: number
+  unpaidTotal: number
+  expenseTotal: number
+  profit: number
+  occupiedRooms: number
+  totalRooms: number
+  occupancyPercent: number
+}
+
+export interface RoomReport {
+  roomId: number
+  roomCode: string
+  invoicedTotal: number
+  paidTotal: number
+  unpaidTotal: number
+  monthsInvoiced: number
+}
+
+export interface YearTotals {
+  invoicedTotal: number
+  paidTotal: number
+  unpaidTotal: number
+  expenseTotal: number
+  profit: number
+  averageOccupancyPercent: number
+}
+
+export interface YearlyReportResponse {
+  year: number
+  months: MonthReport[] // luôn đủ 12 tháng
+  rooms: RoomReport[] // mọi phòng hiện có, theo mã phòng
+  totals: YearTotals
+}

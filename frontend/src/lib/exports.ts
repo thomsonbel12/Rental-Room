@@ -5,7 +5,10 @@ import type {
   InvoiceDetail,
   InvoiceLineResponse,
   InvoiceSummary,
+  MonthReport,
   ResidentResponse,
+  RoomReport,
+  YearlyReportResponse,
 } from '../api/types'
 import { csvDate, toCsv } from './csv'
 import { profitAndLoss } from './dashboard'
@@ -107,5 +110,41 @@ export function vehiclesCsv(vehicles: CurrentVehicleResponse[]): string {
     { header: 'Phòng', value: (v) => v.roomCode },
     { header: 'Phí/tháng', value: (v) => v.monthlyFee },
     { header: 'Ghi chú', value: (v) => v.note },
+  ])
+}
+
+/** Bảng theo tháng của Báo cáo năm (bao-cao-thang-YYYY.csv): 12 tháng rồi dòng "Cả năm" (lấp đầy = trung bình). */
+export function yearlyMonthsCsv(report: YearlyReportResponse): string {
+  const rows: MonthReport[] = [
+    ...report.months,
+    {
+      period: `Cả năm ${report.year}`,
+      ...report.totals,
+      occupiedRooms: Number.NaN, // ô trống: cộng số phòng các tháng không có nghĩa
+      totalRooms: Number.NaN,
+      occupancyPercent: report.totals.averageOccupancyPercent,
+    },
+  ]
+  return toCsv(rows, [
+    { header: 'Tháng', value: (m) => m.period },
+    { header: 'Tổng hoá đơn', value: (m) => m.invoicedTotal },
+    { header: 'Đã thu', value: (m) => m.paidTotal },
+    { header: 'Còn nợ', value: (m) => m.unpaidTotal },
+    { header: 'Chi phí', value: (m) => m.expenseTotal },
+    { header: 'Lãi / lỗ', value: (m) => m.profit },
+    { header: 'Phòng có người thuê', value: (m) => m.occupiedRooms },
+    { header: 'Tổng số phòng', value: (m) => m.totalRooms },
+    { header: 'Lấp đầy (%)', value: (m) => m.occupancyPercent },
+  ])
+}
+
+/** Bảng theo phòng của Báo cáo năm (bao-cao-phong-YYYY.csv), đúng thứ tự đang hiện. */
+export function yearlyRoomsCsv(rooms: RoomReport[]): string {
+  return toCsv(rooms, [
+    { header: 'Phòng', value: (r) => r.roomCode },
+    { header: 'Số tháng có hoá đơn', value: (r) => r.monthsInvoiced },
+    { header: 'Tổng hoá đơn', value: (r) => r.invoicedTotal },
+    { header: 'Đã thu', value: (r) => r.paidTotal },
+    { header: 'Còn nợ', value: (r) => r.unpaidTotal },
   ])
 }

@@ -21,6 +21,7 @@ import DashboardPage from './pages/DashboardPage'
 import ExpensesPage from './pages/ExpensesPage'
 import InvoicesPage from './pages/InvoicesPage'
 import MaintenancePage from './pages/MaintenancePage'
+import ReportsPage from './pages/ReportsPage'
 import ReadingsPage from './pages/ReadingsPage'
 import ResidentsPage from './pages/ResidentsPage'
 import RoomDetailPage from './pages/RoomDetailPage'
@@ -243,6 +244,7 @@ function App() {
                   onOpenExpenses={openExpenses}
                 />
               )}
+              {page === 'reports' && <ReportsPage onOpenRoom={openRoom} />}
               {page === 'settings' && <SettingsPage />}
             </>
           )}

@@ -1,6 +1,7 @@
 // Biểu đồ cột chồng doanh thu theo tháng: Đã thu (dưới) + Còn nợ (trên).
 // Vẽ bằng HTML/CSS (không thư viện); chiều cao cột theo % của mốc trên cùng.
 import type { Period } from '../api/types'
+import { niceMax } from '../lib/chart'
 import { formatPeriod, formatVnd } from '../lib/format'
 
 export interface RevenueMonth {
@@ -11,21 +12,23 @@ export interface RevenueMonth {
 
 const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 })
 
-/** Mốc trên cùng của trục: số "tròn" ≥ giá trị lớn nhất (1, 2, 5 × 10^n). */
-function niceMax(value: number): number {
-  if (value <= 0) return 0
-  const power = 10 ** Math.floor(Math.log10(value))
-  const step = [1, 2, 5, 10].find((s) => s * power >= value) ?? 10
-  return step * power
-}
-
 /** Nhãn trục ngắn: '2026-11' → '11/26' */
 function shortPeriod(period: Period): string {
   const [year, month] = period.split('-')
   return `${month}/${year.slice(2)}`
 }
 
-function RevenueChart({ months, current }: { months: RevenueMonth[]; current: Period }) {
+// current: cột có thêm nhãn tổng (bỏ trống = không cột nào). label: nhãn trục tự chọn cho mọi bề ngang (vd 'T3' ở Báo cáo năm);
+// mặc định '11/2026', biểu đồ hẹp thì '11/26'.
+function RevenueChart({
+  months,
+  current,
+  label,
+}: {
+  months: RevenueMonth[]
+  current?: Period
+  label?: (period: Period) => string
+}) {
   const top = niceMax(Math.max(0, ...months.map((m) => m.collected + m.outstanding)))
   const height = (value: number) => (top === 0 ? '0%' : `${(value * 100) / top}%`)
 
@@ -97,8 +100,14 @@ function RevenueChart({ months, current }: { months: RevenueMonth[]; current: Pe
         <div className="chart-labels" aria-hidden="true">
           {months.map((m) => (
             <span key={m.period}>
-              <span className="chart-label-long">{formatPeriod(m.period)}</span>
-              <span className="chart-label-short">{shortPeriod(m.period)}</span>
+              {label ? (
+                label(m.period)
+              ) : (
+                <>
+                  <span className="chart-label-long">{formatPeriod(m.period)}</span>
+                  <span className="chart-label-short">{shortPeriod(m.period)}</span>
+                </>
+              )}
             </span>
           ))}
         </div>

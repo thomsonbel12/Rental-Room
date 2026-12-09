@@ -1,4 +1,5 @@
 import {
+  ChartColumn,
   DoorOpen,
   FileText,
   Gauge,
@@ -26,6 +27,7 @@ export type PageKey =
   | 'invoices'
   | 'expenses'
   | 'maintenance'
+  | 'reports'
   | 'settings'
 
 export interface NavItem {
@@ -55,6 +57,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { key: 'invoices', label: 'Hoá đơn', icon: ReceiptText },
       { key: 'expenses', label: 'Thu chi', icon: Wallet },
       { key: 'maintenance', label: 'Sửa chữa', icon: Wrench },
+      { key: 'reports', label: 'Báo cáo', icon: ChartColumn },
     ],
   },
 ]

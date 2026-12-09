@@ -64,6 +64,9 @@
   /* Biểu đồ doanh thu (đã kiểm bằng validator dataviz: tách màu cho người mù màu, có bảng số liệu đi kèm) */
   --chart-paid: #1f78c1;
   --chart-outstanding: #b8741a;
+  /* Báo cáo năm: Chi phí / Lãi lỗ (validator dataviz trên thẻ #fcfcfd: CVD ΔE 21.5, thường 27.9, đều ≥ 3:1) */
+  --chart-expense: #6a4ce2;
+  --chart-profit: #0a8a6e;
 
   color-scheme: light;
 }
@@ -113,6 +116,9 @@
     --tone-teal-bg: rgb(111 214 224 / 0.14);
     --chart-paid: #3c94d8;
     --chart-outstanding: #c98a2a;
+    /* trên thẻ tối #202934: CVD ΔE 14.9, thường 23.3, đều ≥ 3:1 */
+    --chart-expense: #9887ef;
+    --chart-profit: #14a88a;
 
     color-scheme: dark;
   }
@@ -146,6 +152,8 @@
   --color-tone-teal-bg: var(--tone-teal-bg);
   --color-chart-paid: var(--chart-paid);
   --color-chart-outstanding: var(--chart-outstanding);
+  --color-chart-expense: var(--chart-expense);
+  --color-chart-profit: var(--chart-profit);
   /* Bo góc (Đợt 10): khung lớn (thẻ, ô số liệu, bảng, hộp thoại, hộp nổi) 10px; ô nhập, nút, nhãn, mục chọn 6px */
   --radius-card: 0.625rem;
   --radius-control: 0.375rem;
@@ -481,6 +489,16 @@
 
   .stat:first-child {
     @apply max-sm:col-span-2;
+  }
+
+  /* Báo cáo năm: 5 ô. Điện thoại 1 + 2 + 2 (ô đầu trải hàng như trên); từ 640px 3 + 2; từ 1280px (lưới 10 cột) 5 ô một hàng */
+  .stat-grid-5 {
+    @apply xl:grid-cols-10;
+  }
+
+  .stat-grid-5 > .stat,
+  .stat-grid-5 > .stat:nth-child(-n + 3) {
+    @apply xl:col-span-2;
   }
 
   /* Ô bấm được (mở trang danh sách): nút là nhãn, ::after phủ cả ô; rê chuột thì kính đặc hơn */
@@ -936,6 +954,28 @@
     .chart-label-short {
       @apply inline;
     }
+  }
+
+  /* Cột cạnh nhau (MonthBarChart): mỗi chuỗi một khe ≤ 24px, cột đặt tuyệt đối từ vạch 0 (dương lên, âm xuống) */
+  .chart-group {
+    @apply flex h-full w-full max-w-12 justify-center gap-0.5;
+  }
+
+  .chart-slot {
+    @apply relative h-full max-w-6 flex-1;
+  }
+
+  .chart-signed-bar {
+    @apply absolute inset-x-0;
+  }
+
+  /* Có tháng âm: vạch 0 đậm hơn lưới, khung không có vạch đáy (đáy không phải 0) */
+  .chart-plot-signed {
+    @apply border-b-0;
+  }
+
+  .chart-zero {
+    @apply border-ink-muted;
   }
 
   .chart-legend {
