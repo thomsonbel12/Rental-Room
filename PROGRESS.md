@@ -285,6 +285,18 @@ Nhánh `enhance`. Chỉ frontend (không đổi backend, không thêm dependency
   không lỗi console, không tràn ngang. File `.exe` đổi tên gửi thật lên 8082 → 400 "Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF".
 - Backend 390 test pass. Frontend: 53 file, 490 test pass; build, lint sạch.
 
+### Sửa sau review (Đợt 14)
+
+| Việc | Commit |
+|---|---|
+| Backend: CSRF header + `Sec-Fetch-Site` cho POST/DELETE giấy tờ (403), chỉ nghe 127.0.0.1, tên tải về đúng một đuôi theo loại, CSP / CORP, khoá dòng chủ khi tải lên (đua nhau), multipart chỉ trong bộ nhớ, `MultipartException` → 400, tệp mất giữa chừng → 404; `.gitignore` gốc | `bf6c8cb` |
+| Frontend: `X-Requested-With` cho lệnh ghi, Vite proxy `127.0.0.1`, đoán loại theo đuôi + báo HEIC, "Đã lưu nhưng không tải lại được" + Tải lại | `08274be` |
+
+- Khoá: H2 không có index unique một phần nên dùng `SELECT … FOR UPDATE` trên dòng người thuê / hợp đồng; test 4 lần tải CCCD cùng lúc → 1 tệp, 3 lần tải khi đã có 9 → đúng 10.
+- PDF `sandbox` có giới hạn (trình xem PDF dựng sẵn có thể bỏ qua CSP). Header CSRF mới chỉ áp cho giấy tờ.
+- Backend 400 test pass. Frontend: 54 file, 505/506 test pass — test hỏng duy nhất là `MonthBarChart.test.tsx` thuộc phần Đợt 13 đang sửa dở của agent khác
+  (`MonthBarChart.tsx` chưa commit, không phải phần giấy tờ); build, lint sạch.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.

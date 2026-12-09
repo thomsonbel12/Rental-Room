@@ -358,3 +358,8 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Nơi dùng: Hồ sơ người thuê (khu "Giấy tờ" ngay sau thông tin cá nhân); trang Hợp đồng — IconButton `Giấy tờ hợp đồng <PHÒNG>` (`FileText`, cạnh mã phòng)
   mở `Modal` "Hợp đồng giấy — phòng X" (`CONTRACT_SCAN` + `OTHER`). Xoá người thuê: confirm nói xe và giấy tờ cũng bị xoá.
 - Test: `userEvent.upload` mặc định lọc theo `accept` — muốn thử tệp sai loại thì `userEvent.setup({ applyAccept: false })`.
+- **Sửa sau review (Đợt 14):** `apiFetch` gửi `X-Requested-With: rental-room` cho mọi lệnh **không phải GET** (backend chặn CSRF ở endpoint giấy tờ).
+  Vite proxy trỏ `http://127.0.0.1:8080` (backend chỉ nghe IPv4 loopback; `localhost` trên Windows có thể ra `::1`).
+  `documentFileType(file)`: `file.type` rỗng thì đoán theo đuôi (.jpg/.jpeg/.png/.webp/.pdf) và `DocumentsPanel` tạo lại `File` với loại đó trước khi gửi
+  (server so Content-Type với magic bytes); HEIC / HEIF → "Ảnh HEIC chưa hỗ trợ — hãy chụp/xuất ra JPG". Thao tác xong mà tải lại lỗi → alert
+  "Đã lưu / Đã xoá nhưng không tải lại được danh sách: …" + nút "Tải lại danh sách".

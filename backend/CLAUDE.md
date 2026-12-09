@@ -183,6 +183,16 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 - Test: `DocumentApiTest` (`@SpringBootTest`, **không** `@Transactional` vì xoá tệp chạy sau commit; thư mục tạm qua `@DynamicPropertySource`,
   `@AfterEach` xoá dòng + tệp), `DocumentControllerTest` (`@WebMvcTest`, header), `FileTypeTest`. Test properties đặt `app.documents.dir=target/test-uploads`.
 
+- **Sửa sau review (bảo mật):** `POST` / `DELETE` giấy tờ cần header `X-Requested-With: rental-room` và `Sec-Fetch-Site` (nếu có) là `same-origin` / `none`,
+  sai → 403 "Yêu cầu bị từ chối: chỉ gửi được từ ứng dụng" (`DocumentController.requireAppRequest`; endpoint JSON khác chưa áp). Backend **chỉ nghe
+  127.0.0.1** (`server.address`; LAN: `--server.address=0.0.0.0` hoặc `SERVER_ADDRESS`, chỉ mạng tin cậy). Tên tải về = tên gốc làm sạch + **đúng một đuôi
+  theo loại đã nhận diện** (`DocumentService.downloadName`: `hopdong.bat` → `hopdong.pdf`, dấu `.` khác → `_`, rỗng → `giay-to`). `content` thêm
+  CSP (ảnh `default-src 'none'; img-src 'self'; style-src 'unsafe-inline'`, PDF `sandbox`) + `Cross-Origin-Resource-Policy: same-origin`, đọc cả tệp vào
+  bộ nhớ (tệp mất giữa chừng → 404). Upload khoá dòng chủ (`EntityManager.find(..., PESSIMISTIC_WRITE)`, H2 không có index unique một phần) — ô CCCD và
+  giới hạn 10 đúng khi gửi cùng lúc (`DocumentApiTest.concurrent*`). `file-size-threshold=7MB`: multipart chỉ trong bộ nhớ, không ghi bản CCCD ra
+  `java.io.tmpdir`. `MultipartException` khác → 400 "Yêu cầu tải lên không hợp lệ". `DocumentRollbackTest` (`@MockitoSpyBean` repository): lưu lỗi → tệp vừa ghi bị xoá.
+  Test gửi kèm header `X-Requested-With: rental-room` cho mọi lệnh ghi giấy tờ.
+
 ## Test
 
 - Service đơn giản: unit test JUnit 5 + Mockito (vd `ContractServiceTest`, dựng service bằng `Clock.fixed`).
