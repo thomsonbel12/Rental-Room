@@ -139,6 +139,21 @@ Spec: `docs/superpowers/specs/2026-12-09-bank-transfer-info-design.md`. Không �
   `P101 T11 2026` (bỏ `/`, dấu); in bỏ lề sidebar (`.app-main`) và thẻ chuyển khoản gọn; placeholder + khoá ô khi lưu.
   Backend 348 test, frontend 42 file / 381 test pass; build, lint sạch. Chưa sửa: thứ tự lỗi `findFirst` của `GlobalExceptionHandler` (có từ trước).
 
+## Đợt 9 — Form popup, màu nhạt hơn: XONG
+
+Yêu cầu: chuyển form Thêm ở đầu trang thành popup; xanh dương nhạt hơn một chút; giao diện tối bớt tối. Không thêm dependency, không đổi API.
+
+| Việc | Commit |
+|---|---|
+| `FormDialog` (dựng trên `Modal`), nút ở đầu trang Phòng / Người thuê / Hợp đồng (wide) / Thu chi; Modal thành tấm trượt dưới 640px; hộp chồng nhau chỉ hộp trên cùng nhận Escape / Tab | `27de78a` |
+| Màu: `--primary` sáng #1670a6 (chữ trắng 5.4:1), tối #2676ae (4.9:1); nền / vệt / kính / hộp nổi bản tối nâng sang xanh lam xám dịu (#14273b / #1a3148) | `d7ae9c9` |
+
+- Frontend: 43 file test, 392 test pass; build, lint sạch.
+- Quyết định: Thu chi cũng đổi sang popup (cùng kiểu form Thêm); Chỉ số / Hoá đơn (nhập hàng loạt theo bảng), Xe (đã là hộp thoại), Sửa chữa (đã có nút + khung) giữ nguyên.
+  Form trống mỗi lần mở; nút gửi trong hộp giữ chữ cũ (Thêm / Tạo hợp đồng / Ghi khoản chi). `--link` / `--ring` bản sáng giữ #0a4f7a (sáng hơn là tụt dưới 4.7:1 trên kính).
+  Bản tối: kính đặc hơn một chút (0.4 / 0.5 / 0.74), chữ phụ / link / đỏ sáng thêm để vẫn ≥ 4.5:1 trên nền sáng hơn. Màu biểu đồ giữ nguyên, validator dataviz vẫn pass.
+- Ảnh chụp Phòng / Người thuê / Hợp đồng / Tổng quan (desktop sáng, tối, mobile tối) và từng popup (kể cả hộp chọn người ở cùng chồng lên): không lỗi console/HTTP, không tràn ngang.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.

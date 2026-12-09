@@ -35,7 +35,7 @@ Chạy `npm test`, `npm run build` và `npm run lint` pass trước khi báo "xo
 
 ## Giao diện
 
-Phong cách kính mờ tông xanh nước biển (màu chính `--primary` #0b5c8a, tối #1569a0; `--link` #0a4f7a, tối #86caf0), có giao diện tối. Cách tổ chức trong `src/index.css`:
+Phong cách kính mờ tông xanh nước biển (màu chính `--primary` #1670a6, tối #2676ae; `--link` #0a4f7a, tối #8fd0f3), có giao diện tối. Cách tổ chức trong `src/index.css`:
 
 - Màu là **biến CSS** trong `:root` (`--ink`, `--glass`, `--primary`…); giao diện tối chỉ ghi đè biến
   qua `[data-theme='dark']` (đặt trên `<html>` bởi `src/lib/theme.ts`). Không viết mã màu cứng trong JSX.
@@ -43,18 +43,19 @@ Phong cách kính mờ tông xanh nước biển (màu chính `--primary` #0b5c8
 - Class dùng chung (bên dưới) viết bằng `@apply` trong `@layer components`. Trang mới dùng lại chúng;
   utility Tailwind chỉ dùng cho bố cục riêng của từng chỗ (sidebar, lưới…).
 - Nền app: `body::before` cố định, vệt màu `--blob-1` (xanh nước biển, có thêm một vệt lặp lại giữa màn hình, sau các thẻ) /
-  `--blob-2` (xanh aqua) / `--blob-3` (xanh trời) trên `--bg`; bản tối là xanh navy / xanh lam ngả ngọc. Vệt màu đậm, bão hoà
+  `--blob-2` (xanh aqua) / `--blob-3` (xanh trời) trên `--bg`; bản tối là xanh lam xám dịu (nền #14273b, hộp nổi #1a3148 — Đợt 9 nâng sáng từ navy đậm), vệt xanh lam / ngả ngọc. Vệt màu đậm, bão hoà
   để kính thấy rõ là trong. Không dùng ảnh nền.
-- Ba độ đặc của kính: `--glass` (sidebar + thanh trên, class `.glass-panel`, trắng 0.3 / tối 0.34) < `--glass-card` (`.card`, `.stat`,
-  0.42 / 0.44) < `--glass-strong` (khung bảng, hàng bảng trên điện thoại, nút phụ, 0.66 / 0.72). Hộp nổi (hộp thoại, ngăn sửa, lịch,
+- Ba độ đặc của kính: `--glass` (sidebar + thanh trên, class `.glass-panel`, trắng 0.3 / tối 0.4) < `--glass-card` (`.card`, `.stat`,
+  0.42 / 0.5) < `--glass-strong` (khung bảng, hàng bảng trên điện thoại, nút phụ, 0.66 / 0.74). Hộp nổi (hộp thoại, ngăn sửa, lịch,
   chọn tháng, chú thích biểu đồ) dùng `--surface` đặc + bóng `shadow-pop` (`--shadow-popover`). `--shadow` (`shadow-glass`) có sẵn
   viền sáng mép trên (`--glass-highlight`).
 - Kính mờ (`backdrop-blur-[20px] backdrop-saturate-[1.75]`) chỉ cho `.glass-panel`, `.card`, `.stat` — không cho từng hàng bảng.
 - Màu ngữ nghĩa tách khỏi xanh thương hiệu: `--success` là xanh lá (đã thu), `--warning` hổ phách, `--danger` đỏ.
 - Chữ đặt thẳng trên kính phải ≥ 4.5:1 ở chỗ vệt màu đậm nhất (tính với màu vệt sau `saturate(1.75)`, lớp kính trong nhất).
   Bản sáng trên `--glass` / `--glass-card`: `--ink` 8.4 / 9.4, `--ink-muted` 5.0 / 5.6, `--link` 4.7 / 5.3, `--success` 4.6 / 5.1,
-  `--warning` 4.9 / 5.5, `--danger` 4.5 / 5.0; chữ trắng trên `--primary` 7.2. Bản tối: `--ink` 7.6 / 8.4, `--ink-muted` và `--link`
-  4.9 / 5.4, `--success` 5.3 / 5.8, `--warning` 5.6 / 6.2, `--danger` 4.8 / 5.3; chữ trắng trên `--primary` 5.9.
+  `--warning` 4.9 / 5.5, `--danger` 4.5 / 5.0; chữ trắng trên `--primary` 5.4 (hover #0f5f8f: 6.9). Bản tối: `--ink` 6.7 / 7.4, `--ink-muted` 4.7 / 5.2,
+  `--link` 4.6 / 5.0, `--success` 4.7 / 5.1, `--warning` 5.0 / 5.5, `--danger` 4.8 / 5.3; chữ trắng trên `--primary` 4.9 (nút vẫn tách 3:1 khỏi thẻ).
+  Đổi màu nền / vệt / kính thì tính lại các số này (vệt sau `saturate(1.75)`, kính trong nhất) — vệt tối sáng thêm là chữ phụ tụt dưới 4.5.
   Chữ phụ (`text-ink-muted`) không đặt thẳng lên nền vệt màu — để trong thẻ (`.empty-state` cũng có nền kính).
 - `prefers-reduced-transparency` → mọi lớp kính thành `--surface` đặc, bỏ blur; `forced-colors` → bỏ nền vệt màu và blur;
   in → nền trắng (biến tối chỉ áp cho `screen`).
@@ -70,6 +71,16 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Nút chỉ có icon trong bảng (Xoá, Trả cọc, Kết thúc, Xe...): `<IconButton label=... danger? onClick>` (`src/components/IconButton.tsx`,
   class `.btn-icon` / `.btn-icon-danger`) — luôn có `aria-label` + `title`, icon lucide `aria-hidden`. Xoá = `Trash2` + `danger`,
   label kèm tên đối tượng (vd `Xoá phòng P101`) — test tìm nút theo label này. Vẫn hỏi `window.confirm` trước khi xoá.
+- **Form Thêm / Tạo là popup** (Đợt 9): trang danh sách không còn form nằm sẵn trên đầu. Nút `.btn-primary` + icon `Plus` ở `.page-header`
+  ("Thêm phòng", "Thêm người thuê", "Tạo hợp đồng", "Ghi khoản chi"; nhiều thứ bên phải thì bọc trong `.page-header-tools`) mở
+  `<FormDialog title submitLabel onClose onSubmit submitDisabled? wide?>` (`src/components/FormDialog.tsx`, dựng trên `Modal`): ô `.field` xếp
+  bằng `.form-grid`, cuối là nút gửi + Huỷ dính đáy vùng cuộn (`.form-dialog-actions`). Hành vi như EditDrawer: `onSubmit` gọi API, tải lại
+  danh sách rồi trang tự đóng hộp (lỗi tải lại hiện ở trang); ném lỗi thì `message` hiện trong hộp (`role="alert"`), hộp vẫn mở; đang lưu thì
+  không đóng được (Đóng / Huỷ khoá, Escape và nền mờ bỏ qua). Mỗi lần mở là form trống (`openCreate()` đặt lại state). Hợp đồng dùng `wide`.
+  Câu danh sách rỗng chỉ tới nút (`Bấm “Thêm phòng” …`). Test: mở bằng nút ở đầu trang rồi `within(getByRole('dialog', { name }))`.
+- Dưới 640px mọi `Modal` là tấm trượt từ mép dưới, rộng hết màn hình (`max-h-[92dvh]`, nội dung cuộn).
+  Hộp mở chồng lên hộp khác (vd "Chọn người ở cùng" trong Tạo hợp đồng): chỉ hộp trên cùng nhận Escape / Tab (`useDialogFocus`).
+  `Modal` có `closeDisabled` để khoá nút Đóng.
 - Thông báo: `.alert-error`, `.alert-warning`, `.alert-success`; nhãn trạng thái: `.badge` + biến thể (`.badge-success`, `.badge-muted`).
 - Bảng danh sách có sắp xếp: `<DataTable>` (`src/components/DataTable.tsx`, cột khai báo bằng `columnsFor<T>()` trong `src/lib/dataTable.ts`; `meta.className` cho `num`/`actions`). Thao tác trong ô (Xoá, mở trang phòng) đi qua **React context** tới component ô (TanStack ghi nhớ ô, closure trong khai báo cột sẽ bị cũ) — xem `RoomsPage`.
 - **Bấm dòng để sửa** (Phòng, Người thuê, danh mục Nội thất, xe trong hộp thoại Xe): không có nút "Sửa" và không sửa ngay trên dòng.
@@ -136,7 +147,7 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Tình trạng **hiện tại** của phòng (trang Phòng, Chi tiết phòng) lấy từ `RoomResponse.occupied` / `hasDebt` do backend tính.
 - Trạng thái ở Sơ đồ phòng dựa vào **dòng chỉ số của tháng** (có dòng = có người thuê trong tháng), không dựa vào hợp đồng hiện tại.
 - Biểu đồ `src/components/RevenueChart.tsx` vẽ bằng HTML/CSS, màu `--chart-paid` (xanh nước biển #1f78c1, tối #3c94d8) /
-  `--chart-outstanding` (hổ phách #b8741a, tối #c98a2a) (đã kiểm bằng validator của skill dataviz cho cả sáng và tối: CVD ΔE ≥ 23, đều ≥ 3:1 so với nền); luôn kèm chú giải và bảng số liệu ("Xem bảng số liệu").
+  `--chart-outstanding` (hổ phách #b8741a, tối #c98a2a) (đã kiểm bằng validator của skill dataviz cho cả sáng và tối, kiểm lại sau Đợt 9 với thẻ tối #15293e: CVD ΔE ≥ 23, đều ≥ 3:1 so với nền); luôn kèm chú giải và bảng số liệu ("Xem bảng số liệu").
 - `.stat-grid` dành cho đúng **7 ô**, hai nhóm: 3 ô hiện tại (Phòng có người thuê, Người đang ở, Xe trong trọ) rồi 4 ô tiền của tháng.
   Điện thoại 2 cột: ô đầu trải hàng rồi 2 + 2 + 2; từ 640px (lưới 6 cột) 3 + 2 + 2; từ 1280px (lưới 12 cột) 3 + 4. Thêm / bớt ô thì
   sửa luật `:nth-child` của `.stat` trong `index.css` để không có ô lẻ loi.
