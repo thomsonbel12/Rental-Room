@@ -63,7 +63,11 @@ Phong cách kính mờ tông xanh nước biển (màu chính `--primary` #1670a
   in → nền trắng (biến tối chỉ áp cho `screen`).
 - `Popover` tự đặt chỗ bằng `placeBox` (`src/lib/popover.ts`): neo ở nửa phải màn hình thì canh mép phải, luôn kẹp trong màn hình.
 - Icon lucide đi kèm chữ thì luôn `aria-hidden="true"`.
-- Sidebar cố định từ `lg` (1024px), dưới đó là ngăn kéo mở bằng nút ☰ (`src/App.tsx`).
+- **Mật độ (Đợt 10, kiểu công cụ quản lý gọn):** root 16px (rem không đổi), body 15px, bảng 14px (tiêu đề cột 13px), nhãn / badge / ghi chú 13px,
+  h1 1.5rem, h2 1rem; không chữ đọc được nào dưới 13px. Bo góc chỉ dùng hai token: `rounded-card` (10px: thẻ, ô số liệu, khung bảng,
+  hộp thoại, hộp nổi, sidebar) và `rounded-control` (6px: ô nhập, nút, badge, chip, ô phòng, mục gợi ý) — `rounded-full` chỉ cho chấm / thanh tỷ lệ / vạch.
+  Thẻ `p-3 sm:p-4` `mb-3`, lưới gap-3. Kích thước theo con trỏ: mặc định (cảm ứng) ô nhập / nút cao 44px, ô nhập 16px; `pointer-fine:` (chuột) 36px, chữ 14px, nút icon 32px.
+- Sidebar cố định từ `lg` (1024px), rộng `w-64` (nội dung `lg:pl-64`), dưới đó là ngăn kéo mở bằng nút ☰ (`src/App.tsx`).
 - Nội dung trải hết bề ngang bên cạnh sidebar (không giới hạn max-width), padding đều hai bên.
 
 Trang mới phải dùng lại các class của design system, không tự viết CSS riêng:
@@ -107,7 +111,7 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Link dạng nút: `.link-button` (mã phòng, "Sửa phí ở Cài đặt"); các bước có thứ tự: `<ol className="steps">`.
 - Danh sách rỗng: `<p className="empty-state">` với câu hướng dẫn, thay cho bảng trống. Danh sách phí (Tên phí / Số tiền / Xoá): dùng `<FeeListEditor>` + helper trong `src/lib/fees.ts`.
 - Thứ không được in (nút, điều hướng): `.no-print`.
-- Mobile-first, điểm ngắt 640px; input/select giữ cỡ chữ ≥ 16px để iOS không tự phóng to.
+- Mobile-first, điểm ngắt 640px; input/select giữ cỡ chữ ≥ 16px trên màn hình cảm ứng để iOS không tự phóng to (chỉ `pointer-fine:` mới xuống 14px).
 
 ## Trang Chi tiết phòng
 

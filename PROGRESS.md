@@ -158,6 +158,24 @@ Yêu cầu: chuyển form Thêm ở đầu trang thành popup; xanh dương nh�
   bóng trên hàng nút khi còn ô bên dưới; `viewport-fit=cover`; thanh trên desktop bỏ backdrop-filter (hết dải đậm màu); bản tối `--glass-saturate` 1.3,
   vệt dịu hơn, `--surface` #172b40, `--primary` #2a7ab2 (chữ trắng 4.6:1, mép nút 3.1:1 so với hộp nổi). Frontend: 43 file, 400 test pass; build, lint sạch.
 
+## Đợt 10 — Giao diện gọn hơn: XONG
+
+Yêu cầu: chữ nhỏ lại, padding một số lưới chưa đều, bo góc vuông hơn, các khối gần nhau hơn. Hướng chọn: kiểu công cụ quản lý / sổ sách gọn, giữ nguyên theme kính xanh và mọi màu.
+Không thêm dependency, không đổi hành vi.
+
+| Việc | Commit |
+|---|---|
+| Token cỡ chữ / bo góc / khoảng cách trong `index.css`; sidebar w-64; các hộp thoại gap-3 | `ff65f6a` |
+
+- Chữ: root giữ 16px (rem không đổi), body 15px, bảng 14px (tiêu đề cột 13px), nhãn `.field` / nhãn ô số liệu / badge / ghi chú 13px, h1 1.5rem, h2 1rem. Không chữ đọc được nào < 13px (trừ nhãn trục biểu đồ 12px có từ trước).
+- Bo góc: `rounded-card` 10px (thẻ, ô số liệu, khung bảng, hộp thoại, hộp nổi, sidebar), `rounded-control` 6px (ô nhập, nút, badge, chip, ô phòng, mục gợi ý, icon ô số liệu, số bước).
+- Khoảng cách: thẻ p-3 sm:p-4 mb-3; lưới ô số liệu / Tổng quan gap-3; ô bảng 0.5rem 0.75rem; đầu trang mb-4; khung trượt / hộp thoại p-3 sm:p-4.
+- Có chuột (`pointer-fine:`): ô nhập / nút cao 36px chữ 14px, nút icon 32px; màn hình cảm ứng giữ 44px và ô nhập 16px (iOS không phóng to).
+- Lưới đã sửa: Việc cần làm (nhóm có vạch ngăn, nhãn nhóm 14px), danh mục nội thất (chữ thẳng mép nhãn / ô nhập — trước thụt 8px), đầu trang cao 3.75rem = ô Tháng (tiêu đề mọi trang cùng một chỗ),
+  ô số liệu (icon vuông 32px, số 1.5rem), ô sơ đồ phòng, hàng bảng điện thoại (px-3 py-1), khung trượt (header / body / footer cùng lề 12/16px).
+- Ảnh trước / sau: mọi trang desktop sáng, tối, mobile 390px + popup (Tạo hợp đồng, Thêm người thuê mobile…): không lỗi console/HTTP, không tràn ngang.
+- Frontend: 43 file, 400 test pass; build, lint sạch.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.
