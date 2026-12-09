@@ -2,6 +2,7 @@ import { ChevronDown, House, PanelLeftClose, PanelLeftOpen, X } from 'lucide-rea
 import { useId, type ReactNode, type Ref } from 'react'
 import { railButton, railLabel, visibleItems } from '../lib/sidebarPrefs'
 import { navGroups, settingsItem, type NavItem, type PageKey } from '../navigation'
+import RailTip from './RailTip'
 
 interface SidebarProps {
   current: PageKey
@@ -32,12 +33,12 @@ function NavButton({
     <button
       type="button"
       aria-current={item.key === current ? 'page' : undefined}
-      title={collapsed ? item.label : undefined}
       onClick={() => onNavigate(item.key)}
-      className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line aria-[current=page]:bg-primary aria-[current=page]:text-on-primary ${railButton(collapsed)}`}
+      className={`relative flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line aria-[current=page]:bg-primary aria-[current=page]:text-on-primary ${railButton(collapsed)}`}
     >
       <Icon aria-hidden="true" className="size-5 flex-none" />
       <span className={railLabel(collapsed)}>{item.label}</span>
+      <RailTip show={collapsed} label={item.label} />
     </button>
   )
 }
@@ -130,7 +131,11 @@ function Sidebar({
         </button>
       </div>
 
-      <nav aria-label="Điều hướng chính" className="flex flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto">
+      {/* Dải icon: không cắt tràn để chú thích nổi (RailTip) hiện được bên phải dải */}
+      <nav
+        aria-label="Điều hướng chính"
+        className={`flex flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto ${collapsed ? 'lg:overflow-visible' : ''}`}
+      >
         {navGroups.map((group) => (
           <NavGroup
             key={group.label}
@@ -149,17 +154,17 @@ function Sidebar({
           {footer}
           {onToggleCollapsed && (
             // Chỉ có trên máy tính: dưới 1024px menu là ngăn kéo, không thu gọn
+            // Tên nút là chữ trong span (đổi theo trạng thái); dải icon: chữ sr-only + RailTip
             <button
               type="button"
-              aria-label={toggleLabel}
-              title={toggleLabel}
               aria-expanded={!collapsed}
               aria-controls="app-sidebar"
               onClick={onToggleCollapsed}
-              className={`hidden min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium text-ink-muted transition-colors hover:bg-line lg:flex ${railButton(collapsed)}`}
+              className={`relative hidden min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium text-ink-muted transition-colors hover:bg-line lg:flex ${railButton(collapsed)}`}
             >
               <ToggleIcon aria-hidden="true" className="size-5 flex-none" />
-              <span className={railLabel(collapsed)}>Thu gọn menu</span>
+              <span className={railLabel(collapsed)}>{toggleLabel}</span>
+              <RailTip show={collapsed} label={toggleLabel} />
             </button>
           )}
         </div>

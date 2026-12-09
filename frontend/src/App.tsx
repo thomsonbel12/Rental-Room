@@ -1,6 +1,7 @@
 import { Menu, Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import GlobalSearch from './components/GlobalSearch'
+import RailTip from './components/RailTip'
 import ReminderCenter from './components/ReminderCenter'
 import Sidebar from './components/Sidebar'
 import TenantProfileDrawer from './components/TenantProfileDrawer'
@@ -188,13 +189,12 @@ function App() {
             closedGroups={sidebarPrefs.closedGroups}
             onToggleGroup={(label) => updateSidebarPrefs(toggleGroup(sidebarPrefs, label))}
             footer={
-              // Tên nút luôn là "Giao diện tối"; aria-pressed cho biết đang bật hay tắt. Dải icon: chỉ icon + title
+              // Tên nút luôn là "Giao diện tối"; aria-pressed cho biết đang bật hay tắt. Dải icon: chỉ icon + RailTip
               <button
                 type="button"
                 aria-pressed={theme === 'dark'}
-                title={collapsed ? 'Giao diện tối' : undefined}
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line ${railButton(collapsed)}`}
+                className={`relative flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line ${railButton(collapsed)}`}
               >
                 {theme === 'dark' ? (
                   <Sun aria-hidden="true" className="size-5 flex-none" />
@@ -202,6 +202,7 @@ function App() {
                   <Moon aria-hidden="true" className="size-5 flex-none" />
                 )}
                 <span className={railLabel(collapsed)}>Giao diện tối</span>
+                <RailTip show={collapsed} label="Giao diện tối" />
               </button>
             }
           />

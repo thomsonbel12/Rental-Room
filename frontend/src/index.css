@@ -213,6 +213,16 @@
     @apply min-h-[3.75rem];
   }
 
+  /* Đầu trang có ô Tháng (nhãn ở trên + nút): canh đáy, và h1 cao đúng bằng nút (44px cảm ứng / 36px chuột) để chữ tiêu đề
+     nằm cùng hàng với nút Tháng thay vì lơ lửng giữa nhãn "Tháng" và nút */
+  .page-header-month {
+    @apply items-end;
+  }
+
+  .page-header-month > h1 {
+    @apply leading-11 pointer-fine:leading-9;
+  }
+
   /* Nhóm bên phải đầu trang khi có nhiều thứ (vd ô Tháng + nút Ghi khoản chi): nút canh đáy với ô */
   .page-header-tools {
     @apply flex flex-wrap items-end gap-3;
@@ -679,6 +689,19 @@
 
   .search-message {
     @apply m-0 px-3 py-3 text-sm text-ink-muted;
+  }
+
+  /* Chú thích nổi của dải icon (RailTip, sidebar thu gọn): chỉ từ 1024px, hiện khi rê chuột / focus bàn phím / chạm */
+  .rail-tip {
+    @apply pointer-events-none absolute top-1/2 left-[calc(100%+0.75rem)] z-50 hidden -translate-y-1/2 rounded-control border border-line bg-surface px-2 py-1 text-[0.8125rem] font-medium whitespace-nowrap text-ink shadow-pop;
+  }
+
+  @media (width >= 64rem) {
+    :hover > .rail-tip,
+    :focus-visible > .rail-tip,
+    :active > .rail-tip {
+      @apply block;
+    }
   }
 
   /* 7f. Chuông nhắc việc (ReminderCenter) cạnh ô tìm. Panel là .popover (nền đặc --surface) */
