@@ -1,4 +1,5 @@
 import type { ResidentResponse } from '../api/types'
+import { formatDate } from './format'
 import { matchesAny } from './search'
 
 // Tạm trú sắp hết khi còn từ 0 tới số ngày này
@@ -53,3 +54,45 @@ export function filterResidents(residents: ResidentResponse[], query: string): R
 }
 
 export const ROLE_LABELS = { HOLDER: 'Đứng tên', OCCUPANT: 'Ở cùng' } as const
+
+// Cộng số tháng vào ngày 'YYYY-MM-DD'; ngày không có ở tháng đích thì lấy ngày cuối tháng (31/01 + 1 tháng = 28/02)
+function addMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const total = y * 12 + (m - 1) + months
+  const year = Math.floor(total / 12)
+  const month = (total % 12) + 1
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const day = Math.min(d, lastDay)
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+// Đã ở được bao lâu tính tới hôm nay (cả hai 'YYYY-MM-DD'), chữ ngắn để hiện trong bảng:
+// "Hôm nay vào", "N ngày" (< 14 ngày), "N tuần M ngày" (chưa đủ 2 tháng), "N tháng M ngày", từ 12 tháng "N năm M tháng".
+// Tháng tính theo lịch (đủ tháng khi tới cùng ngày của tháng sau, ngày cuối tháng được kẹp lại).
+// Ngày vào sau hôm nay (hợp đồng bắt đầu sau) -> "Sẽ vào dd/mm/yyyy".
+export function stayDuration(moveInDate: string, today: string): string {
+  const days = daysBetween(moveInDate, today)
+  if (days < 0) return `Sẽ vào ${formatDate(moveInDate)}`
+  if (days === 0) return 'Hôm nay vào'
+  if (days < 14) return `${days} ngày`
+
+  const [y1, m1] = moveInDate.split('-').map(Number)
+  const [y2, m2] = today.split('-').map(Number)
+  let months = (y2 - y1) * 12 + (m2 - m1)
+  if (addMonths(moveInDate, months) > today) months -= 1
+
+  const withRest = (main: string, rest: number, unit: string) => (rest > 0 ? `${main} ${rest} ${unit}` : main)
+  if (months < 2) return withRest(`${Math.floor(days / 7)} tuần`, days % 7, 'ngày')
+  if (months < 12) return withRest(`${months} tháng`, daysBetween(addMonths(moveInDate, months), today), 'ngày')
+  return withRest(`${Math.floor(months / 12)} năm`, months % 12, 'tháng')
+}
+
+// Lần ở hiện tại của từng người thuê (tenantId -> dòng người đang ở). Một người lỡ có hai dòng thì lấy dòng vào sớm nhất.
+export function currentStayByTenant(residents: ResidentResponse[]): Map<number, ResidentResponse> {
+  const byTenant = new Map<number, ResidentResponse>()
+  for (const resident of residents) {
+    const known = byTenant.get(resident.tenantId)
+    if (!known || resident.moveInDate < known.moveInDate) byTenant.set(resident.tenantId, resident)
+  }
+  return byTenant
+}

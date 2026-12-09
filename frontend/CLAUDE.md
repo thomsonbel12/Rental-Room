@@ -227,6 +227,12 @@ Trang mới phải dùng lại các class của design system, không tự viế
   cũ, kết quả của lần tải cũ bị bỏ; lỗi chỉ hiện khi chưa có dữ liệu và bị xoá khi thử lại (focus lần sau).
   Phòng → Chi tiết phòng (giữ nguyên `callerPeriod`, "Quay lại" về đúng tháng của trang đã mở phòng trước đó); người thuê / xe → Hồ sơ.
 - Trang Người thuê cũng dùng `<ResidenceBadge>` cho cột Tạm trú (nhãn giống trang Người đang ở và Hồ sơ).
+- **Cột Phòng / Đã ở được (Đợt 15)** ở trang Người thuê (sau CCCD): ghép `GET /api/residents` theo `tenantId` (`currentStayByTenant`, người lỡ có
+  hai dòng thì lấy ngày vào sớm nhất), tải trong `useEffect` riêng — đang tải `…`, lỗi `–` (title "Không tải được nơi đang ở", danh sách vẫn hiện),
+  không đang ở `—` mờ. Phòng là `RoomLink` (`TenantsPage` nhận `onOpenRoom`); thời gian ở `stayDuration(moveInDate, today)` (`src/lib/residents.ts`):
+  "Hôm nay vào" / "N ngày" (< 14) / "N tuần M ngày" (chưa đủ 2 tháng lịch) / "N tháng M ngày" / "N năm M tháng" (từ 12 tháng); tháng theo lịch, ngày cuối
+  tháng kẹp lại (31/12 + 2 tháng = 28/02); ngày vào sau hôm nay → "Sẽ vào dd/mm/yyyy". Dòng phụ mờ "Vào ở dd/mm/yyyy". Hai cột không sắp xếp được.
+  Hồ sơ ghi thêm "· đã ở được …" sau "Đang ở phòng X (…) từ …". Bảng vẫn vừa 1366px (tên dài xuống dòng).
 - `.page-header` có `h1` cao tối thiểu bằng đầu trang có ô Tháng (`min-h-[3.875rem]`) để tiêu đề mọi trang nằm cùng một chỗ.
   Đầu trang có ô Tháng (Tổng quan, Thu chi) thêm `.page-header-month`: canh đáy, `h1` cao bằng nút (`leading-11` / chuột `leading-9`) nên chữ tiêu đề
   thẳng hàng với nút Tháng.

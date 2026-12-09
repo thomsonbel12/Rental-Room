@@ -297,6 +297,14 @@ Nhánh `enhance`. Chỉ frontend (không đổi backend, không thêm dependency
 - Backend 400 test pass. Frontend: 54 file, 505/506 test pass — test hỏng duy nhất là `MonthBarChart.test.tsx` thuộc phần Đợt 13 đang sửa dở của agent khác
   (`MonthBarChart.tsx` chưa commit, không phải phần giấy tờ); build, lint sạch.
 
+## Đợt 15 — Người thuê: phòng & thời gian ở
+
+- Trang Người thuê thêm cột "Phòng" (`RoomLink` mở Chi tiết phòng) và "Đã ở được" (vd "2 tháng 4 ngày" + dòng phụ "Vào ở 05/10/2026"),
+  ghép từ `GET /api/residents` theo `tenantId` (request riêng: lỗi chỉ hiện `–` ở hai cột, không ở đâu `—`). Hàm thuần `stayDuration` /
+  `currentStayByTenant` trong `src/lib/residents.ts` (tháng theo lịch, kẹp cuối tháng, năm nhuận, "Sẽ vào …" cho ngày vào sau hôm nay).
+  Hồ sơ ghi thêm "· đã ở được …". Bảng vừa 1366px; ảnh desktop sáng / tối + điện thoại không tràn ngang.
+- Frontend: 54 file, 517 test pass; build, lint sạch.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.

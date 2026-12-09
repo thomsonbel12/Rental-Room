@@ -99,6 +99,21 @@ function mockProfile() {
 }
 
 describe('TenantProfileDrawer', () => {
+  it('says how long the tenant has lived in the current room', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 9, 10, 0), toFake: ['Date'] })
+    try {
+      mockProfile()
+      render(<TenantProfileDrawer tenantId={7} onClose={vi.fn()} />)
+
+      const dialog = await screen.findByRole('dialog', { name: 'Hồ sơ NGUYỄN VĂN ĐỨC' })
+      expect(within(dialog).getByText(/Đang ở phòng/)).toHaveTextContent(
+        'Đang ở phòng P202 (ở cùng) từ 10/05/2026 · đã ở được 6 tháng 29 ngày',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('shows personal info, every stay and the vehicles', async () => {
     mockProfile()
     render(<TenantProfileDrawer tenantId={7} onClose={vi.fn()} />)

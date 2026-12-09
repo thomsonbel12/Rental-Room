@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { ResidentResponse } from '../api/types'
-import { filterResidents, residenceStatus, residencesToRenew, summarizeResidents } from './residents'
+import {
+  currentStayByTenant,
+  filterResidents,
+  residenceStatus,
+  residencesToRenew,
+  stayDuration,
+  summarizeResidents,
+} from './residents'
 
 function resident(overrides: Partial<ResidentResponse>): ResidentResponse {
   return {
@@ -94,5 +101,59 @@ describe('filterResidents', () => {
 
   it('keeps everyone for an empty filter', () => {
     expect(filterResidents(list, '')).toHaveLength(2)
+  })
+})
+
+describe('stayDuration', () => {
+  it('says the tenant moved in today on the same day', () => {
+    expect(stayDuration('2026-12-09', '2026-12-09')).toBe('Hôm nay vào')
+  })
+
+  it('counts days up to 13, then weeks from 14 days', () => {
+    expect(stayDuration('2026-12-08', '2026-12-09')).toBe('1 ngày')
+    expect(stayDuration('2026-11-26', '2026-12-09')).toBe('13 ngày')
+    expect(stayDuration('2026-11-25', '2026-12-09')).toBe('2 tuần')
+    expect(stayDuration('2026-11-16', '2026-12-09')).toBe('3 tuần 2 ngày')
+  })
+
+  it('keeps weeks until two full calendar months have passed', () => {
+    // 59 ngày nhưng chưa đủ 2 tháng (10/10 -> 10/12 mới đủ)
+    expect(stayDuration('2026-10-10', '2026-12-08')).toBe('8 tuần 3 ngày')
+    expect(stayDuration('2026-10-09', '2026-12-09')).toBe('2 tháng')
+    expect(stayDuration('2026-10-05', '2026-12-09')).toBe('2 tháng 4 ngày')
+  })
+
+  it('clamps month ends (31/12 + 2 tháng = 28/02, 29/02 năm nhuận)', () => {
+    expect(stayDuration('2025-12-31', '2026-02-28')).toBe('2 tháng')
+    expect(stayDuration('2023-12-31', '2024-02-28')).toBe('8 tuần 3 ngày')
+    expect(stayDuration('2023-12-31', '2024-02-29')).toBe('2 tháng')
+    expect(stayDuration('2026-01-31', '2026-02-28')).toBe('4 tuần')
+    expect(stayDuration('2026-01-31', '2026-04-30')).toBe('3 tháng')
+    expect(stayDuration('2026-01-31', '2026-05-01')).toBe('3 tháng 1 ngày')
+  })
+
+  it('switches to years at exactly 12 months and drops the days', () => {
+    expect(stayDuration('2025-12-10', '2026-12-09')).toBe('11 tháng 29 ngày')
+    expect(stayDuration('2025-12-09', '2026-12-09')).toBe('1 năm')
+    expect(stayDuration('2024-02-29', '2025-02-28')).toBe('1 năm')
+    expect(stayDuration('2024-09-01', '2026-12-09')).toBe('2 năm 3 tháng')
+  })
+
+  it('shows the start date when the stay begins in the future', () => {
+    expect(stayDuration('2026-12-10', '2026-12-09')).toBe('Sẽ vào 10/12/2026')
+  })
+})
+
+describe('currentStayByTenant', () => {
+  it('maps tenants to their stay, keeping the earliest move-in when listed twice', () => {
+    const map = currentStayByTenant([
+      resident({ tenantId: 1, roomCode: 'P102', moveInDate: '2026-05-01' }),
+      resident({ tenantId: 2, roomCode: 'P201', moveInDate: '2026-03-01' }),
+      resident({ tenantId: 1, roomCode: 'P101', moveInDate: '2026-02-01' }),
+    ])
+
+    expect(map.get(1)?.roomCode).toBe('P101')
+    expect(map.get(2)?.roomCode).toBe('P201')
+    expect(map.get(3)).toBeUndefined()
   })
 })

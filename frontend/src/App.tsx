@@ -228,7 +228,7 @@ function App() {
                 <DashboardPage initialPeriod={callerPeriod} onOpenRoom={openRoom} onNavigate={navigate} />
               )}
               {page === 'rooms' && <RoomsPage onOpenRoom={openRoom} />}
-              {page === 'tenants' && <TenantsPage />}
+              {page === 'tenants' && <TenantsPage onOpenRoom={openRoom} />}
               {page === 'residents' && <ResidentsPage onOpenRoom={openRoom} />}
               {page === 'vehicles' && <VehiclesPage onOpenRoom={openRoom} />}
               {page === 'contracts' && <ContractsPage onOpenRoom={openRoom} />}

@@ -1,7 +1,11 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { IdCard, Motorbike, Plus, Trash2 } from 'lucide-react'
+import { listResidents } from '../api/residents'
 import { createTenant, deleteTenant, listTenants, updateTenant } from '../api/tenants'
-import type { TenantRequest, TenantResponse } from '../api/types'
+import type { ResidentResponse, TenantRequest, TenantResponse } from '../api/types'
+import RoomLink from '../components/RoomLink'
+import { formatDate, todayIso } from '../lib/format'
+import { currentStayByTenant, stayDuration } from '../lib/residents'
 import DataTable from '../components/DataTable'
 import EditDrawer from '../components/EditDrawer'
 import FormDialog from '../components/FormDialog'
@@ -10,7 +14,7 @@ import ResidenceBadge from '../components/ResidenceBadge'
 import { columnsFor } from '../lib/dataTable'
 import DateInput from '../components/DateInput'
 import VehiclesDialog from '../components/VehiclesDialog'
-import { useOpenProfile } from '../navigation'
+import { useOpenProfile, type OpenRoom } from '../navigation'
 import { savedButReloadFailed } from '../lib/messages'
 
 // Giá trị các ô nhập (form Thêm và khung sửa); ô trống là chuỗi rỗng
@@ -64,10 +68,18 @@ function toDraft(tenant: TenantResponse): TenantDraft {
   }
 }
 
-// Thao tác trong ô đi qua context (xem giải thích ở RoomsPage)
+// Nơi đang ở của người thuê, từ GET /api/residents (tải riêng: lỗi chỉ làm trống 2 cột Phòng / Đã ở được)
+type StaysState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; byTenant: Map<number, ResidentResponse>; today: string }
+
+// Thao tác / dữ liệu trong ô đi qua context (xem giải thích ở RoomsPage)
 interface TenantRowActions {
   remove: (tenant: TenantResponse) => void
   openVehicles: (tenant: TenantResponse) => void
+  openRoom?: (roomId: number) => void
+  stays: StaysState
 }
 
 const TenantRowContext = createContext<TenantRowActions | null>(null)
@@ -90,6 +102,49 @@ function VehiclesCell({ tenant }: { tenant: TenantResponse }) {
       <Motorbike size={18} aria-hidden="true" />
       <span>{tenant.vehicleCount}</span>
     </IconButton>
+  )
+}
+
+// Chung cho 2 ô Phòng / Đã ở được: đang tải "…", lỗi "–", không ở đâu "—" (chữ mờ); có lần ở thì vẽ bằng render
+function StayCell({ tenant, render }: { tenant: TenantResponse; render: (stay: ResidentResponse, today: string) => ReactNode }) {
+  const { stays } = useTenantRow()
+  if (stays.status === 'loading') return <span className="text-ink-muted">…</span>
+  if (stays.status === 'error') {
+    return (
+      <span className="text-ink-muted" title="Không tải được nơi đang ở">
+        –
+      </span>
+    )
+  }
+  const stay = stays.byTenant.get(tenant.id)
+  if (!stay) return <span className="text-ink-muted">—</span>
+  return render(stay, stays.today)
+}
+
+function RoomCell({ tenant }: { tenant: TenantResponse }) {
+  const { openRoom } = useTenantRow()
+  return (
+    <StayCell
+      tenant={tenant}
+      render={(stay) => <RoomLink code={stay.roomCode} onOpen={openRoom && (() => openRoom(stay.roomId))} />}
+    />
+  )
+}
+
+// "2 tháng 4 ngày" + dòng phụ "Vào ở 05/10/2026" (ngày vào sau hôm nay thì chỉ một dòng "Sẽ vào …")
+function StayDurationCell({ tenant }: { tenant: TenantResponse }) {
+  return (
+    <StayCell
+      tenant={tenant}
+      render={(stay, today) => (
+        <div>
+          <span className="whitespace-nowrap">{stayDuration(stay.moveInDate, today)}</span>
+          {stay.moveInDate <= today && (
+            <span className="block whitespace-nowrap text-[13px] text-ink-muted">Vào ở {formatDate(stay.moveInDate)}</span>
+          )}
+        </div>
+      )}
+    />
   )
 }
 
@@ -128,6 +183,16 @@ const columns = [
     header: 'CCCD',
     enableSorting: false,
     cell: ({ row }) => row.original.idNumber,
+  }),
+  column.display({
+    id: 'room',
+    header: 'Phòng',
+    cell: ({ row }) => <RoomCell tenant={row.original} />,
+  }),
+  column.display({
+    id: 'stay',
+    header: 'Đã ở được',
+    cell: ({ row }) => <StayDurationCell tenant={row.original} />,
   }),
   column.accessor('hometown', {
     header: 'Quê quán',
@@ -194,8 +259,9 @@ function TenantInputs({
   )
 }
 
-function TenantsPage() {
+function TenantsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [tenants, setTenants] = useState<TenantResponse[] | null>(null)
+  const [stays, setStays] = useState<StaysState>({ status: 'loading' })
   const [error, setError] = useState('')
   const [fields, setFields] = useState<TenantFields>(EMPTY_FIELDS)
   // Hộp thoại Thêm người thuê đang mở
@@ -213,6 +279,21 @@ function TenantsPage() {
     listTenants()
       .then(setTenants)
       .catch((e: Error) => setError(e.message))
+  }, [])
+
+  // Phòng đang ở + ngày vào: request riêng, lỗi chỉ hiện "–" ở 2 cột đó, danh sách vẫn hiện
+  useEffect(() => {
+    let cancelled = false
+    listResidents()
+      .then((residents) => {
+        if (!cancelled) setStays({ status: 'ready', byTenant: currentStayByTenant(residents), today: todayIso() })
+      })
+      .catch(() => {
+        if (!cancelled) setStays({ status: 'error' })
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   // Mỗi lần mở là một form trống
@@ -271,6 +352,8 @@ function TenantsPage() {
   const rowActions: TenantRowActions = {
     remove: (tenant) => void handleDelete(tenant),
     openVehicles: setVehiclesTenant,
+    openRoom: onOpenRoom && ((roomId) => onOpenRoom(roomId)),
+    stays,
   }
 
   // Thêm / xoá xe trong hộp thoại: cập nhật số xe trên bảng, không cần tải lại cả danh sách

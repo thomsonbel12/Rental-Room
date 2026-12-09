@@ -376,3 +376,66 @@ describe('TenantsPage date inputs', () => {
     expect(input).toHaveValue('30/06/2027')
   })
 })
+
+describe('TenantsPage current room and stay', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  const base = { phone: '0900000000', idNumber: null, hometown: null, vehicleCount: 0, temporaryResidenceUntil: null }
+  const tenants = [
+    { ...base, id: 1, fullName: 'AN' },
+    { ...base, id: 2, fullName: 'BÌNH' },
+  ]
+  const anLivesInP101 = {
+    tenantId: 1,
+    fullName: 'AN',
+    phone: '0900000000',
+    roomId: 7,
+    roomCode: 'P101',
+    contractId: 3,
+    role: 'HOLDER',
+    moveInDate: '2026-10-05',
+    temporaryResidenceUntil: null,
+    vehicleCount: 0,
+  }
+
+  it('shows the room link and how long the tenant has lived there, "—" for tenants without a stay', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 9, 10, 0), toFake: ['Date'] })
+    mockApi({
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/residents': () => jsonResponse([anLivesInP101]),
+    })
+    const onOpenRoom = vi.fn()
+    render(<TenantsPage onOpenRoom={onOpenRoom} />)
+
+    const anRow = await screen.findByRole('row', { name: 'Sửa người thuê AN' })
+    const stay = await within(anRow).findByText('2 tháng 4 ngày')
+    expect(stay.closest('td')).toHaveAttribute('data-label', 'Đã ở được')
+    expect(within(anRow).getByText('Vào ở 05/10/2026')).toBeInTheDocument()
+
+    const binhRow = screen.getByRole('row', { name: 'Sửa người thuê BÌNH' })
+    expect(binhRow.querySelector('td[data-label="Phòng"]')).toHaveTextContent('—')
+    expect(binhRow.querySelector('td[data-label="Đã ở được"]')).toHaveTextContent('—')
+
+    // bấm mã phòng mở Chi tiết phòng, không mở khung sửa
+    await userEvent.click(within(anRow).getByRole('button', { name: 'P101' }))
+    expect(onOpenRoom).toHaveBeenCalledWith(7)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('keeps the tenant list and shows "–" in both columns when residents fail to load', async () => {
+    mockApi({
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/residents': () => jsonResponse({ message: 'Lỗi máy chủ' }, 500),
+    })
+    render(<TenantsPage />)
+
+    const anRow = await screen.findByRole('row', { name: 'Sửa người thuê AN' })
+    await waitFor(() => expect(anRow.querySelector('td[data-label="Phòng"]')).toHaveTextContent('–'))
+    expect(anRow.querySelector('td[data-label="Đã ở được"]')).toHaveTextContent('–')
+    expect(screen.getByRole('row', { name: 'Sửa người thuê BÌNH' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})

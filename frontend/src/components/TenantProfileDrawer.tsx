@@ -4,9 +4,9 @@ import { listRoomInvoices } from '../api/invoices'
 import { listTenants } from '../api/tenants'
 import type { ContractResponse, InvoiceSummary, TenantResponse, VehicleResponse } from '../api/types'
 import { listVehicles } from '../api/vehicles'
-import { formatDate, formatPeriod, formatVnd } from '../lib/format'
+import { formatDate, formatPeriod, formatVnd, todayIso } from '../lib/format'
 import { depositStatus, invoicesDuringStays, tenantStays, type Stay } from '../lib/profile'
-import { ROLE_LABELS } from '../lib/residents'
+import { ROLE_LABELS, stayDuration } from '../lib/residents'
 import { VEHICLE_TYPE_LABELS } from '../lib/vehicles'
 import DocumentsPanel from './DocumentsPanel'
 import ResidenceBadge from './ResidenceBadge'
@@ -90,6 +90,7 @@ function ProfileBody({
 }) {
   const { tenant, stays, vehicles, invoices, contracts } = data
   const current = stays.find((s) => s.living)
+  const today = todayIso()
 
   return (
     <>
@@ -99,6 +100,8 @@ function ProfileBody({
             <>
               Đang ở phòng <RoomLink code={current.contract.roomCode} onOpen={open(current.contract.roomId)} /> (
               {ROLE_LABELS[current.role].toLowerCase()}) từ {formatDate(current.moveInDate)}
+              {/* vào hôm nay / ngày vào sau hôm nay thì không ghi thời gian ở */}
+              {current.moveInDate < today &&` · đã ở được ${stayDuration(current.moveInDate, today).toLowerCase()}`}
             </>
           ) : (
             'Hiện không ở phòng nào'
