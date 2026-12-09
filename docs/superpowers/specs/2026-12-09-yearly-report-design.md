@@ -27,9 +27,13 @@ Một trang "Báo cáo" cho chủ trọ xem cả năm: thu, nợ, chi, lãi / l�
 - `occupiedRooms` = số phòng (hiện còn) có hợp đồng — ACTIVE hay ENDED — chồng lên ít nhất một ngày của tháng
   (`startDate ≤ cuối tháng` và (`endDate` null hoặc `endDate ≥ đầu tháng`)). `totalRooms` = số phòng **hiện tại**.
   `occupancyPercent` = làm tròn `occupied × 100 / total` (0 nếu không có phòng).
-- Tháng **sau tháng hiện tại** (theo `Clock`) có số lấp đầy 0 (hợp đồng đang chạy không "lấp" tương lai); tiền thì vẫn
-  là số thật (thường là 0).
-- `averageOccupancyPercent` = làm tròn trung bình lấp đầy của các tháng đã tới (≤ tháng hiện tại); năm tương lai → 0.
+- Tháng **sau tháng hiện tại** (theo `Clock`, múi giờ `Asia/Ho_Chi_Minh`) có `occupancyPercent` = **null** — chưa tới, không phải 0%
+  (`occupiedRooms` 0); tiền thì vẫn là số thật (thường là 0). Frontend hiện "—" / "chưa tới", CSV ô trống.
+- Tháng hiện tại chỉ xét tới **hôm nay**: hợp đồng bắt đầu sau hôm nay chưa lấp tháng này (vẫn là luật "ít nhất một ngày chồng lên",
+  với ngày cuối của tháng hiện tại = hôm nay).
+- `averageOccupancyPercent` = làm tròn trung bình lấp đầy của các tháng đã bắt đầu (≤ tháng hiện tại); năm tương lai → 0.
+- Giới hạn đã biết: số phòng là số **hiện tại** cho mọi tháng (phòng thêm / xoá giữa năm làm lệch % các tháng cũ); phòng đã xoá không có
+  trong bảng theo phòng dù từng có hoá đơn.
 - Mỗi phòng: tổng hoá đơn / đã thu / còn nợ trong năm, `monthsInvoiced` = số tháng có hoá đơn.
 
 Truy vấn: 4 truy vấn mỗi lời gọi, không N+1 — phòng (`findAllByOrderByCodeAsc`), hoá đơn của năm (projection

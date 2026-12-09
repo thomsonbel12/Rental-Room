@@ -78,13 +78,14 @@ và điểm nhấn nhỏ (icon ô số liệu, vạch trước `h2` của thẻ,
   (`.app-main` `lg:pl-[4.75rem]`, thanh trên `lg:ml-[4.75rem]`, có transition, tắt khi reduced-motion / khi in): chữ mục menu thành `lg:sr-only`
   (vẫn là tên nút) + chú thích nổi `<RailTip show label>` (span `aria-hidden` `.rail-tip`, hiện khi rê chuột / `:focus-visible` / `:active`;
   nút chứa nó phải `relative`; nav `lg:overflow-visible` ở chế độ dải để không cắt chú thích) — không dùng `title`. Tên nhóm thành vạch mảnh,
-  logo chỉ còn icon; class dùng chung `railLabel` / `railButton` (`src/lib/sidebarPrefs.ts`). Nút thu gọn lấy tên từ chữ của nó.
+  logo chỉ còn icon; class dùng chung `railLabel` (`src/lib/sidebarPrefs.ts`). Nút thu gọn lấy tên từ chữ của nó.
   Nhóm "Quản lý" / "Hằng tháng" gập được (nút tên nhóm + chevron, `aria-expanded`); nhóm gập chỉ còn mục của trang đang mở (`visibleItems`),
   dải icon luôn hiện đủ. Lưu ở localStorage `rental-room.sidebar` = `{ collapsed, closedGroups }`; dữ liệu hỏng → mặc định (mở rộng, mở hết).
   Ngăn kéo điện thoại không đổi (luôn đầy đủ).
-  Mở rộng không nhảy chữ: `railLabel(false)` = `.rail-label` (một dòng, cắt phần thừa, từ 1024px hiện dần 150ms sau 120ms, tắt khi reduced-motion;
-  thu gọn thì chữ thành sr-only ngay); padding ngang từ 1024px như nhau ở hai trạng thái (aside `lg:px-2` + Sidebar `lg:px-2.25`, nút `px-2.5`)
-  nên icon nằm giữa dải 4.75rem và đứng yên một chỗ — `railButton` giờ trả về rỗng.
+  Mở rộng không nhảy chữ: `railLabel(false)` = `.rail-label` (một dòng, thừa thì "…" — mục menu mở rộng có `title` đủ chữ; từ 1024px hiện dần 150ms
+  sau 120ms **chỉ khi** Sidebar có `.rail-animate` — đặt khi người dùng bấm thu gọn / mở rộng hoặc mở / gập nhóm, nên lần tải trang đầu chữ hiện ngay;
+  tắt khi reduced-motion; thu gọn thì chữ thành sr-only ngay); padding ngang từ 1024px như nhau ở hai trạng thái (aside `lg:px-2` + Sidebar `lg:px-2.25`,
+  nút `px-2.5`) nên icon nằm giữa dải 4.75rem và đứng yên một chỗ (đã bỏ `railButton`).
 - Nội dung trải hết bề ngang bên cạnh sidebar (không giới hạn max-width), padding đều hai bên.
 
 Trang mới phải dùng lại các class của design system, không tự viết CSS riêng:
@@ -331,10 +332,17 @@ Trang mới phải dùng lại các class của design system, không tự viế
   Màu `--chart-expense` (#6a4ce2 / tối #9887ef) và `--chart-profit` (#0a8a6e / tối #14a88a), đã qua validator dataviz (thẻ sáng #fcfcfd / tối #202934:
   CVD ΔE 21.5 / 14.9, thường 27.9 / 23.3, đều ≥ 3:1); lấp đầy dùng `bg-primary`. Cả năm không có chi lẫn thu → câu `.empty-state` thay biểu đồ chi phí.
 - Năm trống (`isEmptyReport`: không hoá đơn, khoản chi, phòng có người thuê) → `.empty-state` thay các biểu đồ, nút CSV bảng tháng khoá.
-- Bảng "Theo phòng": sắp theo Đã thu (mặc định giảm dần, bấm tiêu đề đổi chiều, `aria-sort`), mã phòng là `RoomLink`; điện thoại thành thẻ.
-  Dưới 640px tiêu đề cột ẩn nên không đổi chiều được (giữ giảm dần).
-- CSV: `bao-cao-thang-YYYY.csv` (`yearlyMonthsCsv`: 12 tháng + dòng "Cả năm YYYY", lấp đầy = trung bình, ô số phòng trống) và `bao-cao-phong-YYYY.csv`
-  (`yearlyRoomsCsv`, đúng thứ tự đang hiện), trong `src/lib/exports.ts`.
+- Bảng "Theo phòng": sắp theo Phòng / Đã thu / Còn nợ (`sortRooms(rooms, key, direction)`; mặc định Đã thu giảm dần; tiêu đề cột = chữ + nút icon
+  `Sắp xếp theo …` — cột đang sắp thì đổi chiều, cột khác thì tiền cao trước / mã A → Z; `aria-sort` trên `th`), mã phòng là `RoomLink`; điện thoại thành thẻ.
+  Dưới 640px thead là sr-only nên nút sắp xếp `max-sm:hidden` (không focus được) và đầu thẻ có ô chọn "Sắp xếp" (`sm:hidden`, 6 cách).
+- Tháng chưa tới (`occupancyPercent: null` từ backend): `MonthBarChart` nhận giá trị `null` → không vẽ cột, chú thích / nhãn đọc "chưa tới", bảng "—"
+  (+ sr-only "chưa tới"), CSV ô trống. Ghi chú ô Lấp đầy TB: "các tháng đã bắt đầu".
+- Trục `MonthBarChart`: toàn số âm thì chỉ một nhãn "0" (vạch 0 ở trên cùng); có phần âm thì đáy có nhãn mốc âm.
+- Năm mặc định theo giờ Việt Nam (`yearInVietnam`, `Intl` `timeZone: 'Asia/Ho_Chi_Minh'`), cùng múi giờ với Clock của backend.
+  Tải lỗi: hộp `role="alert"` có nút "Thử lại" (tải lại cùng năm).
+- CSV: `bao-cao-thang-YYYY.csv` (`yearlyMonthsCsv`, dòng kiểu `YearlyCsvRow`: 12 tháng + dòng "Cả năm YYYY", lấp đầy = trung bình, ô số phòng trống) và
+  `bao-cao-phong-YYYY.csv` (`yearlyRoomsCsv`, đúng thứ tự đang hiện), trong `src/lib/exports.ts`.
+- Giới hạn đã biết: số phòng mỗi tháng là số phòng **hiện tại** (do backend); ngày "hôm nay" ở các trang khác vẫn theo giờ máy.
 
 ## Giấy tờ: ảnh CCCD, hợp đồng giấy (Đợt 14)
 

@@ -38,7 +38,8 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
   bị từ chối (tiền phải là số nguyên đồng), không âm thầm cắt phần lẻ.
 - `src/test/resources/application.properties` **thay thế hoàn toàn** file chính trên classpath
   của test, nên setting nào của file chính mà test cần thì phải lặp lại ở đó.
-- Ngày "hôm nay" lấy từ bean `java.time.Clock` (`common/ClockConfig`) để test cố định được ngày.
+- Ngày "hôm nay" lấy từ bean `java.time.Clock` (`common/ClockConfig`) để test cố định được ngày. Clock chạy theo múi giờ
+  **`Asia/Ho_Chi_Minh`** (`ClockConfig.ZONE`), không theo múi giờ máy chủ; test dùng `Clock.fixed(..., ClockConfig.ZONE)`.
 
 ## Hợp đồng: người ở, chuyển giao, hoàn tác, trả cọc
 
@@ -150,8 +151,11 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 - Định nghĩa: tiền hoá đơn theo **tháng hoá đơn** (`period`), đã thu = hoá đơn `PAID`; chi theo `expense_date`; `profit` = đã thu − chi
   (cùng cơ sở với `profitAndLoss` ở frontend, không theo ngày thu thật `paidAt`). Lấp đầy = phòng **hiện có** có hợp đồng (ACTIVE hoặc ENDED)
   chồng lên ít nhất một ngày của tháng (`ContractSpan.overlaps`, `endDate` null = đang chạy); `totalRooms` = số phòng hiện tại; % làm tròn, 0 nếu
-  không có phòng. Tháng **sau tháng hiện tại** (`Clock`) lấp đầy 0; `averageOccupancyPercent` = trung bình các tháng đã tới (năm tương lai → 0).
-  `rooms` gồm mọi phòng hiện có (cả phòng không có hoá đơn), theo mã.
+  không có phòng. Tháng hiện tại chỉ xét tới **hôm nay** (hợp đồng bắt đầu sau hôm nay chưa lấp tháng này). Tháng **sau tháng hiện tại** (`Clock`):
+  `occupancyPercent` = **null** (chưa tới, không phải 0%), `occupiedRooms` 0; `averageOccupancyPercent` = trung bình các tháng đã bắt đầu
+  (năm tương lai → 0). `rooms` gồm mọi phòng hiện có (cả phòng không có hoá đơn), theo mã.
+- Giới hạn đã biết: số phòng là số **hiện tại** cho mọi tháng (phòng đã xoá / thêm giữa năm làm lệch % của tháng cũ); phòng đã xoá không có trong `rooms`
+  dù từng có hoá đơn.
 - 4 truy vấn mỗi lời gọi, không N+1: `findAllByOrderByCodeAsc`, `InvoiceRepository.findTotalsBetween` (projection `InvoicePeriodTotal`),
   `ExpenseRepository.findAllByDateBetweenOrderByDateAscIdAsc`, `ContractRepository.findSpansOverlapping` (projection `ContractSpan`); gộp bằng Java.
 - Test: `ReportServiceTest` (`@SpringBootTest @Transactional`, dựng service với `Clock.fixed` 15/06/2026), `ReportControllerTest`.

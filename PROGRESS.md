@@ -257,6 +257,18 @@ Nhánh `enhance`. Chỉ frontend (không đổi backend, không thêm dependency
   khoản chi / tiền thu) → câu hướng dẫn thay khung trống.
 - Backend 367 test pass. Frontend: 51 file, 475 test pass; build, lint sạch.
 
+### Sửa sau review (Đợt 13 + sidebar)
+
+| Việc | Commit |
+|---|---|
+| Backend: tháng chưa tới `occupancyPercent` = null; tháng hiện tại chỉ tính tới hôm nay (hợp đồng bắt đầu sau hôm nay không lấp); Clock `Asia/Ho_Chi_Minh` | `4a8034d` |
+| Báo cáo: ô "Sắp xếp" cho điện thoại + nút sắp xếp tiêu đề ẩn hẳn dưới 640px; sắp theo Phòng / Đã thu / Còn nợ; "chưa tới" / "—" / ô CSV trống; trục toàn âm một nhãn 0 + nhãn đáy; "Thử lại"; năm mặc định theo giờ VN; `YearlyCsvRow`; "các tháng đã bắt đầu" | `f79b583` |
+| Sidebar: chữ chỉ hiện dần sau khi người dùng bấm (không lúc tải trang), "…" + `title` cho chữ bị cắt, bỏ `railButton` | `1188a3d` |
+
+- Không làm theo yêu cầu (bỏ qua mục 5, 6, 8, 14); giới hạn đã biết ghi ở spec / `backend/CLAUDE.md`: số phòng hiện tại cho mọi tháng, phòng đã xoá không có trong bảng phòng.
+- Backend 391 test pass (gồm test Đợt 14 đang có trong cây làm việc). Frontend: 54 file, 500/501 test pass — 1 test hỏng do sửa đổi **chưa commit, không rõ nguồn** trong
+  `MonthBarChart.tsx` (chú giải "%" cho biểu đồ một chuỗi); commit của tôi không chứa sửa đổi đó. Build, lint sạch.
+
 ## Đợt 14 — Giấy tờ (CCCD, hợp đồng giấy): XONG
 
 | Việc | Commit |
