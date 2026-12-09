@@ -4,6 +4,14 @@ import GlobalSearch from './components/GlobalSearch'
 import ReminderCenter from './components/ReminderCenter'
 import Sidebar from './components/Sidebar'
 import TenantProfileDrawer from './components/TenantProfileDrawer'
+import {
+  railButton,
+  railLabel,
+  readSidebarPrefs,
+  saveSidebarPrefs,
+  toggleGroup,
+  type SidebarPrefs,
+} from './lib/sidebarPrefs'
 import { applyTheme, getInitialTheme, type Theme } from './lib/theme'
 import type { Period } from './api/types'
 import { OpenProfileContext, pageLabel, type PageKey } from './navigation'
@@ -32,6 +40,14 @@ function App() {
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
+  // Sidebar trên máy tính: thu gọn thành dải icon / mở rộng, và các nhóm menu đang đóng (nhớ trong localStorage)
+  const [sidebarPrefs, setSidebarPrefs] = useState<SidebarPrefs>(readSidebarPrefs)
+  const collapsed = sidebarPrefs.collapsed
+
+  function updateSidebarPrefs(next: SidebarPrefs) {
+    setSidebarPrefs(next)
+    saveSidebarPrefs(next)
+  }
   // Hồ sơ người thuê đang mở (khung trượt chỉ xem, nổi trên trang hiện tại); mọi trang mở qua OpenProfileContext
   const [profileId, setProfileId] = useState<number | null>(null)
   // Phiếu sửa chữa chọn từ ô tìm kiếm chung; `seq` tăng mỗi lần chọn để trang Sửa chữa dựng lại (kể cả khi đang mở)
@@ -113,7 +129,8 @@ function App() {
           từ 1024px chỉ còn ô tìm, nằm trong suốt phía trên nội dung, canh phải, không dính
           (relative + z-20 để danh sách gợi ý nổi trên các thẻ kính — backdrop-filter tạo lớp chồng riêng).
           Từ 1024px bỏ hẳn backdrop-filter (cả saturate), không thì dải thanh trên đậm màu hơn nền xung quanh */}
-      <header className="no-print sticky top-0 z-20 glass-panel flex items-center gap-2 border-b px-2 py-2 lg:relative lg:ml-64 lg:justify-end lg:border-0 lg:bg-transparent lg:px-6 lg:pt-4 lg:pb-0 lg:shadow-none lg:backdrop-filter-none">
+      {/* lg:ml-* theo bề rộng sidebar (mở rộng w-64 / dải icon 4.75rem) */}
+      <header className={`no-print sticky top-0 z-20 glass-panel flex items-center gap-2 border-b px-2 py-2 transition-[margin] duration-200 ease-out motion-reduce:transition-none lg:relative ${collapsed ? 'lg:ml-[4.75rem]' : 'lg:ml-64'} lg:justify-end lg:border-0 lg:bg-transparent lg:px-6 lg:pt-4 lg:pb-0 lg:shadow-none lg:backdrop-filter-none`}>
         <button
           ref={menuButtonRef}
           type="button"
@@ -153,9 +170,9 @@ function App() {
 
       <aside
         id="app-sidebar"
-        className={`no-print fixed inset-y-0 left-0 z-40 w-64 max-w-[85vw] p-3 transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none lg:visible lg:translate-x-0 lg:p-4 ${
-          drawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
-        }`}
+        className={`no-print fixed inset-y-0 left-0 z-40 w-64 max-w-[85vw] p-3 transition-[translate,visibility,width] duration-200 ease-out motion-reduce:transition-none lg:visible lg:translate-x-0 ${
+          collapsed ? 'lg:w-[4.75rem] lg:px-2 lg:py-4' : 'lg:p-4'
+        } ${drawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}
       >
         <div className="glass-panel h-full rounded-card border">
           <Sidebar
@@ -163,27 +180,34 @@ function App() {
             onNavigate={navigate}
             onClose={() => closeDrawer({ returnFocus: true })}
             closeButtonRef={closeButtonRef}
+            collapsed={collapsed}
+            onToggleCollapsed={() => updateSidebarPrefs({ ...sidebarPrefs, collapsed: !collapsed })}
+            closedGroups={sidebarPrefs.closedGroups}
+            onToggleGroup={(label) => updateSidebarPrefs(toggleGroup(sidebarPrefs, label))}
             footer={
-              // Tên nút luôn là "Giao diện tối"; aria-pressed cho biết đang bật hay tắt
+              // Tên nút luôn là "Giao diện tối"; aria-pressed cho biết đang bật hay tắt. Dải icon: chỉ icon + title
               <button
                 type="button"
                 aria-pressed={theme === 'dark'}
+                title={collapsed ? 'Giao diện tối' : undefined}
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line"
+                className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line ${railButton(collapsed)}`}
               >
                 {theme === 'dark' ? (
                   <Sun aria-hidden="true" className="size-5 flex-none" />
                 ) : (
                   <Moon aria-hidden="true" className="size-5 flex-none" />
                 )}
-                Giao diện tối
+                <span className={railLabel(collapsed)}>Giao diện tối</span>
               </button>
             }
           />
         </div>
       </aside>
 
-      <div className="app-main lg:pl-64">
+      <div
+        className={`app-main transition-[padding] duration-200 ease-out motion-reduce:transition-none ${collapsed ? 'lg:pl-[4.75rem]' : 'lg:pl-64'}`}
+      >
         <main className="p-3 sm:p-5 lg:px-6 lg:pt-3 lg:pb-5">
           {roomDetail ? (
             <RoomDetailPage

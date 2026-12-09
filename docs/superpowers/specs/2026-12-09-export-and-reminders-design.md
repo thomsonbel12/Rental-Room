@@ -43,6 +43,18 @@ Ngày: 2026-12-09 · Nhánh `enhance` · Chỉ frontend (không thêm dependency
 - Thẻ tách khỏi nền hơn: `--glass-border` đậm hơn một chút, `--shadow` thêm bóng mảnh.
 - Badge xám (`.badge-muted`: "Trống", "Chưa thu"): nền / chữ đậm hơn; chữ ≥ 4.5:1 (kiểm bằng script tương phản).
 
+## 4. Sidebar thu gọn (bổ sung trong đợt)
+
+- Từ 1024px: nút cuối sidebar "Thu gọn menu" / "Mở rộng menu" (`aria-expanded`, `aria-controls="app-sidebar"`) chuyển giữa
+  mở rộng (`w-64`) và dải icon (4.75rem): chỉ icon, chữ thành `sr-only` (vẫn là tên nút) + `title`; mục đang mở vẫn tô `--primary`;
+  logo chỉ còn icon; tên nhóm thay bằng vạch mảnh; Cài đặt + Giao diện tối (chỉ icon) vẫn ở cuối.
+  `padding-left` của nội dung và `margin-left` của thanh trên đi theo, có transition (tắt khi `prefers-reduced-motion`).
+- Nhóm menu ("Quản lý", "Hằng tháng") gập được bằng nút tên nhóm + chevron (`aria-expanded`). Nhóm gập chỉ còn mục của trang đang xem
+  (trang đang mở không bao giờ bị giấu). Dải icon luôn hiện đủ icon.
+- Nhớ trong localStorage `rental-room.sidebar` = `{ collapsed, closedGroups }` (hàm thuần `src/lib/sidebarPrefs.ts`, dữ liệu hỏng → mặc định).
+- Dưới 1024px: ngăn kéo như cũ (luôn đầy đủ, không có nút thu gọn). In: sidebar `.no-print`, `.app-main` bỏ padding như trước.
+- Không có "rê chuột để xem tạm".
+
 ## Kiểm thử
 
 - `csv.test.ts` (quote, `""`, xuống dòng, BOM, `\r\n`, injection, số âm, null), `reminders.test.ts` (biên 30 ngày, 7 ngày, tháng hiện tại, rỗng).

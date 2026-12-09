@@ -223,6 +223,50 @@ describe('App', () => {
     delete document.documentElement.dataset.theme
   })
 
+  it('collapses the desktop sidebar to an icon rail and remembers it', async () => {
+    render(<App />)
+    const toggle = screen.getByRole('button', { name: 'Thu gọn menu' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(toggle)
+
+    const expand = screen.getByRole('button', { name: 'Mở rộng menu' })
+    expect(expand).toHaveAttribute('aria-expanded', 'false')
+    expect(JSON.parse(localStorage.getItem('rental-room.sidebar') ?? '{}')).toMatchObject({ collapsed: true })
+    // dải icon: tên mục vẫn là tên nút (chữ sr-only) và có title
+    expect(screen.getByRole('button', { name: 'Hoá đơn' })).toHaveAttribute('title', 'Hoá đơn')
+    expect(screen.getByRole('button', { name: 'Giao diện tối' })).toHaveAttribute('title', 'Giao diện tối')
+    expect(document.querySelector('.app-main')).toHaveClass('lg:pl-[4.75rem]')
+    await screen.findByText(DASHBOARD_LOADED)
+  })
+
+  it('starts collapsed when the choice was saved', async () => {
+    localStorage.setItem('rental-room.sidebar', JSON.stringify({ collapsed: true, closedGroups: [] }))
+    render(<App />)
+    expect(screen.getByRole('button', { name: 'Mở rộng menu' })).toBeInTheDocument()
+    await screen.findByText(DASHBOARD_LOADED)
+  })
+
+  it('folds a menu group but keeps the open page visible', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Hoá đơn' }))
+    const monthly = screen.getByRole('button', { name: 'Hằng tháng' })
+    expect(monthly).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(monthly)
+
+    expect(monthly).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Hoá đơn' })).toBeInTheDocument() // trang đang mở
+    expect(screen.queryByRole('button', { name: 'Thu chi' })).toBeNull()
+    expect(JSON.parse(localStorage.getItem('rental-room.sidebar') ?? '{}')).toMatchObject({ closedGroups: ['Hằng tháng'] })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Quản lý' }))
+    expect(screen.queryByRole('button', { name: 'Phòng' })).toBeNull()
+    await userEvent.click(monthly)
+    expect(screen.getByRole('button', { name: 'Thu chi' })).toBeInTheDocument()
+    await screen.findByText('Chưa có hoá đơn tháng này')
+  })
+
   it('toggles the dark theme from the sidebar and remembers it', async () => {
     render(<App />)
     const toggle = screen.getByRole('button', { name: 'Giao diện tối' })
