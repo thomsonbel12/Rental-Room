@@ -1,6 +1,8 @@
 package com.example.rentalroom.tenant;
 
 import com.example.rentalroom.common.BusinessException;
+import com.example.rentalroom.document.DocumentService;
+import com.example.rentalroom.document.OwnerType;
 import com.example.rentalroom.tenant.dto.TenantRequest;
 import com.example.rentalroom.tenant.dto.TenantResponse;
 import com.example.rentalroom.vehicle.VehicleRepository;
@@ -14,10 +16,13 @@ public class TenantService {
 
     private final TenantRepository tenantRepository;
     private final VehicleRepository vehicleRepository;
+    private final DocumentService documentService;
 
-    public TenantService(TenantRepository tenantRepository, VehicleRepository vehicleRepository) {
+    public TenantService(TenantRepository tenantRepository, VehicleRepository vehicleRepository,
+            DocumentService documentService) {
         this.tenantRepository = tenantRepository;
         this.vehicleRepository = vehicleRepository;
+        this.documentService = documentService;
     }
 
     @Transactional(readOnly = true)
@@ -54,10 +59,16 @@ public class TenantService {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    /** The tenant's vehicles are deleted with them (ON DELETE CASCADE in V15). */
+    /**
+     * The tenant's vehicles are deleted with them (ON DELETE CASCADE in V15), and so are their documents
+     * (rows now, files after commit). A tenant with contracts is refused by the foreign key (409) and then
+     * nothing is deleted.
+     */
     @Transactional
     public void delete(Long id) {
-        tenantRepository.delete(getEntity(id));
+        Tenant tenant = getEntity(id);
+        documentService.deleteAllFor(OwnerType.TENANT, id);
+        tenantRepository.delete(tenant);
     }
 
     @Transactional(readOnly = true)

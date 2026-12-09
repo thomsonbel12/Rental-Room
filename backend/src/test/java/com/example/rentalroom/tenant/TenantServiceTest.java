@@ -29,6 +29,9 @@ class TenantServiceTest {
     @Mock
     VehicleRepository vehicleRepository;
 
+    @Mock
+    com.example.rentalroom.document.DocumentService documentService;
+
     @InjectMocks
     TenantService tenantService;
 
