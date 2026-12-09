@@ -162,6 +162,14 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     if (printRequest > 0) window.print()
   }, [printRequest])
 
+  // In xong (hoặc huỷ hộp in): bỏ bản in để lần in sau (kể cả Ctrl+P) không dùng tên người thuê cũ —
+  // bấm "In danh sách" lần nữa luôn tải lại hợp đồng
+  useEffect(() => {
+    const clear = () => setPrintRows(null)
+    window.addEventListener('afterprint', clear)
+    return () => window.removeEventListener('afterprint', clear)
+  }, [])
+
   async function handlePrint() {
     if (!rooms) return
     setPreparingPrint(true)

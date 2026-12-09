@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, test, vi } from 'vitest'
 import { formatVnd } from '../lib/format'
@@ -42,6 +42,30 @@ describe('RoomsPage — In danh sách', () => {
     ])
     // bảng trên màn hình không in lần nữa
     expect(screen.getByRole('row', { name: 'Sửa phòng P101' }).closest('.no-print')).not.toBeNull()
+
+    // in xong: bỏ bản in, bảng màn hình in được như cũ
+    fireEvent(window, new Event('afterprint'))
+    expect(screen.queryByRole('heading', { name: 'Danh sách phòng' })).toBeNull()
+    expect(screen.getByRole('row', { name: 'Sửa phòng P101' }).closest('.no-print')).toBeNull()
+  })
+
+  it('loads the tenants again on every print', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    let tenant = 'An'
+    mockApi({
+      'GET /api/rooms': () => jsonResponse([{ id: 1, code: 'P101', monthlyRent: 1, note: null, occupied: true, hasDebt: false }]),
+      'GET /api/contracts?status=ACTIVE': () => jsonResponse([{ id: 9, roomId: 1, tenantName: tenant }]),
+    })
+    render(<RoomsPage />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'In danh sách' }))
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1))
+    fireEvent(window, new Event('afterprint'))
+    tenant = 'Bình'
+    await userEvent.click(screen.getByRole('button', { name: 'In danh sách' }))
+
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('cell', { name: 'Bình' })).toBeInTheDocument()
   })
 
   it('is disabled when there is no room', async () => {
