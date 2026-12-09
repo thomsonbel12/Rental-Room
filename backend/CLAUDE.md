@@ -141,6 +141,21 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
   (`SettingsServiceTest.savingPricesDoesNotOverwriteBankColumnsChangedMeanwhile`).
 - Biết trước, chưa sửa: body vi phạm nhiều ràng buộc cùng lúc thì `GlobalExceptionHandler` trả lỗi `findFirst` — thứ tự không cố định.
 
+## Báo cáo năm (Đợt 13)
+
+- Package `report` (chỉ đọc, không bảng mới): `GET /api/reports/yearly?year=YYYY` → `{ year, months[12]: { period, invoicedTotal, paidTotal,
+  unpaidTotal, expenseTotal, profit, occupiedRooms, totalRooms, occupancyPercent }, rooms: [{ roomId, roomCode, invoicedTotal, paidTotal,
+  unpaidTotal, monthsInvoiced }], totals: { invoicedTotal, paidTotal, unpaidTotal, expenseTotal, profit, averageOccupancyPercent } }`.
+  Năm ngoài 2000..2100 → 400 "Năm phải từ 2000 đến 2100"; thiếu / không phải số → 400 của handler chung.
+- Định nghĩa: tiền hoá đơn theo **tháng hoá đơn** (`period`), đã thu = hoá đơn `PAID`; chi theo `expense_date`; `profit` = đã thu − chi
+  (cùng cơ sở với `profitAndLoss` ở frontend, không theo ngày thu thật `paidAt`). Lấp đầy = phòng **hiện có** có hợp đồng (ACTIVE hoặc ENDED)
+  chồng lên ít nhất một ngày của tháng (`ContractSpan.overlaps`, `endDate` null = đang chạy); `totalRooms` = số phòng hiện tại; % làm tròn, 0 nếu
+  không có phòng. Tháng **sau tháng hiện tại** (`Clock`) lấp đầy 0; `averageOccupancyPercent` = trung bình các tháng đã tới (năm tương lai → 0).
+  `rooms` gồm mọi phòng hiện có (cả phòng không có hoá đơn), theo mã.
+- 4 truy vấn mỗi lời gọi, không N+1: `findAllByOrderByCodeAsc`, `InvoiceRepository.findTotalsBetween` (projection `InvoicePeriodTotal`),
+  `ExpenseRepository.findAllByDateBetweenOrderByDateAscIdAsc`, `ContractRepository.findSpansOverlapping` (projection `ContractSpan`); gộp bằng Java.
+- Test: `ReportServiceTest` (`@SpringBootTest @Transactional`, dựng service với `Clock.fixed` 15/06/2026), `ReportControllerTest`.
+
 ## Test
 
 - Service đơn giản: unit test JUnit 5 + Mockito (vd `ContractServiceTest`, dựng service bằng `Clock.fixed`).

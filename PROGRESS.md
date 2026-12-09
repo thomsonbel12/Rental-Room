@@ -240,6 +240,23 @@ Nhánh `enhance`. Chỉ frontend (không đổi backend, không thêm dependency
 - Ảnh kiểm: Thu chi điện thoại + desktop, Tổng quan với dải icon + điện thoại, tấm nhắc việc cuộn tới đáy, chú thích dải icon khi focus bàn phím.
 - Frontend: 48 file, 457 test pass; build, lint sạch.
 
+## Đợt 13 — Báo cáo năm: XONG
+
+| Việc | Commit |
+|---|---|
+| Thiết kế `docs/superpowers/specs/2026-12-09-yearly-report-design.md` | `783d8cf` |
+| Backend `GET /api/reports/yearly?year=` (package `report`, 4 truy vấn, không N+1) + test service / controller | `9d63dc3` |
+| Frontend trang "Báo cáo": 5 ô số liệu, biểu đồ doanh thu / chi phí và lãi lỗ / lấp đầy, bảng theo phòng sắp được, xuất CSV 2 bảng | `306e14d` |
+
+- Định nghĩa (chi tiết trong `backend/CLAUDE.md`): tiền theo tháng hoá đơn, chi theo ngày chi, lãi = đã thu − chi (như Tổng quan); lấp đầy theo hợp đồng
+  chồng lên tháng, tháng tương lai = 0, trung bình chỉ tính các tháng đã tới; số phòng là số **hiện tại** (phòng đã xoá không tính).
+- Quyết định: menu "Báo cáo" cuối nhóm Hằng tháng; dùng lại `RevenueChart` (thêm prop `label`), biểu đồ mới `MonthBarChart` (một trục, có phần âm);
+  hai màu mới qua validator dataviz sáng / tối; chữ mở bảng giữ "Xem bảng số liệu" như Tổng quan (không đổi thành "Xem dạng bảng");
+  `Stat` tách ra component dùng chung; chọn năm = 2 nút + `<select>` (không dùng `MonthInput`).
+- Ảnh: Báo cáo desktop sáng / tối, điện thoại 390px — không lỗi console/HTTP, không tràn ngang. Lần sửa sau ảnh: biểu đồ chi phí rỗng (dữ liệu dev chưa có
+  khoản chi / tiền thu) → câu hướng dẫn thay khung trống.
+- Backend 367 test pass. Frontend: 51 file, 475 test pass; build, lint sạch.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.

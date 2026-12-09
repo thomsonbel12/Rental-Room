@@ -314,3 +314,24 @@ Trang mới phải dùng lại các class của design system, không tự viế
   Chọn một việc: phòng / sửa chữa → focus tới `h1` của trang mới (`main h1`, thêm `tabindex=-1`); hồ sơ tự nhận focus.
   `App.openRoomFromReminder` đóng hồ sơ, giữ `callerPeriod`.
   Tổng quan giữ nguyên Việc cần làm riêng.
+
+## Báo cáo năm (Đợt 13)
+
+- Trang `ReportsPage` (PageKey `reports`, menu "Báo cáo" icon `ChartColumn`, cuối nhóm Hằng tháng). Một lời gọi `getYearlyReport(year)`
+  (`src/api/reports.ts`, `GET /api/reports/yearly?year=`) — mọi con số do backend gộp, trang **không** tự cộng lại. Hàm thuần `src/lib/reports.ts`
+  (`monthLabel` 'T3', `revenueMonths`, `sortRooms`, `yearOptions`, `isEmptyReport`, `REPORT_MIN_YEAR`/`MAX` = 2000/2100 như backend).
+- Chọn năm: nút "Năm trước" / "Năm sau" (icon, `aria-label`) + `<select>` nhãn "Năm" (năm sau → 10 năm trước, luôn có năm đang chọn), mặc định năm nay;
+  prop `initialYear` cho test. Đổi năm: `setReport(null)` rồi tải lại, kết quả cũ bị bỏ (cờ `cancelled`).
+- `Stat` đã tách ra `src/components/Stat.tsx` (Tổng quan và Báo cáo dùng chung). 5 ô trong `.stat-grid stat-grid-5` (điện thoại 1 + 2 + 2, từ 640px 3 + 2,
+  từ 1280px lưới 10 cột, 5 ô một hàng) — `.stat-grid` thường vẫn dành cho đúng 7 ô của Tổng quan.
+- Biểu đồ (mỗi biểu đồ một trục): Doanh thu theo tháng dùng lại `RevenueChart` (prop mới `label` cho nhãn trục, `current` giờ tuỳ chọn);
+  "Chi phí và lãi / lỗ" và "Lấp đầy theo tháng" dùng `<MonthBarChart series months format formatTick? label max? tableCaption>`
+  (`src/components/MonthBarChart.tsx`): cột cạnh nhau, cột âm đi xuống từ vạch 0 (`.chart-zero`), chú giải khi ≥ 2 chuỗi, chú thích khi rê chuột / focus,
+  `role="img"` + `aria-label` mỗi tháng, bảng trong "Xem bảng số liệu". Trục: `niceMax` / `axisBounds` trong `src/lib/chart.ts`.
+  Màu `--chart-expense` (#6a4ce2 / tối #9887ef) và `--chart-profit` (#0a8a6e / tối #14a88a), đã qua validator dataviz (thẻ sáng #fcfcfd / tối #202934:
+  CVD ΔE 21.5 / 14.9, thường 27.9 / 23.3, đều ≥ 3:1); lấp đầy dùng `bg-primary`. Cả năm không có chi lẫn thu → câu `.empty-state` thay biểu đồ chi phí.
+- Năm trống (`isEmptyReport`: không hoá đơn, khoản chi, phòng có người thuê) → `.empty-state` thay các biểu đồ, nút CSV bảng tháng khoá.
+- Bảng "Theo phòng": sắp theo Đã thu (mặc định giảm dần, bấm tiêu đề đổi chiều, `aria-sort`), mã phòng là `RoomLink`; điện thoại thành thẻ.
+  Dưới 640px tiêu đề cột ẩn nên không đổi chiều được (giữ giảm dần).
+- CSV: `bao-cao-thang-YYYY.csv` (`yearlyMonthsCsv`: 12 tháng + dòng "Cả năm YYYY", lấp đầy = trung bình, ô số phòng trống) và `bao-cao-phong-YYYY.csv`
+  (`yearlyRoomsCsv`, đúng thứ tự đang hiện), trong `src/lib/exports.ts`.
