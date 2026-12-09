@@ -1290,6 +1290,7 @@
   /* Bỏ chỗ chừa cho sidebar (lg:pl-64) khi in */
   .app-main {
     padding-left: 0 !important;
+    transition: none !important; /* lề trái có transition (thu gọn sidebar): khi in phải về 0 ngay */
   }
 
   /* Thẻ chuyển khoản gọn khi in để hoá đơn A5 vẫn vừa một trang */
