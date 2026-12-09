@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { checkDocumentFile, documentFileType, formatFileSize, isImageDocument, MAX_DOCUMENT_BYTES } from './documents'
+import {
+  checkDocumentFile,
+  checkMeterPhotoFile,
+  documentFileType,
+  formatFileSize,
+  isImageDocument,
+  MAX_DOCUMENT_BYTES,
+  METER_PHOTO_ACCEPT,
+  meterPhotoFileType,
+} from './documents'
 
 function file(name: string, type: string, size: number) {
   return { name, type, size }
@@ -51,5 +60,30 @@ describe('isImageDocument', () => {
   it('is true only for image types', () => {
     expect(isImageDocument('image/png')).toBe(true)
     expect(isImageDocument('application/pdf')).toBe(false)
+  })
+})
+
+describe('checkMeterPhotoFile', () => {
+  it('accepts JPG, PNG and WebP photos up to 5 MB', () => {
+    expect(checkMeterPhotoFile(file('dien.jpg', 'image/jpeg', 1000))).toBeNull()
+    expect(checkMeterPhotoFile(file('dien.png', 'image/png', 1000))).toBeNull()
+    expect(checkMeterPhotoFile(file('dien.webp', 'image/webp', MAX_DOCUMENT_BYTES))).toBeNull()
+  })
+
+  it('rejects PDF and other types with the same message as the server', () => {
+    expect(checkMeterPhotoFile(file('dien.pdf', 'application/pdf', 1000))).toBe('Ảnh đồng hồ chỉ nhận JPG, PNG hoặc WebP')
+    expect(checkMeterPhotoFile(file('dien.gif', 'image/gif', 1000))).toBe('Ảnh đồng hồ chỉ nhận JPG, PNG hoặc WebP')
+  })
+
+  it('rejects empty, oversize and HEIC photos', () => {
+    expect(checkMeterPhotoFile(file('dien.jpg', 'image/jpeg', 0))).toBe('Tệp trống')
+    expect(checkMeterPhotoFile(file('dien.jpg', 'image/jpeg', MAX_DOCUMENT_BYTES + 1))).toBe('Tệp quá lớn (tối đa 5 MB)')
+    expect(checkMeterPhotoFile(file('IMG_1.HEIC', '', 1000))).toBe('Ảnh HEIC chưa hỗ trợ — hãy chụp/xuất ra JPG')
+  })
+
+  it('guesses the type from the extension when the browser gives none, but never PDF', () => {
+    expect(meterPhotoFileType(file('dien.JPG', '', 10))).toBe('image/jpeg')
+    expect(meterPhotoFileType(file('dien.pdf', '', 10))).toBeNull()
+    expect(METER_PHOTO_ACCEPT).toBe('image/jpeg,image/png,image/webp')
   })
 })

@@ -12,7 +12,13 @@ export const DOCUMENT_KIND_LABELS: Record<DocumentKind, string> = {
   ID_BACK: 'CCCD mặt sau',
   CONTRACT_SCAN: 'Hợp đồng giấy',
   OTHER: 'Giấy tờ khác',
+  METER_ELECTRICITY: 'Ảnh đồng hồ điện',
+  METER_WATER: 'Ảnh đồng hồ nước',
 }
+
+// Ảnh đồng hồ (Đợt 16): chỉ ảnh, không PDF — cùng luật với backend (OwnerType.READING)
+export const METER_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+export const METER_PHOTO_ACCEPT = METER_PHOTO_TYPES.join(',')
 
 const TYPE_BY_EXTENSION: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -44,6 +50,20 @@ export function checkDocumentFile(file: FileInfo): string | null {
   if (!documentFileType(file)) return 'Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF'
   if (file.size === 0) return 'Tệp trống'
   if (file.size > MAX_DOCUMENT_BYTES) return 'Tệp quá lớn (tối đa 5 MB)'
+  return null
+}
+
+// Như documentFileType nhưng chỉ nhận ảnh (JPG / PNG / WebP)
+export function meterPhotoFileType(file: FileInfo): string | null {
+  const type = documentFileType(file)
+  return type && METER_PHOTO_TYPES.includes(type) ? type : null
+}
+
+// Lỗi tiếng Việt nếu ảnh đồng hồ không gửi được, null nếu ổn (câu giống server)
+export function checkMeterPhotoFile(file: FileInfo): string | null {
+  const problem = checkDocumentFile(file)
+  if (problem && problem !== 'Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF') return problem
+  if (!meterPhotoFileType(file)) return 'Ảnh đồng hồ chỉ nhận JPG, PNG hoặc WebP'
   return null
 }
 

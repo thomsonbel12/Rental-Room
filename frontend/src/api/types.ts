@@ -223,6 +223,8 @@ export interface ReadingRow {
   electricity: number | null
   water: number | null
   locked: boolean
+  readingId: number | null // dòng chỉ số đã lưu (null khi chưa lưu) — ảnh đồng hồ gắn vào dòng này (Đợt 16)
+  photoCount: number // số ảnh đồng hồ (0..2)
 }
 
 export interface SaveReadingRequest {
@@ -407,7 +409,8 @@ export interface YearlyReportResponse {
 }
 
 // Giấy tờ (Đợt 14): ảnh CCCD của người thuê, bản scan hợp đồng giấy — DocumentResponse ở backend
-export type DocumentKind = 'ID_FRONT' | 'ID_BACK' | 'CONTRACT_SCAN' | 'OTHER'
+// Đợt 16: ảnh đồng hồ điện / nước của một dòng chỉ số (chỉ ảnh, mỗi loại một tệp)
+export type DocumentKind = 'ID_FRONT' | 'ID_BACK' | 'CONTRACT_SCAN' | 'OTHER' | 'METER_ELECTRICITY' | 'METER_WATER'
 
 export interface DocumentResponse {
   id: number

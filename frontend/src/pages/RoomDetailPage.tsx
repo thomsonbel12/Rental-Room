@@ -3,6 +3,7 @@ import { listAmenities, listRoomAmenities } from '../api/amenities'
 import { listContracts, listLivingTenants } from '../api/contracts'
 import { generateInvoices, listRoomInvoices, payInvoice } from '../api/invoices'
 import { listReadings, saveReading } from '../api/readings'
+import MeterPhotos from '../components/MeterPhotos'
 import { getRoomFees, getVehicleFees, listRooms } from '../api/rooms'
 import { getBillingSettings } from '../api/settings'
 import { listTenants } from '../api/tenants'
@@ -208,6 +209,10 @@ function MonthSteps(props: MonthStepsProps) {
           )}
         </div>
         {row.locked && <p className="mt-3 text-sm text-ink-muted">Đã có hoá đơn tháng này, không sửa được chỉ số</p>}
+        <div className="mt-3" role="group" aria-label="Ảnh đồng hồ">
+          <h4 className="mb-1.5 text-[0.8125rem] font-semibold text-ink-muted">Ảnh đồng hồ</h4>
+          <MeterPhotos readingId={row.readingId} roomCode={roomCode} locked={row.locked} />
+        </div>
         {halfFilled && <p className="alert-error mt-3">Nhập đủ chỉ số điện và nước</p>}
         {invalidNumber && <p className="alert-error mt-3">Chỉ số phải là số nguyên không âm</p>}
         {saveMessage?.kind === 'error' && (

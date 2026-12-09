@@ -1,7 +1,8 @@
 import { apiFetch } from './client'
 import type { DocumentKind, DocumentResponse } from './types'
 
-export type DocumentOwner = 'tenants' | 'contracts'
+// 'readings': id là id dòng chỉ số (ReadingRow.readingId), ảnh đồng hồ (Đợt 16)
+export type DocumentOwner = 'tenants' | 'contracts' | 'readings'
 
 export function listDocuments(owner: DocumentOwner, ownerId: number) {
   return apiFetch<DocumentResponse[]>(`/api/${owner}/${ownerId}/documents`)

@@ -91,6 +91,8 @@ function reading(over: Partial<ReadingRow>): ReadingRow {
     electricity: null,
     water: null,
     locked: false,
+    readingId: null,
+    photoCount: 0,
     ...over,
   }
 }

@@ -53,6 +53,8 @@ function reading(roomId: number, electricity: number | null, water: number | nul
     electricity,
     water,
     locked: false,
+    readingId: null,
+    photoCount: 0,
   }
 }
 

@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import { Camera } from 'lucide-react'
 import { listReadings, saveReading } from '../api/readings'
 import type { Period, ReadingRow } from '../api/types'
 import RoomLink from '../components/RoomLink'
 import { formatPeriod, isValidPeriod, previousPeriod } from '../lib/format'
 import type { OpenRoom } from '../navigation'
 import MonthInput from '../components/MonthInput'
+import IconButton from '../components/IconButton'
+import MeterPhotos from '../components/MeterPhotos'
+import Modal from '../components/Modal'
 
 type RowMessage = { kind: 'error' | 'success' | 'warning'; lines: string[] }
 
@@ -26,9 +30,15 @@ interface ReadingTableRowProps {
   period: Period
   onSaved: (row: ReadingRow, period: Period) => void
   onOpenRoom?: OpenRoom
+  onOpenPhotos: (roomId: number) => void
 }
 
-function ReadingTableRow({ row, period, onSaved, onOpenRoom }: ReadingTableRowProps) {
+// Tên nút ảnh: luôn có mã phòng; có ảnh thì kèm số ("Ảnh đồng hồ phòng P06 (2 ảnh)")
+function photoButtonLabel(roomCode: string, photoCount: number): string {
+  return photoCount > 0 ? `Ảnh đồng hồ phòng ${roomCode} (${photoCount} ảnh)` : `Ảnh đồng hồ phòng ${roomCode}`
+}
+
+function ReadingTableRow({ row, period, onSaved, onOpenRoom, onOpenPhotos }: ReadingTableRowProps) {
   const [electricity, setElectricity] = useState(row.electricity === null ? '' : String(row.electricity))
   const [water, setWater] = useState(row.water === null ? '' : String(row.water))
   const [saving, setSaving] = useState(false)
@@ -107,6 +117,12 @@ function ReadingTableRow({ row, period, onSaved, onOpenRoom }: ReadingTableRowPr
       <td data-label="Nước dùng (m³)" className="num">
         {waterUsage === null ? '—' : waterUsage}
       </td>
+      <td data-label="Ảnh">
+        <IconButton label={photoButtonLabel(row.roomCode, row.photoCount)} onClick={() => onOpenPhotos(row.roomId)}>
+          <Camera size={18} aria-hidden="true" />
+          {row.photoCount > 0 && <span>{row.photoCount}</span>}
+        </IconButton>
+      </td>
       <td data-label="" className="actions">
         {row.locked ? (
           <span className="badge badge-muted">Đã lập hoá đơn</span>
@@ -146,6 +162,9 @@ function ReadingsPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
   const [error, setError] = useState('')
   // Tháng đang mở; dùng để bỏ kết quả lưu của tháng đã đóng
   const periodRef = useRef(period)
+  // Phòng đang mở hộp ảnh đồng hồ (lấy dòng mới nhất từ rows để có readingId / số ảnh mới)
+  const [photoRoomId, setPhotoRoomId] = useState<number | null>(null)
+  const photoRow = rows?.find((r) => r.roomId === photoRoomId) ?? null
 
   useEffect(() => {
     // ignore: bỏ kết quả của tháng cũ nếu người dùng đã đổi sang tháng khác
@@ -167,6 +186,7 @@ function ReadingsPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
   function handlePeriodChange(value: string) {
     if (!isValidPeriod(value)) return
     setRows(null)
+    setPhotoRoomId(null)
     periodRef.current = value
     setPeriod(value)
   }
@@ -174,6 +194,10 @@ function ReadingsPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
   function handleSaved(saved: ReadingRow, savedPeriod: Period) {
     if (savedPeriod !== periodRef.current) return
     setRows((current) => current?.map((r) => (r.roomId === saved.roomId ? saved : r)) ?? null)
+  }
+
+  function handlePhotoCount(roomId: number, photoCount: number) {
+    setRows((current) => current?.map((r) => (r.roomId === roomId ? { ...r, photoCount } : r)) ?? null)
   }
 
   return (
@@ -209,6 +233,7 @@ function ReadingsPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
                 <th className="num">Nước cũ</th>
                 <th className="num">Nước mới</th>
                 <th className="num">Nước dùng (m³)</th>
+                <th>Ảnh</th>
                 <th></th>
               </tr>
             </thead>
@@ -220,11 +245,26 @@ function ReadingsPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
                   period={period}
                   onSaved={handleSaved}
                   onOpenRoom={onOpenRoom}
+                  onOpenPhotos={setPhotoRoomId}
                 />
               ))}
             </tbody>
           </table>
         </div>
+      )}
+
+      {photoRow && (
+        <Modal
+          title={`Ảnh đồng hồ — phòng ${photoRow.roomCode} tháng ${formatPeriod(period)}`}
+          onClose={() => setPhotoRoomId(null)}
+        >
+          <MeterPhotos
+            readingId={photoRow.readingId}
+            roomCode={photoRow.roomCode}
+            locked={photoRow.locked}
+            onCountChange={(count) => handlePhotoCount(photoRow.roomId, count)}
+          />
+        </Modal>
       )}
     </section>
   )

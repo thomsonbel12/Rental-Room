@@ -18,6 +18,8 @@ function makeRow(roomId: number, code: string, overrides = {}) {
     electricity: null,
     water: null,
     locked: false,
+    readingId: null,
+    photoCount: 0,
     ...overrides,
   }
 }
@@ -237,4 +239,77 @@ describe('ReadingsPage month input', () => {
     expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
     expect(screen.getByLabelText('Tháng')).toHaveTextContent(/Tháng \d{2}\/\d{4}/)
   })
-})
+
+  describe('meter photos (Đợt 16)', () => {
+    it('shows a camera button with the photo count that opens a dialog with both meters', async () => {
+      mockApi({
+        [`GET ${listUrl}`]: () =>
+          jsonResponse([makeRow(6, 'P06', { electricity: 130, water: 25, readingId: 41, photoCount: 2 })]),
+        'GET /api/readings/41/documents': () =>
+          jsonResponse([
+            { id: 1, kind: 'METER_ELECTRICITY', originalName: 'd.jpg', contentType: 'image/jpeg', sizeBytes: 9, uploadedAt: '2026-12-09T10:00:00' },
+            { id: 2, kind: 'METER_WATER', originalName: 'n.jpg', contentType: 'image/jpeg', sizeBytes: 9, uploadedAt: '2026-12-09T10:00:00' },
+          ]),
+      })
+      render(<ReadingsPage />)
+
+      const button = await screen.findByRole('button', { name: 'Ảnh đồng hồ phòng P06 (2 ảnh)' })
+      expect(button).toHaveTextContent('2')
+      await userEvent.click(button)
+
+      const dialog = screen.getByRole('dialog', { name: /Ảnh đồng hồ — phòng P06/ })
+      expect(await within(dialog).findByRole('img', { name: 'Ảnh đồng hồ điện phòng P06' })).toBeInTheDocument()
+      expect(within(dialog).getByRole('img', { name: 'Ảnh đồng hồ nước phòng P06' })).toBeInTheDocument()
+    })
+
+    it('asks to save the reading first when the row is not saved', async () => {
+      mockApi({ [`GET ${listUrl}`]: () => jsonResponse([makeRow(6, 'P06')]) })
+      render(<ReadingsPage />)
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Ảnh đồng hồ phòng P06' }))
+
+      const dialog = screen.getByRole('dialog', { name: /Ảnh đồng hồ — phòng P06/ })
+      expect(within(dialog).getByText('Lưu chỉ số trước rồi thêm ảnh')).toBeInTheDocument()
+    })
+
+    it('updates the count in the row after uploading in the dialog', async () => {
+      let photos: unknown[] = []
+      mockApi({
+        [`GET ${listUrl}`]: () => jsonResponse([makeRow(6, 'P06', { electricity: 130, water: 25, readingId: 41 })]),
+        'GET /api/readings/41/documents': () => jsonResponse(photos),
+        'POST /api/readings/41/documents': () => {
+          photos = [{ id: 3, kind: 'METER_WATER', originalName: 'n.jpg', contentType: 'image/jpeg', sizeBytes: 9, uploadedAt: '2026-12-09T10:00:00' }]
+          return jsonResponse(photos[0], 201)
+        },
+      })
+      render(<ReadingsPage />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Ảnh đồng hồ phòng P06' }))
+      const dialog = screen.getByRole('dialog', { name: /Ảnh đồng hồ — phòng P06/ })
+      await within(dialog).findByRole('button', { name: 'Tải lên ảnh đồng hồ nước phòng P06' })
+
+      await userEvent.upload(
+        within(dialog).getByLabelText('Chọn tệp ảnh đồng hồ nước phòng P06'),
+        new File([new Uint8Array(10)], 'n.jpg', { type: 'image/jpeg' }),
+      )
+
+      expect(await within(dialog).findByRole('img', { name: 'Ảnh đồng hồ nước phòng P06' })).toBeInTheDocument()
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+      expect(screen.getByRole('button', { name: 'Ảnh đồng hồ phòng P06 (1 ảnh)' })).toBeInTheDocument()
+    })
+
+    it('shows photos of a locked row read-only', async () => {
+      mockApi({
+        [`GET ${listUrl}`]: () =>
+          jsonResponse([makeRow(6, 'P06', { electricity: 130, water: 25, readingId: 41, photoCount: 1, locked: true })]),
+        'GET /api/readings/41/documents': () =>
+          jsonResponse([{ id: 1, kind: 'METER_ELECTRICITY', originalName: 'd.jpg', contentType: 'image/jpeg', sizeBytes: 9, uploadedAt: '2026-12-09T10:00:00' }]),
+      })
+      render(<ReadingsPage />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Ảnh đồng hồ phòng P06 (1 ảnh)' }))
+
+      const dialog = screen.getByRole('dialog', { name: /Ảnh đồng hồ — phòng P06/ })
+      expect(await within(dialog).findByRole('img', { name: 'Ảnh đồng hồ điện phòng P06' })).toBeInTheDocument()
+      expect(within(dialog).getByText('Đã lập hoá đơn — ảnh chỉ xem')).toBeInTheDocument()
+      expect(within(dialog).queryByRole('button', { name: /Thay|Tải lên|Xoá/ })).not.toBeInTheDocument()
+    })
+  })})

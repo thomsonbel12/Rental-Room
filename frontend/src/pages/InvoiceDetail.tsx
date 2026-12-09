@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { getInvoice, payInvoice } from '../api/invoices'
 import { getPaymentSettings } from '../api/settings'
 import type { InvoiceDetail as InvoiceDetailData, PaymentSettingsResponse } from '../api/types'
+import InvoiceMeterPhotos from '../components/InvoiceMeterPhotos'
 import { formatDateTime, formatPeriod, formatVnd } from '../lib/format'
 import { invoiceMessage, paymentLines } from '../lib/invoiceMessage'
 
@@ -240,6 +241,8 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
           </tbody>
         </table>
       </div>
+
+      <InvoiceMeterPhotos roomCode={invoice.roomCode} period={invoice.period} />
 
       <div className="table-wrap">
         <table className="table-responsive" aria-label="Chi tiết">

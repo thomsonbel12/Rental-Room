@@ -50,6 +50,8 @@ function readingRow(overrides = {}) {
     electricity: null,
     water: null,
     locked: false,
+    readingId: null,
+    photoCount: 0,
     ...overrides,
   }
 }
@@ -546,5 +548,41 @@ describe('RoomDetailPage month input', () => {
 
     expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
     expect(screen.getByLabelText('Tháng')).toHaveTextContent(/Tháng \d{2}\/\d{4}/)
+  })
+describe('meter photos (Đợt 16)', () => {
+    it('asks to save the reading before adding photos', async () => {
+      mockRoomApi()
+      renderPage()
+
+      expect(await screen.findByText('Lưu chỉ số trước rồi thêm ảnh')).toBeInTheDocument()
+    })
+
+    it('shows both meter slots under the inputs of a saved reading', async () => {
+      mockRoomApi({
+        [`GET /api/readings?period=${NOV}`]: () =>
+          jsonResponse([readingRow({ electricity: 150, water: 15, readingId: 41, photoCount: 1 })]),
+        'GET /api/readings/41/documents': () =>
+          jsonResponse([{ id: 1, kind: 'METER_WATER', originalName: 'n.jpg', contentType: 'image/jpeg', sizeBytes: 9, uploadedAt: '2026-12-09T10:00:00' }]),
+      })
+      renderPage()
+
+      expect(await screen.findByRole('img', { name: 'Ảnh đồng hồ nước phòng P101' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Tải lên ảnh đồng hồ điện phòng P101' })).toBeInTheDocument()
+      expect(screen.getByLabelText('Chọn tệp ảnh đồng hồ điện phòng P101')).toHaveAttribute('capture', 'environment')
+    })
+
+    it('shows the photos read-only once the month is invoiced', async () => {
+      mockRoomApi({
+        [`GET /api/readings?period=${NOV}`]: () =>
+          jsonResponse([readingRow({ electricity: 150, water: 15, readingId: 41, photoCount: 1, locked: true })]),
+        'GET /api/readings/41/documents': () =>
+          jsonResponse([{ id: 1, kind: 'METER_WATER', originalName: 'n.jpg', contentType: 'image/jpeg', sizeBytes: 9, uploadedAt: '2026-12-09T10:00:00' }]),
+      })
+      renderPage()
+
+      expect(await screen.findByRole('img', { name: 'Ảnh đồng hồ nước phòng P101' })).toBeInTheDocument()
+      expect(screen.getByText('Đã lập hoá đơn — ảnh chỉ xem')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /ảnh đồng hồ/ })).not.toBeInTheDocument()
+    })
   })
 })

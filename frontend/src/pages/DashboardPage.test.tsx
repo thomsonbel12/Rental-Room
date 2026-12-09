@@ -60,6 +60,8 @@ function reading(roomId: number, electricity: number | null): ReadingRow {
     electricity,
     water: electricity,
     locked: false,
+    readingId: null,
+    photoCount: 0,
   }
 }
 
