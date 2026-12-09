@@ -311,6 +311,22 @@ Nhánh `enhance`. Chỉ frontend (không đổi backend, không thêm dependency
   có test qua năm + dữ liệu sai); prop tuỳ chọn `min` / `max` khoá nút ở giới hạn. Áp cho mọi chỗ dùng `MonthInput`: Tổng quan, Chỉ số điện nước, Hoá đơn,
   Thu chi, Chi tiết phòng. Báo cáo năm giữ ô chọn năm riêng. Ảnh desktop sáng / tối + điện thoại 390px: một hàng, không tràn ngang.
 
+## Đợt 16 — Ảnh đồng hồ điện nước
+
+Spec: `docs/superpowers/specs/2026-12-09-meter-photos-design.md`. Dùng lại nguyên phần giấy tờ Đợt 14 (lưu tệp, magic bytes, CSRF header, khoá dòng chủ, xoá sau commit).
+
+| Việc | Commit |
+|---|---|
+| Spec | `ea7aa6a` |
+| Backend: `V19` (check constraint thêm `READING` + `METER_ELECTRICITY` / `METER_WATER`), `GET|POST /api/readings/{id}/documents`, chỉ ảnh (PDF 400), khoá theo hoá đơn tháng đó / sau (409), `ReadingRow.readingId` + `photoCount` (một truy vấn gộp) | `55258dc` |
+| Frontend: cột "Ảnh" (icon máy ảnh + số) mở hộp "Ảnh đồng hồ — phòng X tháng …" với ô Điện / Nước; ô ảnh ngay dưới chỉ số ở Chi tiết phòng; ảnh chỉ xem ở Chi tiết hoá đơn; `capture="environment"` | `b2b693c` |
+
+- Ảnh gắn vào **dòng chỉ số đã lưu** (một dòng / phòng / tháng, chứa cả điện và nước); chưa lưu thì hiện "Lưu chỉ số trước rồi thêm ảnh" (không gộp lưu + tải ảnh).
+  Chỉ số không bị xoá và lưu lại giữ id nên ảnh không mồ côi; xoá phòng có chỉ số vẫn bị FK chặn (có test).
+- Đã lập hoá đơn: ảnh chỉ xem ("Đã lập hoá đơn — ảnh chỉ xem"); server cũng chặn 409. Giới hạn: lập hoá đơn không khoá dòng chỉ số (đua rất hẹp, không đổi tiền).
+- `DocumentsPanel` thêm `photosOnly` / `readOnly` / `slotNames` / `onCountChange`, danh sách tuỳ chọn — `MeterPhotos` chỉ là lớp mỏng bên trên.
+- Backend 412 test pass. Frontend 56 file, 547 test pass; build, lint sạch. Ảnh Chỉ số desktop sáng / tối / điện thoại 390px + hộp ảnh: không lỗi console, không tràn ngang.
+- DB dev: sao lưu `backend/data/rental-room.before-V19.mv.db` rồi chạy lại backend (V19 đã áp); ảnh thử đã xoá.
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.

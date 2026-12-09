@@ -32,7 +32,7 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 
 - Dev dùng H2 **file** ở `backend/data/` (git-ignored; xoá thư mục này để reset dữ liệu).
   Test dùng H2 in-memory.
-- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V18`, hiện tại).
+- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V19`, hiện tại).
   **Không sửa migration đã áp dụng** — thêm file `V<n+1>__mo_ta.sql` mới.
 - `spring.jackson.deserialization.accept-float-as-int=false`: JSON `3500.5` cho field số nguyên
   bị từ chối (tiền phải là số nguyên đồng), không âm thầm cắt phần lẻ.
@@ -192,6 +192,24 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
   giới hạn 10 đúng khi gửi cùng lúc (`DocumentApiTest.concurrent*`). `file-size-threshold=7MB`: multipart chỉ trong bộ nhớ, không ghi bản CCCD ra
   `java.io.tmpdir`. `MultipartException` khác → 400 "Yêu cầu tải lên không hợp lệ". `DocumentRollbackTest` (`@MockitoSpyBean` repository): lưu lỗi → tệp vừa ghi bị xoá.
   Test gửi kèm header `X-Requested-With: rental-room` cho mọi lệnh ghi giấy tờ.
+
+## Ảnh đồng hồ điện nước (Đợt 16)
+
+- Dùng lại bảng `document` / `DocumentService` (không có đường tải lên riêng). `V19` chỉ drop + add lại 3 check constraint: thêm
+  `owner_type READING` (`owner_id` = `meter_reading.id`, một dòng cho mỗi phòng + tháng, chứa cả điện lẫn nước) với loại `METER_ELECTRICITY` /
+  `METER_WATER` — mỗi loại một ảnh, tải lần nữa thì **thay** (`DocumentKind.isSingleSlot`). Loại khác cho READING / loại đồng hồ cho chủ khác → 400.
+- Chỉ ảnh (`OwnerType.imagesOnly`): PDF → 400 "Ảnh đồng hồ chỉ nhận JPG, PNG hoặc WebP"; còn lại như giấy tờ (5 MB, magic bytes, CSRF header, khoá dòng chủ).
+- Khoá theo hoá đơn, **cùng luật** với sửa chỉ số: phòng có hoá đơn tháng đó **hoặc sau** → tải lên / xoá ảnh 409 "Đã lập hoá đơn tháng MM/yyyy cho phòng X.
+  Xoá hoá đơn trước khi sửa ảnh đồng hồ." (`DocumentService.rejectIfInvoiced`, kiểm dưới khoá `PESSIMISTIC_WRITE` của dòng chỉ số; `delete` cũng khoá).
+  Xem / tải ảnh vẫn được. Giới hạn: lập hoá đơn không khoá dòng chỉ số, nên tải ảnh đúng lúc đang lập hoá đơn có thể lọt (không đổi tiền).
+- Không mồ côi: chỉ số không có API xoá, lưu lại thì sửa tại chỗ (id giữ nguyên); xoá phòng có chỉ số bị FK chặn 409. Nếu sau này thêm xoá chỉ số thì gọi
+  `DocumentService.deleteAllFor(READING, id)` như xoá người thuê.
+- `ReadingRow` thêm `readingId` (null khi chưa lưu) và `photoCount` (một truy vấn gộp `DocumentRepository.countByOwnerIds`, qua
+  `DocumentService.countByOwners`) — cả `GET /api/readings` lẫn kết quả `PUT`.
+- Endpoint: `GET|POST /api/readings/{id}/documents` (`{id}` là **id dòng chỉ số**, khác `PUT /api/readings/{roomId}/{period}`); xem / xoá qua
+  `/api/documents/{id}/content` và `DELETE /api/documents/{id}`. Không có dòng → 404 "Không tìm thấy chỉ số điện nước".
+- Test: `MeterPhotoApiTest` (tải lên / thay / sai loại / PDF / 404 / khoá bởi hoá đơn tháng sau / hoá đơn tháng trước không khoá / `readingId` + `photoCount`
+  / lưu lại giữ ảnh / xoá phòng bị chặn giữ ảnh / thiếu header), `DocumentControllerTest.meterPhotoUploadNeedsTheAppHeader…`.
 
 ## Test
 

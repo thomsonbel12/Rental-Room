@@ -375,3 +375,17 @@ Trang mới phải dùng lại các class của design system, không tự viế
   `documentFileType(file)`: `file.type` rỗng thì đoán theo đuôi (.jpg/.jpeg/.png/.webp/.pdf) và `DocumentsPanel` tạo lại `File` với loại đó trước khi gửi
   (server so Content-Type với magic bytes); HEIC / HEIF → "Ảnh HEIC chưa hỗ trợ — hãy chụp/xuất ra JPG". Thao tác xong mà tải lại lỗi → alert
   "Đã lưu / Đã xoá nhưng không tải lại được danh sách: …" + nút "Tải lại danh sách".
+
+## Ảnh đồng hồ điện nước (Đợt 16)
+
+- `ReadingRow.readingId` (null khi chưa lưu) + `photoCount`; `DocumentKind` thêm `METER_ELECTRICITY` / `METER_WATER`; `DocumentOwner` thêm `'readings'`
+  (`/api/readings/{readingId}/documents`). `src/lib/documents.ts`: `METER_PHOTO_ACCEPT` (`image/jpeg,image/png,image/webp`), `meterPhotoFileType`,
+  `checkMeterPhotoFile` (như `checkDocumentFile` nhưng PDF / loại khác → "Ảnh đồng hồ chỉ nhận JPG, PNG hoặc WebP", câu giống server).
+- `DocumentsPanel` thêm prop: `photosOnly` (accept ảnh + `capture="environment"` — điện thoại mở máy ảnh), `readOnly` (không nút tải lên / thay / xoá,
+  ô trống "Chưa có ảnh"), `slotNames` (`label` = tên đọc dùng trong nút / alt, `heading` = chữ ngắn trên ô), `onCountChange`; `listKinds` rỗng = không có danh sách.
+- `<MeterPhotos readingId roomCode locked onCountChange?>`: hai ô "Điện" / "Nước", tên đọc `ảnh đồng hồ điện phòng P06` (nút `Tải lên|Thay|Xoá ảnh đồng hồ điện phòng P06`,
+  ảnh `Ảnh đồng hồ điện phòng P06`, link `Mở …` tab mới `noopener noreferrer`). `readingId` null → "Lưu chỉ số trước rồi thêm ảnh"; `locked` → "Đã lập hoá đơn — ảnh chỉ xem".
+- Trang Chỉ số: cột "Ảnh" (một IconButton `Camera` + số ảnh, tên `Ảnh đồng hồ phòng P06 (2 ảnh)`) mở `Modal` "Ảnh đồng hồ — phòng X tháng MM/yyyy"; số ảnh trong dòng
+  cập nhật qua `onCountChange`. Bảng vẫn vừa 1366px; điện thoại là một dòng "Ảnh" trong thẻ.
+- Chi tiết phòng: khối "Ảnh đồng hồ" ngay dưới ô chỉ số (bước 1). Chi tiết hoá đơn: `<InvoiceMeterPhotos roomCode period>` tìm dòng trong `GET /api/readings?period=`,
+  có ảnh thì hiện thẻ "Ảnh đồng hồ" chỉ xem (`no-print`), không có / lỗi thì không hiện gì.
