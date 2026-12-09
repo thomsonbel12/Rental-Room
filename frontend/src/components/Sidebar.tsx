@@ -1,6 +1,6 @@
 import { ChevronDown, House, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
-import { useId, type ReactNode, type Ref } from 'react'
-import { railButton, railLabel, visibleItems } from '../lib/sidebarPrefs'
+import { useId, useState, type ReactNode, type Ref } from 'react'
+import { railLabel, visibleItems } from '../lib/sidebarPrefs'
 import { navGroups, settingsItem, type NavItem, type PageKey } from '../navigation'
 import RailTip from './RailTip'
 
@@ -34,10 +34,13 @@ function NavButton({
       type="button"
       aria-current={item.key === current ? 'page' : undefined}
       onClick={() => onNavigate(item.key)}
-      className={`relative flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line aria-[current=page]:bg-primary aria-[current=page]:text-on-primary ${railButton(collapsed)}`}
+      className="relative flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
     >
       <Icon aria-hidden="true" className="size-5 flex-none" />
-      <span className={railLabel(collapsed)}>{item.label}</span>
+      {/* Mở rộng: chữ bị cắt (…) vẫn đọc được qua title; dải icon dùng RailTip, không title */}
+      <span className={railLabel(collapsed)} title={collapsed ? undefined : item.label}>
+        {item.label}
+      </span>
       <RailTip show={collapsed} label={item.label} />
     </button>
   )
@@ -111,12 +114,14 @@ function Sidebar({
   closedGroups = [],
   onToggleGroup,
 }: SidebarProps) {
+  // Chữ hiện dần (.rail-animate .rail-label) chỉ sau khi người dùng mở rộng menu / mở nhóm — không phải lúc tải trang đầu tiên
+  const [animateLabels, setAnimateLabels] = useState(false)
   const toggleLabel = collapsed ? 'Mở rộng menu' : 'Thu gọn menu'
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose
   return (
     // Từ 1024px padding ngang giống nhau ở hai trạng thái (aside lg:px-2 + viền 1px + lg:px-2.25 = 18px, nút px-2.5): dải icon
     // 4.75rem vừa khít nút 40px nên icon nằm giữa dải, và icon đứng yên một chỗ khi mở rộng / thu gọn.
-    <div className="flex h-full flex-col gap-3 p-3 lg:px-2.25">
+    <div className={`flex h-full flex-col gap-3 p-3 lg:px-2.25 ${animateLabels ? 'rail-animate' : ''}`}>
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2 px-2.5 text-base font-bold" title={collapsed ? 'Quản lý phòng trọ' : undefined}>
           <House aria-hidden="true" className="size-5 flex-none text-link" />
@@ -147,7 +152,13 @@ function Sidebar({
             onNavigate={onNavigate}
             collapsed={collapsed}
             open={!closedGroups.includes(group.label)}
-            onToggle={onToggleGroup && (() => onToggleGroup(group.label))}
+            onToggle={
+              onToggleGroup &&
+              (() => {
+                setAnimateLabels(true)
+                onToggleGroup(group.label)
+              })
+            }
           />
         ))}
 
@@ -161,8 +172,11 @@ function Sidebar({
               type="button"
               aria-expanded={!collapsed}
               aria-controls="app-sidebar"
-              onClick={onToggleCollapsed}
-              className={`relative hidden min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium text-ink-muted transition-colors hover:bg-line lg:flex ${railButton(collapsed)}`}
+              onClick={() => {
+                setAnimateLabels(true)
+                onToggleCollapsed()
+              }}
+              className="relative hidden min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium text-ink-muted transition-colors hover:bg-line lg:flex"
             >
               <ToggleIcon aria-hidden="true" className="size-5 flex-none" />
               <span className={railLabel(collapsed)}>{toggleLabel}</span>

@@ -715,13 +715,14 @@
   }
 
   /* Chữ của sidebar mở rộng (railLabel): luôn một dòng, phần thừa bị cắt — lúc bề rộng đang tăng từ dải icon chữ không
-     xuống dòng rồi nhảy lên. Từ 1024px chữ hiện dần sau khi bề rộng bắt đầu tăng (thu gọn thì chữ thành sr-only ngay). */
+     xuống dòng rồi nhảy lên; chữ quá dài thì "…" (mục menu có title đủ chữ). Từ 1024px chữ hiện dần sau khi bề rộng bắt đầu tăng,
+     chỉ khi người dùng vừa mở rộng menu / mở nhóm (.rail-animate trên Sidebar) — lần tải trang đầu chữ hiện ngay. Thu gọn: sr-only ngay. */
   .rail-label {
-    @apply min-w-0 overflow-hidden whitespace-nowrap;
+    @apply min-w-0 overflow-hidden text-ellipsis whitespace-nowrap;
   }
 
   @media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
-    .rail-label {
+    .rail-animate .rail-label {
       animation: rail-label-in 150ms ease-out 120ms both;
     }
   }

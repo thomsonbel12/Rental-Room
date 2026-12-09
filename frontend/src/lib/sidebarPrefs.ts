@@ -44,11 +44,10 @@ export function toggleGroup(prefs: SidebarPrefs, label: string): SidebarPrefs {
 }
 
 // Class cho chữ của mục menu. Dải icon (chỉ từ 1024px — dưới đó menu là ngăn kéo đầy đủ): chữ thành sr-only (vẫn là tên nút).
-// Mở rộng: `.rail-label` (index.css) giữ chữ một dòng và cho chữ hiện dần, để chữ không xuống dòng / nhảy lúc bề rộng đang tăng.
+// Mở rộng: `.rail-label` (index.css) giữ chữ một dòng (thừa thì "…"), để chữ không xuống dòng / nhảy lúc bề rộng đang tăng;
+// chữ chỉ hiện dần khi Sidebar có `.rail-animate` (sau khi người dùng mở rộng menu / mở nhóm).
+// Nút không đổi canh lề giữa hai trạng thái: padding của Sidebar được chọn để dải icon vừa khít nút `px-2.5` + icon 20px.
 export const railLabel = (collapsed: boolean) => (collapsed ? 'lg:sr-only' : 'rail-label')
-// Nút không đổi canh lề giữa hai trạng thái: padding của Sidebar được chọn để dải icon vừa khít nút `px-2.5` + icon 20px,
-// nên icon nằm giữa dải mà vẫn đứng yên một chỗ khi mở rộng / thu gọn. Giữ hàm (trả về rỗng) cho các nút đang dùng nó.
-export const railButton = (_collapsed: boolean) => ''
 
 /**
  * Mục nào của nhóm được hiện: nhóm mở → tất cả; nhóm đóng → chỉ mục của trang đang xem (nếu có),

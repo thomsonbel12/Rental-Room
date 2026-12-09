@@ -6,7 +6,6 @@ import ReminderCenter from './components/ReminderCenter'
 import Sidebar from './components/Sidebar'
 import TenantProfileDrawer from './components/TenantProfileDrawer'
 import {
-  railButton,
   railLabel,
   readSidebarPrefs,
   saveSidebarPrefs,
@@ -195,7 +194,7 @@ function App() {
                 type="button"
                 aria-pressed={theme === 'dark'}
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className={`relative flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line ${railButton(collapsed)}`}
+                className="relative flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line"
               >
                 {theme === 'dark' ? (
                   <Sun aria-hidden="true" className="size-5 flex-none" />
