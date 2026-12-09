@@ -43,12 +43,28 @@ describe('toCsv', () => {
   })
 
   it('guards text cells that a spreadsheet would run as a formula', () => {
-    const rows = ['=SUM(A1)', '+84901', '-5', '@cmd', '\t=x', '\r=x'].map((name) => ({ name, amount: 0 }))
+    const rows = ['=SUM(A1)', '+1+1', '-5', '@cmd', '\t=x', '\r=x', '+84=1'].map((name) => ({ name, amount: 0 }))
     expect(
       toCsv(rows, [{ header: 'x', value: (r) => r.name }])
         .split('\r\n')
         .slice(1),
-    ).toEqual(["'=SUM(A1)", "'+84901", "'-5", "'@cmd", "'\t=x", `"'\r=x"`])
+    ).toEqual(["'=SUM(A1)", "'+1+1", "'-5", "'@cmd", "'\t=x", `"'\r=x"`, "'+84=1"])
+  })
+
+  it('leaves phone numbers and ID numbers as plain text (no apostrophe, leading 0 kept)', () => {
+    const rows = ['+84901234567', '+84 901 234 567', '0912345678', '079200001234'].map((name) => ({ name, amount: 0 }))
+    expect(
+      toCsv(rows, [{ header: 'SĐT', value: (r) => r.name }])
+        .split('\r\n')
+        .slice(1),
+    ).toEqual(['+84901234567', '+84 901 234 567', '0912345678', '079200001234'])
+  })
+
+  it('rounds non-integer numbers and leaves NaN / Infinity empty', () => {
+    const out = toCsv([0.4, 2.5, -2.5, 1500000.6, Number.NaN, Number.POSITIVE_INFINITY, -Infinity], [
+      { header: 'n', value: (n) => n },
+    ])
+    expect(out.split('\r\n').slice(1)).toEqual(['0', '3', '-2', '1500001', '', '', ''])
   })
 
   it('guards and quotes in the same cell', () => {
@@ -74,9 +90,9 @@ describe('toCsv', () => {
 })
 
 describe('csvDate', () => {
-  it('formats ISO dates and date-times as dd/MM/yyyy, empty for null', () => {
-    expect(csvDate('2026-11-05')).toBe('05/11/2026')
-    expect(csvDate('2026-11-05T09:30:00')).toBe('05/11/2026')
+  it('writes dates as yyyy-MM-dd (date-times keep only the date), empty for null', () => {
+    expect(csvDate('2026-11-05')).toBe('2026-11-05')
+    expect(csvDate('2026-11-05T09:30:00')).toBe('2026-11-05')
     expect(csvDate(null)).toBe('')
   })
 })

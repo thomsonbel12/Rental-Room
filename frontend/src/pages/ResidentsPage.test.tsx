@@ -134,7 +134,7 @@ describe('ResidentsPage', () => {
     expect(downloadCsv).toHaveBeenCalledWith(
       `nguoi-dang-o-${todayIso()}.csv`,
       '﻿' +
-        ['Tên,SĐT,Phòng,Vai trò,Ngày vào,Tạm trú đến,Số xe', 'LÊ HOA,0900000001,P101,Ở cùng,05/03/2026,01/01/2020,0'].join(
+        ['Tên,SĐT,Phòng,Vai trò,Ngày vào,Tạm trú đến,Số xe', 'LÊ HOA,0900000001,P101,Ở cùng,2026-03-05,2020-01-01,0'].join(
           '\r\n',
         ),
     )

@@ -165,8 +165,8 @@ describe('ExpensesPage — Xuất CSV', () => {
       '﻿' +
         [
           'Ngày,Loại,Nội dung,Số tiền',
-          '05/11/2026,Sửa chữa,Sửa ống nước,300000',
-          '20/11/2026,Internet,Cước tháng 11,250000',
+          '2026-11-05,Sửa chữa,Sửa ống nước,300000',
+          '2026-11-20,Internet,Cước tháng 11,250000',
           ',,,',
           ',,Tiền đã thu (hoá đơn),3000000',
           ',,Tổng chi,550000',
@@ -175,13 +175,37 @@ describe('ExpensesPage — Xuất CSV', () => {
     )
   })
 
-  it('disables the button with a reason for a month without expenses', async () => {
-    mockApi({ [`GET /api/expenses?period=${NOV}`]: () => jsonResponse([]) })
+  it('still exports a month without expenses when money came in', async () => {
+    vi.mocked(downloadCsv).mockClear()
+    mockApi({
+      [`GET /api/expenses?period=${NOV}`]: () => jsonResponse([]),
+      [`GET /api/invoices?period=${NOV}`]: () =>
+        jsonResponse([{ id: 1, roomId: 1, roomCode: 'P101', tenantName: 'An', period: NOV, total: 3_000_000, status: 'PAID' }]),
+    })
     render(<ExpensesPage initialPeriod={NOV} />)
 
     await screen.findByText('Chưa ghi khoản chi nào trong tháng 11/2026.')
-    const button = screen.getByRole('button', { name: 'Xuất CSV' })
-    expect(button).toBeDisabled()
-    expect(button).toHaveAttribute('title', 'Chưa có khoản chi tháng 11/2026 để xuất')
+    await userEvent.click(screen.getByRole('button', { name: 'Xuất CSV' }))
+
+    await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(downloadCsv).mock.calls[0][1]).toBe(
+      '﻿' +
+        ['Ngày,Loại,Nội dung,Số tiền', ',,,', ',,Tiền đã thu (hoá đơn),3000000', ',,Tổng chi,0', ',,Lãi / lỗ,3000000'].join('\r\n'),
+    )
+  })
+
+  it('says there is nothing to export when the month has neither expenses nor paid invoices', async () => {
+    vi.mocked(downloadCsv).mockClear()
+    mockApi({
+      [`GET /api/expenses?period=${NOV}`]: () => jsonResponse([]),
+      [`GET /api/invoices?period=${NOV}`]: () => jsonResponse([]),
+    })
+    render(<ExpensesPage initialPeriod={NOV} />)
+
+    await screen.findByText('Chưa ghi khoản chi nào trong tháng 11/2026.')
+    await userEvent.click(screen.getByRole('button', { name: 'Xuất CSV' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tháng 11/2026 chưa có khoản chi hay tiền đã thu để xuất.')
+    expect(downloadCsv).not.toHaveBeenCalled()
   })
 })

@@ -100,12 +100,17 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
     }
   }
 
-  // Khối tổng cuối file cần tiền đã thu của tháng: tải hoá đơn lúc bấm (trang không hiện hoá đơn)
+  // Khối tổng cuối file cần tiền đã thu của tháng: tải hoá đơn lúc bấm (trang không hiện hoá đơn).
+  // Tháng không có khoản chi vẫn xuất được nếu có tiền thu; không có cả hai thì báo, không tải file rỗng.
   async function handleExport() {
-    if (!expenses || expenses.length === 0) return
+    if (!expenses) return
     setExporting(true)
     try {
       const invoices = await listInvoices(period)
+      if (expenses.length === 0 && !invoices.some((i) => i.status === 'PAID')) {
+        setError(`Tháng ${formatPeriod(period)} chưa có khoản chi hay tiền đã thu để xuất.`)
+        return
+      }
       downloadCsv(`thu-chi-${period}.csv`, expensesCsv(expenses, invoices))
       setError('')
     } catch (e) {
@@ -127,16 +132,19 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
             Tháng
             <MonthInput value={period} onChange={handlePeriodChange} />
           </label>
-          <ExportCsvButton
-            onClick={() => void handleExport()}
-            empty={!expenses || expenses.length === 0}
-            emptyTitle={`Chưa có khoản chi tháng ${formatPeriod(period)} để xuất`}
-            busy={exporting}
-          />
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
-            <Plus size={18} aria-hidden="true" />
-            Ghi khoản chi
-          </button>
+          {/* Hai nút luôn đi cùng một hàng (điện thoại: hàng dưới ô Tháng) */}
+          <div className="flex flex-wrap gap-2">
+            <ExportCsvButton
+              onClick={() => void handleExport()}
+              empty={expenses === null}
+              emptyTitle="Đang tải khoản chi…"
+              busy={exporting}
+            />
+            <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Plus size={18} aria-hidden="true" />
+              Ghi khoản chi
+            </button>
+          </div>
         </div>
       </div>
       {error && (

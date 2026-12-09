@@ -75,7 +75,7 @@ describe('invoicesCsv', () => {
       BOM +
         [
           'Phòng,Người thuê,Tiền điện,Tiền nước,Tiền phòng,Phí khác,Phí gửi xe,Tổng,Trạng thái,Ngày thu',
-          'P101,Nguyễn Văn An,175000,75000,2500000,120000,1140000,4010000,Đã thu,03/12/2026',
+          'P101,Nguyễn Văn An,175000,75000,2500000,120000,1140000,4010000,Đã thu,2026-12-03',
           'P102,"Trần, Bình",0,0,0,0,0,0,Chưa thu,',
         ].join('\r\n'),
     )
@@ -97,8 +97,8 @@ describe('expensesCsv', () => {
       BOM +
         [
           'Ngày,Loại,Nội dung,Số tiền',
-          '03/11/2026,Sửa chữa,Thay vòi nước,150000',
-          '20/11/2026,Internet,"Cước ""FPT""",300000',
+          '2026-11-03,Sửa chữa,Thay vòi nước,150000',
+          '2026-11-20,Internet,"Cước ""FPT""",300000',
           ',,,',
           ',,Tiền đã thu (hoá đơn),3000000',
           ',,Tổng chi,450000',
@@ -144,8 +144,8 @@ describe('residentsCsv and vehiclesCsv', () => {
       BOM +
         [
           'Tên,SĐT,Phòng,Vai trò,Ngày vào,Tạm trú đến,Số xe',
-          'An,0901234567,P101,Đứng tên,05/01/2026,,2',
-          "Bình,'+84901,P101,Ở cùng,01/02/2026,31/01/2027,0",
+          'An,0901234567,P101,Đứng tên,2026-01-05,,2',
+          'Bình,+84901,P101,Ở cùng,2026-02-01,2027-01-31,0',
         ].join('\r\n'),
     )
   })

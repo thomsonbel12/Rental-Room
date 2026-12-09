@@ -314,7 +314,7 @@ describe('InvoicesPage — Xuất CSV', () => {
         [
           'Phòng,Người thuê,Tiền điện,Tiền nước,Tiền phòng,Phí khác,Phí gửi xe,Tổng,Trạng thái,Ngày thu',
           'P101,Khach P101,105000,75000,3000000,0,0,3180000,Chưa thu,',
-          'P102,Khach P102,0,0,3000000,20000,100000,3120000,Đã thu,02/12/2026',
+          'P102,Khach P102,0,0,3000000,20000,100000,3120000,Đã thu,2026-12-02',
         ].join('\r\n'),
     )
   })
