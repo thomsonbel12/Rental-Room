@@ -55,6 +55,47 @@ describe('MonthBarChart', () => {
     expect(document.querySelector('.chart-legend')?.textContent).toBe('Chi phíLãi / lỗ')
   })
 
+  // Toàn tháng lỗ: trục 0 → -1.000.000; vạch 0 ở trên cùng chỉ một nhãn "0", đáy có nhãn mốc âm
+  it('labels zero once and the bottom tick when every value is negative', () => {
+    const { container } = render(
+      <MonthBarChart
+        series={[{ key: 'profit', label: 'Lãi / lỗ', colorClass: 'bg-chart-profit' }]}
+        months={[{ period: '2026-01', values: { profit: -600_000 } }]}
+        format={format}
+        label={(p) => p.slice(5)}
+        tableCaption="Bảng"
+      />,
+    )
+
+    const ticks = Array.from(container.querySelectorAll('.chart-tick')).map((el) => el.textContent)
+    expect(ticks).toEqual(['0', '-1000000'])
+    const bar = container.querySelector<HTMLElement>('.chart-signed-bar')!
+    expect(bar.style.top).toBe('0%')
+    expect(parseFloat(bar.style.height)).toBeCloseTo(60)
+  })
+
+  // Tháng chưa tới (null): không vẽ cột, chú thích / nhãn đọc "chưa tới", bảng hiện "—"
+  it('shows months without a value as not reached yet', () => {
+    const { container } = render(
+      <MonthBarChart
+        series={[{ key: 'occupancy', label: 'Lấp đầy', colorClass: 'bg-primary' }]}
+        months={[
+          { period: '2026-11', values: { occupancy: 50 } },
+          { period: '2026-12', values: { occupancy: null } },
+        ]}
+        format={(v) => `${v}%`}
+        label={(p) => p.slice(5)}
+        max={100}
+        tableCaption="Lấp đầy"
+      />,
+    )
+
+    expect(container.querySelectorAll('.chart-signed-bar')).toHaveLength(1)
+    expect(screen.getByRole('img', { name: 'Tháng 12/2026: Lấp đầy chưa tới' })).toBeInTheDocument()
+    const lastRow = screen.getByRole('table', { name: 'Lấp đầy' }).querySelectorAll('tbody tr')[1]
+    expect(lastRow.querySelector('td.num')?.textContent).toBe('—chưa tới')
+  })
+
   it('has no legend for a single series and honours a fixed maximum', () => {
     const { container } = render(
       <MonthBarChart

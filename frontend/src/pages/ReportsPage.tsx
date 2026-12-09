@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Gauge, Hourglass, Receipt, Scale, Wallet } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Gauge, Hourglass, Receipt, Scale, Wallet } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { getYearlyReport } from '../api/reports'
 import type { RoomReport, YearlyReportResponse } from '../api/types'
@@ -17,7 +17,9 @@ import {
   REPORT_MIN_YEAR,
   revenueMonths,
   sortRooms,
+  yearInVietnam,
   yearOptions,
+  type RoomSortKey,
   type SortDirection,
 } from '../lib/reports'
 
@@ -26,11 +28,13 @@ const percent = (value: number) => `${value}%`
 
 // Báo cáo năm: số liệu do backend gộp sẵn (GET /api/reports/yearly) — trang chỉ hiển thị, không tự cộng lại.
 function ReportsPage({ initialYear, onOpenRoom }: { initialYear?: number; onOpenRoom?: (roomId: number) => void }) {
-  // Năm nay: đọc một lần khi mở trang (gợi ý trong ô chọn năm)
-  const [currentYear] = useState(() => new Date().getFullYear())
+  // Năm nay theo giờ Việt Nam (cùng múi giờ với Clock của backend): đọc một lần khi mở trang
+  const [currentYear] = useState(() => yearInVietnam(new Date()))
   const [year, setYear] = useState(initialYear ?? currentYear)
   const [report, setReport] = useState<YearlyReportResponse | null>(null)
   const [error, setError] = useState('')
+  // Tăng lên khi bấm "Thử lại" để tải lại cùng năm
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     // Đổi năm nhanh: kết quả của năm cũ về muộn thì bỏ qua
@@ -47,7 +51,12 @@ function ReportsPage({ initialYear, onOpenRoom }: { initialYear?: number; onOpen
     return () => {
       cancelled = true
     }
-  }, [year])
+  }, [year, attempt])
+
+  function retry() {
+    setError('')
+    setAttempt((n) => n + 1)
+  }
 
   function changeYear(next: number) {
     if (next < REPORT_MIN_YEAR || next > REPORT_MAX_YEAR) return
@@ -94,9 +103,12 @@ function ReportsPage({ initialYear, onOpenRoom }: { initialYear?: number; onOpen
         </div>
       </div>
       {error && (
-        <p role="alert" className="alert-error">
-          {error}
-        </p>
+        <div role="alert" className="alert-error flex flex-wrap items-center justify-between gap-2">
+          <span>{error}</span>
+          <button type="button" className="btn btn-secondary" onClick={retry}>
+            Thử lại
+          </button>
+        </div>
       )}
       {report === null ? !error && <p>Đang tải...</p> : <ReportBody report={report} onOpenRoom={onOpenRoom} />}
     </div>
@@ -141,7 +153,7 @@ function ReportBody({ report, onOpenRoom }: { report: YearlyReportResponse; onOp
             </div>
           }
         >
-          <p className="stat-note">các tháng đã qua, {months[0]?.totalRooms ?? 0} phòng</p>
+          <p className="stat-note">các tháng đã bắt đầu, {months[0]?.totalRooms ?? 0} phòng</p>
         </Stat>
       </section>
 
@@ -212,18 +224,52 @@ function CardHeader({ id, title, children }: { id: string; title: string; childr
 }
 
 function RoomsCard({ report, onOpenRoom }: { report: YearlyReportResponse; onOpenRoom?: (roomId: number) => void }) {
-  const [direction, setDirection] = useState<SortDirection>('desc')
-  const rooms: RoomReport[] = sortRooms(report.rooms, direction)
-  const SortIcon = direction === 'desc' ? ArrowDown : ArrowUp
+  const [sort, setSort] = useState<{ key: RoomSortKey; direction: SortDirection }>({ key: 'paid', direction: 'desc' })
+  const rooms: RoomReport[] = sortRooms(report.rooms, sort.key, sort.direction)
+
+  // Bấm tiêu đề cột: cột đang sắp thì đổi chiều; cột khác thì tiền cao trước / mã phòng A → Z
+  function sortBy(key: RoomSortKey) {
+    setSort((s) =>
+      s.key === key
+        ? { key, direction: s.direction === 'desc' ? 'asc' : 'desc' }
+        : { key, direction: key === 'code' ? 'asc' : 'desc' },
+    )
+  }
+
+  const header = (key: RoomSortKey, text: string) => (
+    <SortHeader text={text} active={sort.key === key} direction={sort.direction} onSort={() => sortBy(key)} />
+  )
 
   return (
     <section className="card" aria-labelledby="report-rooms">
       <CardHeader id="report-rooms" title="Theo phòng">
-        <ExportCsvButton
-          empty={rooms.length === 0}
-          emptyTitle="Chưa có phòng nào để xuất"
-          onClick={() => downloadCsv(`bao-cao-phong-${report.year}.csv`, yearlyRoomsCsv(rooms))}
-        />
+        <div className="flex flex-wrap items-end gap-2">
+          {/* Dưới 640px tiêu đề cột bị ẩn (bảng thành thẻ) nên chọn cách sắp xếp ở đây */}
+          {rooms.length > 1 && (
+            <label className="field sm:hidden">
+              Sắp xếp
+              <select
+                className="min-w-0"
+                value={`${sort.key}-${sort.direction}`}
+                onChange={(e) => {
+                  const [key, direction] = e.target.value.split('-') as [RoomSortKey, SortDirection]
+                  setSort({ key, direction })
+                }}
+              >
+                {SORT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <ExportCsvButton
+            empty={rooms.length === 0}
+            emptyTitle="Chưa có phòng nào để xuất"
+            onClick={() => downloadCsv(`bao-cao-phong-${report.year}.csv`, yearlyRoomsCsv(rooms))}
+          />
+        </div>
       </CardHeader>
       {rooms.length === 0 ? (
         <p className="empty-state">Chưa có phòng nào.</p>
@@ -233,20 +279,15 @@ function RoomsCard({ report, onOpenRoom }: { report: YearlyReportResponse; onOpe
             <caption className="sr-only">Doanh thu theo phòng năm {report.year}</caption>
             <thead>
               <tr>
-                <th>Phòng</th>
+                <th aria-sort={ariaSort(sort, 'code')}>{header('code', 'Phòng')}</th>
                 <th className="num">Số tháng có hoá đơn</th>
                 <th className="num">Tổng hoá đơn</th>
-                <th className="num" aria-sort={direction === 'desc' ? 'descending' : 'ascending'}>
-                  <button
-                    type="button"
-                    className="link-button inline-flex items-center gap-1"
-                    onClick={() => setDirection(direction === 'desc' ? 'asc' : 'desc')}
-                  >
-                    Đã thu
-                    <SortIcon size={14} aria-hidden="true" />
-                  </button>
+                <th className="num" aria-sort={ariaSort(sort, 'paid')}>
+                  {header('paid', 'Đã thu')}
                 </th>
-                <th className="num">Còn nợ</th>
+                <th className="num" aria-sort={ariaSort(sort, 'unpaid')}>
+                  {header('unpaid', 'Còn nợ')}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -274,6 +315,50 @@ function RoomsCard({ report, onOpenRoom }: { report: YearlyReportResponse; onOpe
         </div>
       )}
     </section>
+  )
+}
+
+const SORT_OPTIONS: { value: string; label: string }[] = [
+  { value: 'paid-desc', label: 'Đã thu: cao → thấp' },
+  { value: 'paid-asc', label: 'Đã thu: thấp → cao' },
+  { value: 'unpaid-desc', label: 'Còn nợ: cao → thấp' },
+  { value: 'unpaid-asc', label: 'Còn nợ: thấp → cao' },
+  { value: 'code-asc', label: 'Phòng: A → Z' },
+  { value: 'code-desc', label: 'Phòng: Z → A' },
+]
+
+function ariaSort(sort: { key: RoomSortKey; direction: SortDirection }, key: RoomSortKey) {
+  if (sort.key !== key) return undefined
+  return sort.direction === 'desc' ? 'descending' : 'ascending'
+}
+
+// Tiêu đề cột sắp được: chữ thường + nút icon (tên nút "Sắp xếp theo …"). Nút ẩn hẳn dưới 640px (display: none — không
+// nhận focus trong thead sr-only); ở đó dùng ô "Sắp xếp" trên đầu thẻ. Chữ cột nằm ngoài nút nên data-label của ô vẫn khớp.
+function SortHeader({
+  text,
+  active,
+  direction,
+  onSort,
+}: {
+  text: string
+  active: boolean
+  direction: SortDirection
+  onSort: () => void
+}) {
+  const Icon = !active ? ArrowUpDown : direction === 'desc' ? ArrowDown : ArrowUp
+  return (
+    <span className="inline-flex items-center gap-0.5">
+      {text}
+      <button
+        type="button"
+        className={`btn-icon max-sm:hidden ${active ? 'text-link' : ''}`}
+        aria-label={`Sắp xếp theo ${text}`}
+        title={`Sắp xếp theo ${text}`}
+        onClick={onSort}
+      >
+        <Icon size={14} aria-hidden="true" />
+      </button>
+    </span>
   )
 }
 

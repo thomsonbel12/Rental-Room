@@ -14,8 +14,11 @@ export interface BarSeries {
 
 export interface BarMonth {
   period: Period
-  values: Record<string, number>
+  // null: tháng chưa tới (vd lấp đầy của tháng sau tháng hiện tại) — không vẽ cột, chữ "chưa tới" thay cho 0
+  values: Record<string, number | null>
 }
+
+const NOT_YET = 'chưa tới'
 
 function MonthBarChart({
   series,
@@ -37,7 +40,9 @@ function MonthBarChart({
   max?: number
   tableCaption: string
 }) {
-  const values = months.flatMap((m) => series.map((s) => m.values[s.key] ?? 0))
+  const valueOf = (m: BarMonth, key: string) => m.values[key] ?? null
+  const text = (value: number | null) => (value === null ? NOT_YET : format(value))
+  const values = months.flatMap((m) => series.map((s) => valueOf(m, s.key) ?? 0))
   const bounds = axisBounds(values)
   const top = max ?? bounds.top
   const bottom = bounds.bottom
@@ -63,13 +68,21 @@ function MonthBarChart({
         <div className={`chart-plot ${bottom < 0 ? 'chart-plot-signed' : ''}`}>
           {span > 0 && (
             <>
-              <div className="chart-gridline top-0" aria-hidden="true">
-                <span className="chart-tick">{formatTick(top)}</span>
-              </div>
-              {bottom < 0 ? (
-                <div className="chart-gridline chart-zero" style={{ bottom: `${zero}%` }} aria-hidden="true">
-                  <span className="chart-tick">0</span>
+              {/* Toàn số âm (top = 0): vạch 0 nằm ở trên cùng, chỉ một nhãn "0" (của vạch 0) */}
+              {top > 0 && (
+                <div className="chart-gridline top-0" aria-hidden="true">
+                  <span className="chart-tick">{formatTick(top)}</span>
                 </div>
+              )}
+              {bottom < 0 ? (
+                <>
+                  <div className="chart-gridline chart-zero" style={{ bottom: `${zero}%` }} aria-hidden="true">
+                    <span className="chart-tick">0</span>
+                  </div>
+                  <div className="chart-gridline bottom-0" aria-hidden="true">
+                    <span className="chart-tick">{formatTick(bottom)}</span>
+                  </div>
+                </>
               ) : (
                 <div className="chart-gridline top-1/2" aria-hidden="true">
                   <span className="chart-tick">{formatTick(top / 2)}</span>
@@ -78,7 +91,7 @@ function MonthBarChart({
             </>
           )}
           {months.map((m, index) => {
-            const description = series.map((s) => `${s.label} ${format(m.values[s.key] ?? 0)}`).join(', ')
+            const description = series.map((s) => `${s.label} ${text(valueOf(m, s.key))}`).join(', ')
             const tipAnchor = index < months.length / 2 ? 'left-0' : 'right-0'
             return (
               <div
@@ -94,13 +107,13 @@ function MonthBarChart({
                     <span key={s.key} className="mt-1 flex items-center gap-2">
                       <i className={`inline-block size-2.5 flex-none rounded-sm ${s.colorClass}`} />
                       <span className="text-ink-muted">{s.label}</span>
-                      <strong className="ml-auto pl-3 tabular-nums">{format(m.values[s.key] ?? 0)}</strong>
+                      <strong className="ml-auto pl-3 tabular-nums">{text(valueOf(m, s.key))}</strong>
                     </span>
                   ))}
                 </div>
                 <div className="chart-group">
                   {series.map((s) => {
-                    const value = m.values[s.key] ?? 0
+                    const value = valueOf(m, s.key) ?? 0
                     return (
                       <div key={s.key} className="chart-slot">
                         {value !== 0 && (
@@ -147,11 +160,21 @@ function MonthBarChart({
               {months.map((m) => (
                 <tr key={m.period}>
                   <td data-label="Tháng">{formatPeriod(m.period)}</td>
-                  {series.map((s) => (
-                    <td key={s.key} data-label={s.label} className="num">
-                      {format(m.values[s.key] ?? 0)}
-                    </td>
-                  ))}
+                  {series.map((s) => {
+                    const value = valueOf(m, s.key)
+                    return (
+                      <td key={s.key} data-label={s.label} className="num">
+                        {value === null ? (
+                          <>
+                            <span aria-hidden="true">—</span>
+                            <span className="sr-only">{NOT_YET}</span>
+                          </>
+                        ) : (
+                          format(value)
+                        )}
+                      </td>
+                    )
+                  })}
                 </tr>
               ))}
             </tbody>

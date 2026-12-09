@@ -9,6 +9,7 @@ import {
   REPORT_MIN_YEAR,
   revenueMonths,
   sortRooms,
+  yearInVietnam,
   yearOptions,
 } from './reports'
 
@@ -73,10 +74,27 @@ describe('reports', () => {
 
   it('sorts rooms by paid total (ties by room code), either direction', () => {
     const rooms = [room(1, 'P102', 500), room(2, 'P101', 900), room(3, 'P103', 500)]
-    expect(sortRooms(rooms, 'desc').map((r) => r.roomCode)).toEqual(['P101', 'P102', 'P103'])
-    expect(sortRooms(rooms, 'asc').map((r) => r.roomCode)).toEqual(['P102', 'P103', 'P101'])
+    expect(sortRooms(rooms, 'paid', 'desc').map((r) => r.roomCode)).toEqual(['P101', 'P102', 'P103'])
+    expect(sortRooms(rooms, 'paid', 'asc').map((r) => r.roomCode)).toEqual(['P102', 'P103', 'P101'])
     // does not mutate the input
     expect(rooms.map((r) => r.roomCode)).toEqual(['P102', 'P101', 'P103'])
+  })
+
+  it('sorts rooms by unpaid total or by room code', () => {
+    const rooms = [
+      room(1, 'P102', 500, { unpaidTotal: 100 }),
+      room(2, 'P101', 900, { unpaidTotal: 300 }),
+      room(3, 'P103', 500, { unpaidTotal: 100 }),
+    ]
+    expect(sortRooms(rooms, 'unpaid', 'desc').map((r) => r.roomCode)).toEqual(['P101', 'P102', 'P103'])
+    expect(sortRooms(rooms, 'code', 'asc').map((r) => r.roomCode)).toEqual(['P101', 'P102', 'P103'])
+    expect(sortRooms(rooms, 'code', 'desc').map((r) => r.roomCode)).toEqual(['P103', 'P102', 'P101'])
+  })
+
+  // Năm mặc định theo giờ Việt Nam (như Clock của backend): 31/12 17:00 UTC đã là năm sau ở Việt Nam
+  it('reads the year in Asia/Ho_Chi_Minh', () => {
+    expect(yearInVietnam(new Date('2026-12-31T16:59:00Z'))).toBe(2026)
+    expect(yearInVietnam(new Date('2026-12-31T17:00:00Z'))).toBe(2027)
   })
 
   it('offers years around the current one, always including the selected year, within 2000..2100', () => {
@@ -93,6 +111,7 @@ describe('reports', () => {
     expect(isEmptyReport(report([...TWELVE.slice(0, 11), month('2026-12', { expenseTotal: 1 })]))).toBe(false)
     expect(isEmptyReport(report([month('2026-01', { occupiedRooms: 1 })]))).toBe(false)
     expect(isEmptyReport(report([month('2026-01', { invoicedTotal: 1 })]))).toBe(false)
+    expect(isEmptyReport(report([month('2026-01', { occupancyPercent: null })]))).toBe(true)
   })
 })
 
@@ -127,6 +146,11 @@ describe('yearly CSV', () => {
       '2026-01,5000000,3000000,2000000,3500000,-500000,3,4,75',
       'Cả năm 2026,5000000,3000000,2000000,3500000,-500000,,,75',
     ])
+  })
+
+  it('leaves the occupancy of months not yet reached empty', () => {
+    const data = report([month('2026-12', { totalRooms: 4, occupancyPercent: null })])
+    expect(yearlyMonthsCsv(data).split('\r\n')[1]).toBe('2026-12,0,0,0,0,0,0,4,')
   })
 
   it('lists rooms in the given order', () => {

@@ -97,8 +97,80 @@ describe('ReportsPage', () => {
     expect(codes()).toEqual(['P101', 'P102'])
     expect(within(roomsTable).getByRole('columnheader', { name: /Đã thu/ })).toHaveAttribute('aria-sort', 'ascending')
 
+    await user.click(within(roomsTable).getByRole('button', { name: 'Sắp xếp theo Còn nợ' }))
+    expect(codes()).toEqual(['P101', 'P102'])
+    expect(within(roomsTable).getByRole('columnheader', { name: /Còn nợ/ })).toHaveAttribute('aria-sort', 'descending')
+    expect(within(roomsTable).getByRole('columnheader', { name: /Đã thu/ })).not.toHaveAttribute('aria-sort')
+    await user.click(within(roomsTable).getByRole('button', { name: 'Sắp xếp theo Phòng' }))
+    expect(codes()).toEqual(['P101', 'P102'])
+    await user.click(within(roomsTable).getByRole('button', { name: 'Sắp xếp theo Phòng' }))
+    expect(codes()).toEqual(['P102', 'P101'])
+
     await user.click(within(roomsTable).getByRole('button', { name: 'P101' }))
     expect(onOpenRoom).toHaveBeenCalledWith(1)
+  })
+
+  // Điện thoại: tiêu đề cột bị ẩn nên nút sắp xếp ẩn hẳn (không focus được), thay bằng ô "Sắp xếp" trên đầu thẻ
+  it('offers a sort select for phones and hides the header sort buttons there', async () => {
+    mockApi({ 'GET /api/reports/yearly?year=2026': () => jsonResponse(report2026) })
+    render(<ReportsPage initialYear={2026} />)
+    await screen.findByText('Doanh thu đã thu')
+    const card = screen.getByRole('region', { name: 'Theo phòng' })
+    const roomsTable = within(card).getByRole('table')
+    for (const button of within(roomsTable).getAllByRole('button', { name: /^Sắp xếp theo/ })) {
+      expect(button).toHaveClass('max-sm:hidden')
+    }
+    const select = within(card).getByRole('combobox', { name: 'Sắp xếp' })
+    expect(select.closest('label')).toHaveClass('sm:hidden')
+    expect(select).toHaveValue('paid-desc')
+
+    const user = userEvent.setup()
+    await user.selectOptions(select, 'unpaid-desc')
+    const codes = within(roomsTable)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[0].textContent)
+    expect(codes).toEqual(['P101', 'P102'])
+    expect(within(roomsTable).getByRole('columnheader', { name: /Còn nợ/ })).toHaveAttribute('aria-sort', 'descending')
+  })
+
+  // Năm sau: tháng chưa tới không phải 0% lấp đầy
+  it('shows months not reached yet as "chưa tới" in the occupancy chart, table and CSV', async () => {
+    const nextYear: YearlyReportResponse = {
+      ...report2026,
+      year: 2027,
+      months: months(2027, {
+        1: { invoicedTotal: 1_000_000, paidTotal: 1_000_000, profit: 1_000_000, occupancyPercent: null },
+        2: { occupancyPercent: null },
+      }).map((m) => ({ ...m, occupancyPercent: null })),
+    }
+    mockApi({ 'GET /api/reports/yearly?year=2027': () => jsonResponse(nextYear) })
+    render(<ReportsPage initialYear={2027} />)
+
+    expect(await screen.findByRole('img', { name: 'Tháng 05/2027: Lấp đầy chưa tới' })).toBeInTheDocument()
+    const occupancy = screen.getByRole('table', { name: 'Tỷ lệ lấp đầy theo tháng năm 2027' })
+    expect(occupancy.querySelector('tbody td.num')?.textContent).toBe('—chưa tới')
+
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('region', { name: 'Doanh thu theo tháng' })).getByRole('button', { name: 'Xuất CSV' }))
+    const csv = vi.mocked(downloadCsv).mock.lastCall?.[1] ?? ''
+    expect(csv.split('\r\n')[1]).toBe('2027-01,1000000,1000000,0,0,1000000,0,2,')
+  })
+
+  it('retries a failed load', async () => {
+    let calls = 0
+    mockApi({
+      'GET /api/reports/yearly?year=2026': () =>
+        ++calls === 1 ? jsonResponse({ message: 'Không kết nối được máy chủ' }, 500) : jsonResponse(report2026),
+    })
+    render(<ReportsPage initialYear={2026} />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được máy chủ')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Thử lại' }))
+    expect(await screen.findByText('Doanh thu đã thu')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(calls).toBe(2)
   })
 
   it('says so instead of an empty expense / profit chart when nothing was spent or collected', async () => {

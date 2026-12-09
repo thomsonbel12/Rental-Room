@@ -113,20 +113,42 @@ export function vehiclesCsv(vehicles: CurrentVehicleResponse[]): string {
   ])
 }
 
-/** Bảng theo tháng của Báo cáo năm (bao-cao-thang-YYYY.csv): 12 tháng rồi dòng "Cả năm" (lấp đầy = trung bình). */
+// Một dòng của bao-cao-thang-YYYY.csv: một tháng, hoặc dòng "Cả năm" (không có số phòng: cộng số phòng các tháng không có nghĩa)
+interface YearlyCsvRow {
+  label: string
+  invoicedTotal: number
+  paidTotal: number
+  unpaidTotal: number
+  expenseTotal: number
+  profit: number
+  occupiedRooms: number | null
+  totalRooms: number | null
+  occupancyPercent: number | null // null: tháng chưa tới → ô trống
+}
+
+function monthCsvRow(m: MonthReport): YearlyCsvRow {
+  return { label: m.period, ...m }
+}
+
+/** Bảng theo tháng của Báo cáo năm (bao-cao-thang-YYYY.csv): 12 tháng rồi dòng "Cả năm" (lấp đầy = trung bình các tháng đã bắt đầu). */
 export function yearlyMonthsCsv(report: YearlyReportResponse): string {
-  const rows: MonthReport[] = [
-    ...report.months,
+  const { totals } = report
+  const rows: YearlyCsvRow[] = [
+    ...report.months.map(monthCsvRow),
     {
-      period: `Cả năm ${report.year}`,
-      ...report.totals,
-      occupiedRooms: Number.NaN, // ô trống: cộng số phòng các tháng không có nghĩa
-      totalRooms: Number.NaN,
-      occupancyPercent: report.totals.averageOccupancyPercent,
+      label: `Cả năm ${report.year}`,
+      invoicedTotal: totals.invoicedTotal,
+      paidTotal: totals.paidTotal,
+      unpaidTotal: totals.unpaidTotal,
+      expenseTotal: totals.expenseTotal,
+      profit: totals.profit,
+      occupiedRooms: null,
+      totalRooms: null,
+      occupancyPercent: totals.averageOccupancyPercent,
     },
   ]
   return toCsv(rows, [
-    { header: 'Tháng', value: (m) => m.period },
+    { header: 'Tháng', value: (m) => m.label },
     { header: 'Tổng hoá đơn', value: (m) => m.invoicedTotal },
     { header: 'Đã thu', value: (m) => m.paidTotal },
     { header: 'Còn nợ', value: (m) => m.unpaidTotal },

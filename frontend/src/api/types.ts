@@ -378,7 +378,7 @@ export interface MonthReport {
   profit: number
   occupiedRooms: number
   totalRooms: number
-  occupancyPercent: number
+  occupancyPercent: number | null // null: tháng chưa tới (sau tháng hiện tại) — không phải 0%
 }
 
 export interface RoomReport {
