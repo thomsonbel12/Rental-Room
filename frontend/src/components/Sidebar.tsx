@@ -17,7 +17,7 @@ function NavButton({ item, current, onNavigate }: { item: NavItem; current: Page
       type="button"
       aria-current={item.key === current ? 'page' : undefined}
       onClick={() => onNavigate(item.key)}
-      className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-glass-strong aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
+      className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
     >
       <Icon aria-hidden="true" className="size-5 flex-none" />
       {item.label}
@@ -38,7 +38,7 @@ function Sidebar({ current, onNavigate, onClose, closeButtonRef, footer }: Sideb
           type="button"
           aria-label="Đóng menu"
           onClick={onClose}
-          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-control hover:bg-glass-strong lg:hidden"
+          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-control hover:bg-line lg:hidden"
         >
           <X aria-hidden="true" className="size-5" />
         </button>

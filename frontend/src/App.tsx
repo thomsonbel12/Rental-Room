@@ -113,7 +113,7 @@ function App() {
           aria-expanded={drawerOpen}
           aria-controls="app-sidebar"
           onClick={() => setDrawerOpen(true)}
-          className="inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-control hover:bg-glass-strong lg:hidden"
+          className="inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-control hover:bg-line lg:hidden"
         >
           <Menu aria-hidden="true" className="size-6" />
         </button>
@@ -156,7 +156,7 @@ function App() {
                 type="button"
                 aria-pressed={theme === 'dark'}
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-glass-strong"
+                className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-line"
               >
                 {theme === 'dark' ? (
                   <Sun aria-hidden="true" className="size-5 flex-none" />
