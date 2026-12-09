@@ -26,12 +26,16 @@
   --glass: rgb(255 255 255 / 0.62); /* sidebar, thanh trên */
   --glass-card: rgb(255 255 255 / 0.74); /* .card, .stat */
   --glass-strong: rgb(255 255 255 / 0.88); /* khung bảng, hàng bảng (điện thoại), nút phụ */
-  --glass-border: rgb(22 32 42 / 0.09); /* viền xám lạnh mảnh: thẻ trắng trên nền gần trắng vẫn tách bạch */
+  /* viền xám lạnh mảnh: thẻ trắng trên nền gần trắng vẫn tách bạch (Đợt 12: 0.09 → 0.14, thẻ rõ hơn trên nền) */
+  --glass-border: rgb(22 32 42 / 0.14);
   --glass-highlight: rgb(255 255 255 / 0.9); /* viền sáng mảnh ở mép trên của kính */
   --glass-saturate: 1.15; /* độ tăng màu của nền phía sau kính (backdrop-filter) — nhẹ, nền đã trung tính */
   --surface: #ffffff; /* hộp nổi (lịch, chọn tháng): nền đặc, không trong suốt */
   --shadow:
-    inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(22 32 42 / 0.05), 0 8px 24px -12px rgb(22 32 42 / 0.14);
+    inset 0 1px 0 var(--glass-highlight), 0 1px 3px rgb(22 32 42 / 0.08), 0 8px 24px -12px rgb(22 32 42 / 0.18);
+  /* Badge xám ("Trống", "Chưa thu", "Chưa đăng ký"): Đợt 12 đậm hơn — chữ ≥ 8.1:1 trên nền badge ở mọi lớp kính */
+  --badge-muted-bg: rgb(22 32 42 / 0.1);
+  --badge-muted-ink: #36414d;
   --shadow-popover: 0 2px 6px rgb(22 32 42 / 0.08), 0 20px 48px -12px rgb(22 32 42 / 0.24); /* hộp nổi */
   --backdrop: rgb(22 32 42 / 0.4); /* nền mờ phía sau hộp thoại */
   --row-hover: rgb(22 112 166 / 0.06); /* nền dòng bảng bấm được khi rê chuột (phủ lên nền sẵn có) */
@@ -88,6 +92,8 @@
     --ink: #e6ebf1;
     --ink-muted: #aab5c2;
     --line: rgb(255 255 255 / 0.1);
+    --badge-muted-bg: rgb(255 255 255 / 0.1);
+    --badge-muted-ink: #c3ccd6; /* ≥ 6.4:1 trên nền badge */
     --primary: #2a7ab2; /* chữ trắng 4.6:1; mép nút 3.1:1 so với --surface, 3.2:1 so với thẻ */
     --primary-hover: #21689c;
     --on-primary: #ffffff;
@@ -424,8 +430,9 @@
     @apply bg-success-bg text-success;
   }
 
+  /* Viền trong (box-shadow, không đổi cỡ badge) để badge xám không chìm vào thẻ trắng */
   .badge-muted {
-    @apply bg-line text-ink-muted;
+    @apply bg-(--badge-muted-bg) text-(--badge-muted-ink) shadow-[inset_0_0_0_1px_var(--line)];
   }
 
   .badge-warning {
