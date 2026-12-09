@@ -152,12 +152,21 @@ public class DocumentService {
         return base + "." + type.extension();
     }
 
-    /** Removes the row, then the file after commit. A file already missing on disk is not an error. */
+    /**
+     * Removes the row, then the file after commit. A file already missing on disk is not an error.
+     * Takes the owner's lock first (every owner type, like upload), then checks the row is still there: a delete that
+     * waited for a replacing upload (or for the owner's deletion) gets a clean 404 instead of a failed DELETE (500).
+     */
     @Transactional
     public void delete(Long id) {
         Document document = getEntity(id);
-        if (document.getOwnerType() == OwnerType.READING) {
-            lockOwner(OwnerType.READING, document.getOwnerId());
+        Object owner = lockOwnerRow(document.getOwnerType(), document.getOwnerId());
+        // existsById runs a query, so it sees what the transaction we waited for committed
+        if (owner == null || !documentRepository.existsById(id)) {
+            throw documentNotFound();
+        }
+        if (owner instanceof MeterReading reading) {
+            rejectIfInvoiced(reading);
         }
         documentRepository.delete(document);
         afterCommit(() -> storage.deleteQuietly(document.getStoredName()));
@@ -166,18 +175,23 @@ public class DocumentService {
     /**
      * Deletes every document of an owner (used when the tenant is deleted). Must run inside the caller's
      * transaction: if that transaction fails (e.g. the tenant still has contracts) the rows come back and
-     * the files are left alone.
+     * the files are left alone. Takes the owner's lock (same as upload) before listing, so an upload in progress
+     * finishes first and its row is deleted too, instead of staying behind as an orphan.
      */
     @Transactional
     public void deleteAllFor(OwnerType ownerType, Long ownerId) {
+        lockOwnerRow(ownerType, ownerId);
         List<Document> documents = documentRepository.findByOwnerTypeAndOwnerIdOrderByUploadedAtDescIdDesc(ownerType, ownerId);
         documentRepository.deleteAll(documents);
         documents.forEach(document -> afterCommit(() -> storage.deleteQuietly(document.getStoredName())));
     }
 
     private Document getEntity(Long id) {
-        return documentRepository.findById(id)
-                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy giấy tờ"));
+        return documentRepository.findById(id).orElseThrow(DocumentService::documentNotFound);
+    }
+
+    private static BusinessException documentNotFound() {
+        return BusinessException.notFound("Không tìm thấy giấy tờ");
     }
 
     /**
@@ -186,18 +200,26 @@ public class DocumentService {
      * checked against committed data. (H2 has no partial unique index for "one ID_FRONT per tenant", hence the lock.)
      */
     private void lockOwner(OwnerType ownerType, Long ownerId) {
-        Class<?> entity = switch (ownerType) {
-            case TENANT -> Tenant.class;
-            case CONTRACT -> Contract.class;
-            case READING -> MeterReading.class;
-        };
-        Object owner = entityManager.find(entity, ownerId, LockModeType.PESSIMISTIC_WRITE);
+        Object owner = lockOwnerRow(ownerType, ownerId);
         if (owner == null) {
             throw ownerNotFound(ownerType);
         }
         if (owner instanceof MeterReading reading) {
             rejectIfInvoiced(reading);
         }
+    }
+
+    /**
+     * The owner's row locked with PESSIMISTIC_WRITE until the transaction ends, or null when it does not exist (any more).
+     * Every write path (upload, delete, deleteAllFor) goes through here, so they run one after the other per owner.
+     */
+    private Object lockOwnerRow(OwnerType ownerType, Long ownerId) {
+        Class<?> entity = switch (ownerType) {
+            case TENANT -> Tenant.class;
+            case CONTRACT -> Contract.class;
+            case READING -> MeterReading.class;
+        };
+        return entityManager.find(entity, ownerId, LockModeType.PESSIMISTIC_WRITE);
     }
 
     /**

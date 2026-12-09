@@ -192,6 +192,11 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
   giới hạn 10 đúng khi gửi cùng lúc (`DocumentApiTest.concurrent*`). `file-size-threshold=7MB`: multipart chỉ trong bộ nhớ, không ghi bản CCCD ra
   `java.io.tmpdir`. `MultipartException` khác → 400 "Yêu cầu tải lên không hợp lệ". `DocumentRollbackTest` (`@MockitoSpyBean` repository): lưu lỗi → tệp vừa ghi bị xoá.
   Test gửi kèm header `X-Requested-With: rental-room` cho mọi lệnh ghi giấy tờ.
+- **Khoá chủ cho mọi lệnh ghi (Đợt 18):** `upload`, `delete` và `deleteAllFor` đều khoá dòng chủ trước (`DocumentService.lockOwnerRow`, mọi `OwnerType`).
+  `deleteAllFor` khoá **trước** khi liệt kê, nên xoá người thuê đúng lúc đang tải lên sẽ chờ rồi xoá luôn dòng mới (không mồ côi dòng / tệp).
+  `delete` sau khi khoá thì kiểm lại dòng (`existsById`, truy vấn thật): bị thay / xoá trong lúc chờ → 404 "Không tìm thấy giấy tờ" thay vì 500.
+  Test: `DocumentApiTest.deletingTenantWaitsForAnUploadInProgress…`, `deletingDocumentReplacedMeanwhileReturns404` (giữ khoá trong `TransactionTemplate`).
+- Chỉ nghe 127.0.0.1 **không** chặn DNS rebinding (trang lạ trỏ tên miền về 127.0.0.1, không kiểm header `Host`); app không có đăng nhập — chấp nhận cho bản học tập.
 
 ## Ảnh đồng hồ điện nước (Đợt 16)
 

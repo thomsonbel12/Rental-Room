@@ -35,6 +35,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.support.TransactionTemplate;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import java.util.concurrent.Callable;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -85,6 +91,12 @@ class DocumentApiTest {
 
     @Autowired
     TenantRepository tenantRepository;
+
+    @Autowired
+    TransactionTemplate transactionTemplate;
+
+    @Autowired
+    EntityManager entityManager;
 
     Tenant tenant;
     Contract contract;
@@ -415,5 +427,67 @@ class DocumentApiTest {
 
         assertThat(documentRepository.count()).isEqualTo(10);
         assertThat(filesOnDisk()).hasSize(10);
+    }
+
+    /**
+     * Runs {@code inside} in a transaction that holds the owner's row lock (like an upload in progress), starts
+     * {@code request} on another thread while the lock is held, then commits and returns the request's status.
+     * The request should wait for the lock; if it is slower than the pause it simply starts after the commit.
+     */
+    private int whileOwnerLocked(Class<?> ownerClass, Long ownerId, Runnable inside, Callable<Integer> request)
+            throws Exception {
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            Future<Integer> result = transactionTemplate.execute(status -> {
+                entityManager.find(ownerClass, ownerId, LockModeType.PESSIMISTIC_WRITE);
+                inside.run();
+                entityManager.flush();
+                Future<Integer> started = pool.submit(request);
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return started;
+            });
+            return result.get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdown();
+        }
+    }
+
+    private static Document documentRow(Long ownerId, DocumentKind kind) {
+        return new Document(OwnerType.TENANT, ownerId, kind, "a.png", UUID.randomUUID() + ".png", "image/png", PNG.length,
+                LocalDateTime.of(2026, 12, 1, 8, 0));
+    }
+
+    @Test
+    void deletingTenantWaitsForAnUploadInProgressAndLeavesNoOrphanDocument() throws Exception {
+        Tenant other = tenantRepository.save(new Tenant("Lê Thị B", "0912345678", null));
+
+        int status = whileOwnerLocked(Tenant.class, other.getId(),
+                () -> entityManager.persist(documentRow(other.getId(), DocumentKind.OTHER)),
+                () -> mockMvc.perform(delete("/api/tenants/" + other.getId())).andReturn().getResponse().getStatus());
+
+        assertThat(status).isEqualTo(204);
+        assertThat(tenantRepository.existsById(other.getId())).isFalse();
+        assertThat(documentRepository.count()).isZero();
+    }
+
+    @Test
+    void deletingDocumentReplacedMeanwhileReturns404() throws Exception {
+        long id = json(upload("tenants", tenant.getId(), "ID_FRONT", file("a.png", "image/png", PNG))).get("id").asLong();
+
+        // a replacing upload holds the tenant lock and has already removed the old row
+        int status = whileOwnerLocked(Tenant.class, tenant.getId(),
+                () -> {
+                    entityManager.remove(entityManager.find(Document.class, id));
+                    entityManager.persist(documentRow(tenant.getId(), DocumentKind.ID_FRONT));
+                },
+                () -> mockMvc.perform(delete("/api/documents/" + id).header(APP_HEADER, APP))
+                        .andReturn().getResponse().getStatus());
+
+        assertThat(status).isEqualTo(404);
+        assertThat(documentRepository.count()).isEqualTo(1);
     }
 }

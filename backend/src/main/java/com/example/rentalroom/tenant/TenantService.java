@@ -62,7 +62,8 @@ public class TenantService {
     /**
      * The tenant's vehicles are deleted with them (ON DELETE CASCADE in V15), and so are their documents
      * (rows now, files after commit). A tenant with contracts is refused by the foreign key (409) and then
-     * nothing is deleted.
+     * nothing is deleted. deleteAllFor first takes the tenant's row lock (the one uploads take), so an upload in
+     * progress finishes before the documents are listed and cannot leave an orphan row / file behind.
      */
     @Transactional
     public void delete(Long id) {
