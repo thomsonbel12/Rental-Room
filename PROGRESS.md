@@ -153,6 +153,10 @@ Yêu cầu: chuyển form Thêm ở đầu trang thành popup; xanh dương nh�
   Form trống mỗi lần mở; nút gửi trong hộp giữ chữ cũ (Thêm / Tạo hợp đồng / Ghi khoản chi). `--link` / `--ring` bản sáng giữ #0a4f7a (sáng hơn là tụt dưới 4.7:1 trên kính).
   Bản tối: kính đặc hơn một chút (0.4 / 0.5 / 0.74), chữ phụ / link / đỏ sáng thêm để vẫn ≥ 4.5:1 trên nền sáng hơn. Màu biểu đồ giữ nguyên, validator dataviz vẫn pass.
 - Ảnh chụp Phòng / Người thuê / Hợp đồng / Tổng quan (desktop sáng, tối, mobile tối) và từng popup (kể cả hộp chọn người ở cùng chồng lên): không lỗi console/HTTP, không tràn ngang.
+- Vòng sửa sau review (SHA ở báo cáo): nền mờ Modal dùng `useBackdropClose`; form đã nhập thì hỏi trước khi đóng; Escape khi đang gõ IME không đóng
+  hộp / lịch; lỗi trong popup được cuộn tới + focus; màn hình cảm ứng focus hộp thay vì ô đầu; "Đã lưu, nhưng không tải lại được danh sách…";
+  bóng trên hàng nút khi còn ô bên dưới; `viewport-fit=cover`; thanh trên desktop bỏ backdrop-filter (hết dải đậm màu); bản tối `--glass-saturate` 1.3,
+  vệt dịu hơn, `--surface` #172b40, `--primary` #2a7ab2 (chữ trắng 4.6:1, mép nút 3.1:1 so với hộp nổi). Frontend: 43 file, 400 test pass; build, lint sạch.
 
 ## Bước tiếp theo
 

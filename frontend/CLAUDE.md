@@ -35,7 +35,7 @@ Chạy `npm test`, `npm run build` và `npm run lint` pass trước khi báo "xo
 
 ## Giao diện
 
-Phong cách kính mờ tông xanh nước biển (màu chính `--primary` #1670a6, tối #2676ae; `--link` #0a4f7a, tối #8fd0f3), có giao diện tối. Cách tổ chức trong `src/index.css`:
+Phong cách kính mờ tông xanh nước biển (màu chính `--primary` #1670a6, tối #2a7ab2; `--link` #0a4f7a, tối #8fd0f3), có giao diện tối. Cách tổ chức trong `src/index.css`:
 
 - Màu là **biến CSS** trong `:root` (`--ink`, `--glass`, `--primary`…); giao diện tối chỉ ghi đè biến
   qua `[data-theme='dark']` (đặt trên `<html>` bởi `src/lib/theme.ts`). Không viết mã màu cứng trong JSX.
@@ -43,19 +43,21 @@ Phong cách kính mờ tông xanh nước biển (màu chính `--primary` #1670a
 - Class dùng chung (bên dưới) viết bằng `@apply` trong `@layer components`. Trang mới dùng lại chúng;
   utility Tailwind chỉ dùng cho bố cục riêng của từng chỗ (sidebar, lưới…).
 - Nền app: `body::before` cố định, vệt màu `--blob-1` (xanh nước biển, có thêm một vệt lặp lại giữa màn hình, sau các thẻ) /
-  `--blob-2` (xanh aqua) / `--blob-3` (xanh trời) trên `--bg`; bản tối là xanh lam xám dịu (nền #14273b, hộp nổi #1a3148 — Đợt 9 nâng sáng từ navy đậm), vệt xanh lam / ngả ngọc. Vệt màu đậm, bão hoà
+  `--blob-2` (xanh aqua) / `--blob-3` (xanh trời) trên `--bg`; bản tối là xanh lam xám dịu (nền #14273b, hộp nổi #172b40 — Đợt 9 nâng sáng từ navy đậm), vệt xanh lam / ngả ngọc. Vệt màu đậm, bão hoà
   để kính thấy rõ là trong. Không dùng ảnh nền.
 - Ba độ đặc của kính: `--glass` (sidebar + thanh trên, class `.glass-panel`, trắng 0.3 / tối 0.4) < `--glass-card` (`.card`, `.stat`,
   0.42 / 0.5) < `--glass-strong` (khung bảng, hàng bảng trên điện thoại, nút phụ, 0.66 / 0.74). Hộp nổi (hộp thoại, ngăn sửa, lịch,
   chọn tháng, chú thích biểu đồ) dùng `--surface` đặc + bóng `shadow-pop` (`--shadow-popover`). `--shadow` (`shadow-glass`) có sẵn
   viền sáng mép trên (`--glass-highlight`).
-- Kính mờ (`backdrop-blur-[20px] backdrop-saturate-[1.75]`) chỉ cho `.glass-panel`, `.card`, `.stat` — không cho từng hàng bảng.
+- Kính mờ (`backdrop-blur-[20px] backdrop-saturate-(--glass-saturate)`; `--glass-saturate` 1.75, tối 1.3 để sidebar không thành navy rực) chỉ cho
+  `.glass-panel`, `.card`, `.stat` — không cho từng hàng bảng. Thanh trên từ 1024px bỏ hẳn `backdrop-filter` (`lg:backdrop-filter-none`), không thì dải
+  đầu trang đậm màu hơn nền xung quanh.
 - Màu ngữ nghĩa tách khỏi xanh thương hiệu: `--success` là xanh lá (đã thu), `--warning` hổ phách, `--danger` đỏ.
-- Chữ đặt thẳng trên kính phải ≥ 4.5:1 ở chỗ vệt màu đậm nhất (tính với màu vệt sau `saturate(1.75)`, lớp kính trong nhất).
+- Chữ đặt thẳng trên kính phải ≥ 4.5:1 ở chỗ vệt màu đậm nhất (tính với màu vệt sau `saturate(--glass-saturate)`, lớp kính trong nhất).
   Bản sáng trên `--glass` / `--glass-card`: `--ink` 8.4 / 9.4, `--ink-muted` 5.0 / 5.6, `--link` 4.7 / 5.3, `--success` 4.6 / 5.1,
-  `--warning` 4.9 / 5.5, `--danger` 4.5 / 5.0; chữ trắng trên `--primary` 5.4 (hover #0f5f8f: 6.9). Bản tối: `--ink` 6.7 / 7.4, `--ink-muted` 4.7 / 5.2,
-  `--link` 4.6 / 5.0, `--success` 4.7 / 5.1, `--warning` 5.0 / 5.5, `--danger` 4.8 / 5.3; chữ trắng trên `--primary` 4.9 (nút vẫn tách 3:1 khỏi thẻ).
-  Đổi màu nền / vệt / kính thì tính lại các số này (vệt sau `saturate(1.75)`, kính trong nhất) — vệt tối sáng thêm là chữ phụ tụt dưới 4.5.
+  `--warning` 4.9 / 5.5, `--danger` 4.5 / 5.0; chữ trắng trên `--primary` 5.4 (hover #0f5f8f: 6.9). Bản tối: `--ink` 7.5 / 8.0, `--ink-muted` 5.2 / 5.6,
+  `--link` 5.1 / 5.5, `--success` 5.2 / 5.6, `--warning` 5.5 / 6.0, `--danger` 5.3 / 5.8; chữ trắng trên `--primary` 4.6, mép nút 3.1:1 so với
+  `--surface` (3.2 so với thẻ). Đổi màu nền / vệt / kính thì tính lại các số này (vệt sau saturate, kính trong nhất) — vệt tối sáng thêm là chữ phụ tụt dưới 4.5.
   Chữ phụ (`text-ink-muted`) không đặt thẳng lên nền vệt màu — để trong thẻ (`.empty-state` cũng có nền kính).
 - `prefers-reduced-transparency` → mọi lớp kính thành `--surface` đặc, bỏ blur; `forced-colors` → bỏ nền vệt màu và blur;
   in → nền trắng (biến tối chỉ áp cho `screen`).
@@ -73,12 +75,18 @@ Trang mới phải dùng lại các class của design system, không tự viế
   label kèm tên đối tượng (vd `Xoá phòng P101`) — test tìm nút theo label này. Vẫn hỏi `window.confirm` trước khi xoá.
 - **Form Thêm / Tạo là popup** (Đợt 9): trang danh sách không còn form nằm sẵn trên đầu. Nút `.btn-primary` + icon `Plus` ở `.page-header`
   ("Thêm phòng", "Thêm người thuê", "Tạo hợp đồng", "Ghi khoản chi"; nhiều thứ bên phải thì bọc trong `.page-header-tools`) mở
-  `<FormDialog title submitLabel onClose onSubmit submitDisabled? wide?>` (`src/components/FormDialog.tsx`, dựng trên `Modal`): ô `.field` xếp
+  `<FormDialog title submitLabel onClose onSubmit dirty? wide?>` (`src/components/FormDialog.tsx`, dựng trên `Modal`): ô `.field` xếp
   bằng `.form-grid`, cuối là nút gửi + Huỷ dính đáy vùng cuộn (`.form-dialog-actions`). Hành vi như EditDrawer: `onSubmit` gọi API, tải lại
-  danh sách rồi trang tự đóng hộp (lỗi tải lại hiện ở trang); ném lỗi thì `message` hiện trong hộp (`role="alert"`), hộp vẫn mở; đang lưu thì
-  không đóng được (Đóng / Huỷ khoá, Escape và nền mờ bỏ qua). Mỗi lần mở là form trống (`openCreate()` đặt lại state). Hợp đồng dùng `wide`.
+  danh sách rồi trang tự đóng hộp (lỗi tải lại hiện ở trang); ném lỗi thì `message` hiện trong hộp (`role="alert"`, được cuộn tới và nhận focus,
+  `tabIndex=-1`), hộp vẫn mở; đang lưu thì không đóng được (Đóng / Huỷ khoá, Escape và nền mờ bỏ qua). `dirty` (trang tự so với form trống):
+  Huỷ / Đóng / Escape / nền mờ hỏi `window.confirm('Bỏ thông tin đang nhập?')` trước. Tạo được mà tải lại lỗi: trang báo
+  `savedButReloadFailed(e)` (`src/lib/messages.ts`, "Đã lưu, nhưng không tải lại được danh sách: …") để người dùng không lưu lần nữa. Mỗi lần mở là form trống (`openCreate()` đặt lại state). Hợp đồng dùng `wide`.
   Câu danh sách rỗng chỉ tới nút (`Bấm “Thêm phòng” …`). Test: mở bằng nút ở đầu trang rồi `within(getByRole('dialog', { name }))`.
-- Dưới 640px mọi `Modal` là tấm trượt từ mép dưới, rộng hết màn hình (`max-h-[92dvh]`, nội dung cuộn).
+- Dưới 640px mọi `Modal` là tấm trượt từ mép dưới, rộng hết màn hình (`max-h-[92dvh]`, nội dung cuộn, `overscroll-contain`; `index.html` có
+  `viewport-fit=cover` cho `env(safe-area-inset-bottom)`). Hàng nút của FormDialog có bóng phía trên khi còn ô bên dưới (scroll-driven animation
+  `more-below`, trình duyệt không hỗ trợ thì chỉ có đường kẻ). `Modal` đóng bằng nền mờ qua `useBackdropClose` (nhấn + thả trên nền, bỏ qua 300ms đầu)
+  như khung trượt. Màn hình cảm ứng (`(pointer: coarse)`): `useDialogFocus` focus chính hộp (`tabIndex=-1`) thay vì ô đầu để bàn phím ảo không bật.
+  Escape lúc đang gõ bằng bộ gõ IME (`isComposing` / `keyCode 229`, `isComposingKey`) không đóng hộp / lịch.
   Hộp mở chồng lên hộp khác (vd "Chọn người ở cùng" trong Tạo hợp đồng): chỉ hộp trên cùng nhận Escape / Tab (`useDialogFocus`).
   `Modal` có `closeDisabled` để khoá nút Đóng.
 - Thông báo: `.alert-error`, `.alert-warning`, `.alert-success`; nhãn trạng thái: `.badge` + biến thể (`.badge-success`, `.badge-muted`).
