@@ -35,29 +35,34 @@ Chạy `npm test`, `npm run build` và `npm run lint` pass trước khi báo "xo
 
 ## Giao diện
 
-Phong cách kính mờ tông xanh nước biển (màu chính `--primary` #1670a6, tối #2a7ab2; `--link` #0a4f7a, tối #8fd0f3), có giao diện tối. Cách tổ chức trong `src/index.css`:
+Phong cách kính mờ nhẹ, **trung tính** (Đợt 11): nền gần trắng hơi lạnh, thẻ trắng, chữ / viền xám lạnh; xanh nước biển
+(`--primary` #1670a6, tối #2a7ab2; `--link` #0f5c8c, tối #8cc4ec) **chỉ** dùng cho nút chính, link, viền focus, mục menu đang chọn
+và điểm nhấn nhỏ (icon ô số liệu, vạch trước `h2` của thẻ, thanh tỷ lệ). Có giao diện tối. Cách tổ chức trong `src/index.css`:
 
 - Màu là **biến CSS** trong `:root` (`--ink`, `--glass`, `--primary`…); giao diện tối chỉ ghi đè biến
   qua `[data-theme='dark']` (đặt trên `<html>` bởi `src/lib/theme.ts`). Không viết mã màu cứng trong JSX.
 - `@theme inline` biến các biến đó thành utility Tailwind: `bg-glass`, `text-ink`, `border-line`…
 - Class dùng chung (bên dưới) viết bằng `@apply` trong `@layer components`. Trang mới dùng lại chúng;
   utility Tailwind chỉ dùng cho bố cục riêng của từng chỗ (sidebar, lưới…).
-- Nền app: `body::before` cố định, vệt màu `--blob-1` (xanh nước biển, có thêm một vệt lặp lại giữa màn hình, sau các thẻ) /
-  `--blob-2` (xanh aqua) / `--blob-3` (xanh trời) trên `--bg`; bản tối là xanh lam xám dịu (nền #14273b, hộp nổi #172b40 — Đợt 9 nâng sáng từ navy đậm), vệt xanh lam / ngả ngọc. Vệt màu đậm, bão hoà
-  để kính thấy rõ là trong. Không dùng ảnh nền.
-- Ba độ đặc của kính: `--glass` (sidebar + thanh trên, class `.glass-panel`, trắng 0.3 / tối 0.4) < `--glass-card` (`.card`, `.stat`,
-  0.42 / 0.5) < `--glass-strong` (khung bảng, hàng bảng trên điện thoại, nút phụ, 0.66 / 0.74). Hộp nổi (hộp thoại, ngăn sửa, lịch,
-  chọn tháng, chú thích biểu đồ) dùng `--surface` đặc + bóng `shadow-pop` (`--shadow-popover`). `--shadow` (`shadow-glass`) có sẵn
-  viền sáng mép trên (`--glass-highlight`).
-- Kính mờ (`backdrop-blur-[20px] backdrop-saturate-(--glass-saturate)`; `--glass-saturate` 1.75, tối 1.3 để sidebar không thành navy rực) chỉ cho
+- Nền app: `body::before` cố định, ba vệt ở góc `--blob-1/2/3` trên `--bg`. Đợt 11 hạ gần như trùng nền (sáng: nền #f2f5f8, vệt #e6eef5 /
+  #e9f0f2 / #e9ecf4; tối: nền #192029 xám lam trung tính — không phải navy bão hoà —, vệt #1d2732 / #1b272e / #202734) và bỏ vệt lặp giữa màn hình:
+  trang đọc như nền trơn, kính chỉ hơi có chiều sâu. Không dùng ảnh nền. Đừng đưa lại vệt màu đậm — đó là thứ làm giao diện "chưa đẹp".
+- Ba độ đặc của kính: `--glass` (sidebar + thanh trên, class `.glass-panel`, trắng 0.62 / tối rgb(33 42 52) 0.62) < `--glass-card` (`.card`, `.stat`,
+  0.74 / 0.72) < `--glass-strong` (khung bảng, hàng bảng trên điện thoại, nút phụ, 0.88 / 0.86). Viền kính `--glass-border` là xám lạnh mảnh
+  (sáng rgb(22 32 42 / 0.09)) để thẻ trắng trên nền gần trắng vẫn tách bạch. Hộp nổi (hộp thoại, ngăn sửa, lịch, chọn tháng, chú thích biểu đồ)
+  dùng `--surface` đặc (#fff / #212a34) + bóng `shadow-pop` (`--shadow-popover`). `--shadow` (`shadow-glass`) nhẹ, có sẵn viền sáng mép trên (`--glass-highlight`).
+- Kính mờ (`backdrop-blur-[20px] backdrop-saturate-(--glass-saturate)`; `--glass-saturate` 1.15, tối 1.1 — nhẹ vì nền đã trung tính) chỉ cho
   `.glass-panel`, `.card`, `.stat` — không cho từng hàng bảng. Thanh trên từ 1024px bỏ hẳn `backdrop-filter` (`lg:backdrop-filter-none`), không thì dải
   đầu trang đậm màu hơn nền xung quanh.
-- Màu ngữ nghĩa tách khỏi xanh thương hiệu: `--success` là xanh lá (đã thu), `--warning` hổ phách, `--danger` đỏ.
+- Rê chuột mục menu / nút ☰: `hover:bg-line` (xám trung tính) — `bg-glass-strong` gần như không thấy trên kính trắng.
+- Màu ngữ nghĩa tách khỏi xanh thương hiệu: `--success` là xanh lá (đã thu), `--warning` hổ phách, `--danger` đỏ (Đợt 11 giữ nguyên).
 - Chữ đặt thẳng trên kính phải ≥ 4.5:1 ở chỗ vệt màu đậm nhất (tính với màu vệt sau `saturate(--glass-saturate)`, lớp kính trong nhất).
-  Bản sáng trên `--glass` / `--glass-card`: `--ink` 8.4 / 9.4, `--ink-muted` 5.0 / 5.6, `--link` 4.7 / 5.3, `--success` 4.6 / 5.1,
-  `--warning` 4.9 / 5.5, `--danger` 4.5 / 5.0; chữ trắng trên `--primary` 5.4 (hover #0f5f8f: 6.9). Bản tối: `--ink` 7.5 / 8.0, `--ink-muted` 5.2 / 5.6,
-  `--link` 5.1 / 5.5, `--success` 5.2 / 5.6, `--warning` 5.5 / 6.0, `--danger` 5.3 / 5.8; chữ trắng trên `--primary` 4.6, mép nút 3.1:1 so với
-  `--surface` (3.2 so với thẻ). Đổi màu nền / vệt / kính thì tính lại các số này (vệt sau saturate, kính trong nhất) — vệt tối sáng thêm là chữ phụ tụt dưới 4.5.
+  Số Đợt 11, bản sáng trên `--glass` / `--glass-card`: `--ink` #16202a 15.5 / 15.8, `--ink-muted` #4a5664 7.0 / 7.2, `--link` 6.7 / 6.9,
+  `--success` 8.0 / 8.1, `--warning` 8.5 / 8.7, `--danger` 7.8 / 7.9; chữ trắng trên `--primary` 5.4 (hover #0f5f8f: 6.9); `--ring` (= `--primary`)
+  5.3:1 so với thẻ, 4.9 so với nền; viền ô nhập #7c8794 3.6:1. Bản tối: `--ink` #e6ebf1 12.3 / 11.9, `--ink-muted` #aab5c2 7.1 / 6.9,
+  `--link` 7.9 / 7.6, `--success` 8.9 / 8.6, `--warning` 9.5 / 9.2, `--danger` 9.2 / 8.9; chữ trắng trên `--primary` 4.6 (hover #21689c: 6.0),
+  mép nút 3.1:1 so với `--surface` (3.2 so với thẻ); `--ring` #8cc4ec 7.8:1. Đổi màu nền / vệt / kính thì tính lại các số này
+  (vệt sau saturate, kính trong nhất); `--primary` tối sáng thêm thì chữ trắng tụt dưới 4.5, tối đi thì mép nút tụt dưới 3:1.
   Chữ phụ (`text-ink-muted`) không đặt thẳng lên nền vệt màu — để trong thẻ (`.empty-state` cũng có nền kính).
 - `prefers-reduced-transparency` → mọi lớp kính thành `--surface` đặc, bỏ blur; `forced-colors` → bỏ nền vệt màu và blur;
   in → nền trắng (biến tối chỉ áp cho `screen`).
@@ -140,7 +145,8 @@ Trang mới phải dùng lại các class của design system, không tự viế
   Chỉ gợi ý người chưa ở theo hợp đồng còn hiệu lực nào (`GET /api/contracts/living`); backend là chốt chặn thật
   (409 nếu người đó đang ở phòng khác).
 - Nút Kết thúc / Trả cọc / Bỏ đánh dấu ở trang Hợp đồng là `IconButton` (label kèm mã phòng, vd `Kết thúc hợp đồng P101`).
-  Kết thúc mở hộp thoại "Kết thúc hợp đồng — phòng X" chọn ngày (mặc định hôm nay, trong [ngày bắt đầu, hôm nay]); hộp thoại là bước xác nhận.
+  Kết thúc mở hộp thoại "Kết thúc hợp đồng — phòng X" chọn ngày (mặc định hôm nay, trong [`earliestEndDate`, hôm nay] — `ContractResponse.earliestEndDate`
+  là ngày vào / dọn đi gần nhất của người ở, không có thì lấy ngày bắt đầu; backend cũng chặn 400); hộp thoại là bước xác nhận.
 - Bảng Hợp đồng (`.contracts-table`) phải vừa 1366px không cuộn ngang: chữ 14px, ô gọn, ô "Trạng thái" gộp nhãn trạng thái + nút
   Kết thúc + ngày (Từ / Kết thúc / Dự kiến hết, class `.contract-term`), cột "Điện / nước ban đầu" hiện `100 / 20`.
 - Trả cọc: trên trang Hợp đồng, cột "Cọc" của hợp đồng **đã kết thúc** hiện `Chưa trả cọc` + nút "Trả cọc"
@@ -159,7 +165,7 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Tình trạng **hiện tại** của phòng (trang Phòng, Chi tiết phòng) lấy từ `RoomResponse.occupied` / `hasDebt` do backend tính.
 - Trạng thái ở Sơ đồ phòng dựa vào **dòng chỉ số của tháng** (có dòng = có người thuê trong tháng), không dựa vào hợp đồng hiện tại.
 - Biểu đồ `src/components/RevenueChart.tsx` vẽ bằng HTML/CSS, màu `--chart-paid` (xanh nước biển #1f78c1, tối #3c94d8) /
-  `--chart-outstanding` (hổ phách #b8741a, tối #c98a2a) (đã kiểm bằng validator của skill dataviz cho cả sáng và tối, kiểm lại sau Đợt 9 với thẻ tối #15293e: CVD ΔE ≥ 23, đều ≥ 3:1 so với nền); luôn kèm chú giải và bảng số liệu ("Xem bảng số liệu").
+  `--chart-outstanding` (hổ phách #b8741a, tối #c98a2a) (đã kiểm bằng validator của skill dataviz cho cả sáng và tối, kiểm lại ở Đợt 11 với thẻ sáng #fcfcfd / tối #202934: CVD ΔE ≥ 23.6, đều ≥ 3:1 so với nền); luôn kèm chú giải và bảng số liệu ("Xem bảng số liệu").
 - `.stat-grid` dành cho đúng **7 ô**, hai nhóm: 3 ô hiện tại (Phòng có người thuê, Người đang ở, Xe trong trọ) rồi 4 ô tiền của tháng.
   Điện thoại 2 cột: ô đầu trải hàng rồi 2 + 2 + 2; từ 640px (lưới 6 cột) 3 + 2 + 2; từ 1280px (lưới 12 cột) 3 + 4. Thêm / bớt ô thì
   sửa luật `:nth-child` của `.stat` trong `index.css` để không có ô lẻ loi.
@@ -173,7 +179,7 @@ Trang mới phải dùng lại các class của design system, không tự viế
   `.stat-main` / `.stat-extra` (có thể rỗng) / `.stat-foot` (ghi chú); `.stat` dùng `subgrid` nên số và vạch chân
   các ô cùng hàng thẳng nhau. Màu icon: `.stat-icon-blue|teal|green|amber|neutral` (biến `--tone-blue(-bg)`,
   `--tone-teal(-bg)`, còn lại dùng `--success`, `--warning`, `--ink-muted`); icon luôn `aria-hidden`.
-- Tiêu đề `h2` trong `.card` tự có vạch màu `--link` phía trước (`.card h2::before`, ẩn khi in) — không thêm tay.
+- Tiêu đề `h2` trong `.card` tự có vạch màu `--primary` phía trước (`.card h2::before`, ẩn khi in) — không thêm tay.
 - Class riêng: `.stat-grid` + `.stat` (`.stat-label`, `.stat-value`, `.stat-note`), `.meter`, `.dashboard-grid`,
   `.todo-group`, `.room-board` + `.room-tile-<trạng thái>`, `.chart-*`, `.badge-warning`, `.badge-danger`, `.stat-link` / `.stat-open`.
 - Test: số tiền định dạng có NBSP trước ₫ — `getByText(formatVnd(...))` không khớp, hãy so `textContent`.

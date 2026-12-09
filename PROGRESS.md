@@ -176,6 +176,28 @@ Không thêm dependency, không đổi hành vi.
 - Ảnh trước / sau: mọi trang desktop sáng, tối, mobile 390px + popup (Tạo hợp đồng, Thêm người thuê mobile…): không lỗi console/HTTP, không tràn ngang.
 - Frontend: 43 file, 400 test pass; build, lint sạch.
 
+## Đợt 11 — Màu trung tính: XONG
+
+Yêu cầu: màu hiện tại "chưa đẹp". Hướng chọn (không hỏi lại): xanh lam trung tính, dịu — nền gần trắng hơi lạnh, bỏ / hạ hẳn vệt màu, thẻ kính trắng
+đặc hơn; xanh nước biển chỉ cho nút chính, link, viền focus, mục menu đang chọn và điểm nhấn nhỏ. Kèm sửa 2 lỗi backend từ review cả nhánh.
+
+| Việc | Commit |
+|---|---|
+| Backend: ngày kết thúc hợp đồng không trước ngày vào / ra gần nhất của người ở (400) + `ContractResponse.earliestEndDate` (ô ngày Kết thúc dùng làm `min`); hoàn tác dọn đi / chuyển giao bị chặn (409) khi người đó có lần ở khác vào từ ngày dọn đi trở đi | `925d3a5` |
+| Bảng màu trung tính (chỉ đổi biến trong `index.css`; vạch `h2` + thanh tỷ lệ dùng màu chính; rê chuột menu `hover:bg-line`) | `a7f288b` |
+
+- Sáng: nền #f2f5f8, vệt góc #e6eef5 / #e9f0f2 / #e9ecf4 (bỏ vệt lặp giữa màn hình), kính 0.62 / 0.74 / 0.88 trắng, saturate 1.15, viền xám lạnh
+  rgb(22 32 42 / 0.09), `--surface` #fff, `--ink` #16202a, `--ink-muted` #4a5664, `--link` #0f5c8c, `--ring` = `--primary` #1670a6.
+- Tối: xám lam trung tính nền #192029, `--surface` #212a34, vệt gần trùng nền, saturate 1.1, `--ink` #e6ebf1, `--ink-muted` #aab5c2, `--link` / `--ring` #8cc4ec,
+  `--primary` #2a7ab2 (hover #21689c).
+- Tương phản (chỗ tệ nhất, kính trong nhất): sáng — chữ 15.5, chữ phụ 7.0, link 6.7, trạng thái ≥ 7.8, trắng trên nút chính 5.4, viền focus 5.3 so với thẻ;
+  tối — chữ 11.9, chữ phụ 6.9, link 7.6, trạng thái ≥ 8.6, trắng trên nút chính 4.6, mép nút 3.1 so với hộp nổi, viền focus 7.8. Màu biểu đồ giữ nguyên,
+  validator dataviz pass cả sáng (#fcfcfd) và tối (#202934): CVD ΔE 23.6, ≥ 3:1.
+- Màu trạng thái (đã thu / chưa thu / lỗi) và màu biểu đồ không đổi.
+- Ảnh: mọi trang desktop / `--dark` / `--mobile` / `--mobile --dark`, xem kỹ Tổng quan, Phòng, Hoá đơn, Hợp đồng, Cài đặt; sửa một vòng (vệt góc nhạt thêm vì thẻ đầu
+  trên điện thoại hơi ám xanh; thanh tỷ lệ đổi nền xanh lá nhạt → xanh màu chính nhạt). Không lỗi console/HTTP, không tràn ngang.
+- Backend: 356 test pass. Frontend: 43 file, 401 test pass; build, lint sạch.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.

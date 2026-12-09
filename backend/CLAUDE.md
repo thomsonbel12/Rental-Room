@@ -56,7 +56,13 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
     được ghi ngày dọn đi (vẫn giữ `role` `HOLDER` trong lịch sử). Người nhận tiếp nhận luôn tiền cọc.
   - Hoàn tác: chỉ thay đổi **gần nhất** (thêm / dọn đi / chuyển giao) trong `contract_member_event`; hoàn tác xong
     thì xoá sự kiện đó, nên có thể hoàn tác tiếp thay đổi trước nó. Hoàn tác dọn đi / chuyển giao bị chặn (409)
-    nếu người quay lại đang ở phòng khác. `ContractResponse.undoableChange` cho biết thay đổi có thể hoàn tác.
+    nếu người quay lại đang ở phòng khác, **hoặc** có lần ở khác (dòng thành viên khác, mọi hợp đồng) vào từ ngày dọn đi
+    đang hoàn tác trở đi (`ContractMemberRepository.findFirstOtherStayFrom`; "Không hoàn tác được: TÊN đã ở phòng X từ ngày …")
+    — mở lại lần ở cũ sẽ chồng lên lần ở đó. `ContractResponse.undoableChange` cho biết thay đổi có thể hoàn tác.
+- Kết thúc hợp đồng: ngày kết thúc ≥ ngày bắt đầu, không ở tương lai, và **không trước ngày vào / ngày dọn đi đã ghi gần nhất
+  của mọi người ở** (`Contract.earliestEndDate()`, 400 "Ngày kết thúc không được trước ngày dd/MM/yyyy (ngày vào/ra gần nhất của người ở)") —
+  kết thúc sẽ ghi ngày dọn đi = ngày kết thúc cho người còn ở, nên không được trước ngày vào của họ.
+  `ContractResponse.earliestEndDate` trả giá trị đó cho hợp đồng ACTIVE (`null` khi đã ENDED) để frontend đặt `min` cho ô ngày.
 - Trả cọc: chỉ cho hợp đồng ENDED (ACTIVE → 409). Người nhận phải là người từng ở theo hợp đồng; ngày trả
   ≥ ngày bắt đầu hợp đồng và ≤ hôm nay. Đánh dấu lại thì ghi đè; `DELETE` bỏ đánh dấu.
 - Endpoint:
