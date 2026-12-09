@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Printer, Trash2 } from 'lucide-react'
+import { listContracts } from '../api/contracts'
 import { createRoom, deleteRoom, listRooms, updateRoom } from '../api/rooms'
 import type { RoomRequest, RoomResponse } from '../api/types'
 import DataTable from '../components/DataTable'
@@ -70,6 +71,46 @@ function ActionsCell({ room }: { room: RoomResponse }) {
   )
 }
 
+// Một dòng của bản in danh sách phòng: tên người đứng tên hợp đồng đang hiệu lực (null = phòng trống)
+interface PrintRow {
+  room: RoomResponse
+  tenantName: string | null
+}
+
+// Bảng chỉ hiện khi in (.print-only); bảng trên màn hình bị ẩn khi in (.no-print) để không in hai lần
+function RoomPrintTable({ rows }: { rows: PrintRow[] }) {
+  return (
+    <div className="print-only">
+      <h2>Danh sách phòng</h2>
+      <table className="table-responsive">
+        <thead>
+          <tr>
+            <th>Phòng</th>
+            <th>Tình trạng</th>
+            <th>Người thuê</th>
+            <th className="num">Tiền phòng</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ room, tenantName }) => (
+            <tr key={room.id}>
+              <td data-label="Phòng">{room.code}</td>
+              <td data-label="Tình trạng">
+                {room.occupied ? 'Đang thuê' : 'Trống'}
+                {room.hasDebt && ', còn nợ'}
+              </td>
+              <td data-label="Người thuê">{tenantName ?? ''}</td>
+              <td data-label="Tiền phòng" className="num">
+                {formatVnd(room.monthlyRent)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 const column = columnsFor<RoomResponse>()
 const columns = [
   column.accessor('code', {
@@ -111,9 +152,36 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [creating, setCreating] = useState(false)
   // Phòng đang mở trong khung sửa (null = khung đóng)
   const [draft, setDraft] = useState<RoomDraft | null>(null)
+  // Bản in danh sách phòng: dựng khi bấm "In danh sách" (cần tên người thuê từ hợp đồng), vẽ xong thì mở hộp in
+  const [printRows, setPrintRows] = useState<PrintRow[] | null>(null)
+  const [preparingPrint, setPreparingPrint] = useState(false)
+  // Tăng mỗi lần bấm để bấm lại vẫn mở hộp in (kể cả khi dữ liệu không đổi)
+  const [printRequest, setPrintRequest] = useState(0)
+
+  useEffect(() => {
+    if (printRequest > 0) window.print()
+  }, [printRequest])
+
+  async function handlePrint() {
+    if (!rooms) return
+    setPreparingPrint(true)
+    try {
+      const contracts = await listContracts('ACTIVE')
+      const tenantByRoom = new Map(contracts.map((c) => [c.roomId, c.tenantName]))
+      const sorted = [...rooms].sort((a, b) => a.code.localeCompare(b.code, 'vi', { numeric: true }))
+      setPrintRows(sorted.map((room) => ({ room, tenantName: tenantByRoom.get(room.id) ?? null })))
+      setPrintRequest((n) => n + 1)
+      setError('')
+    } catch (e) {
+      setError(`Không chuẩn bị được bản in: ${(e as Error).message}`)
+    } finally {
+      setPreparingPrint(false)
+    }
+  }
 
   async function reload() {
     setRooms(await listRooms())
+    setPrintRows(null) // danh sách đổi: bản in cũ không còn đúng, dựng lại khi bấm In
   }
 
   useEffect(() => {
@@ -182,10 +250,22 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     <section>
       <div className="page-header">
         <h1>Phòng</h1>
-        <button type="button" className="btn btn-primary" onClick={openCreate}>
-          <Plus size={18} aria-hidden="true" />
-          Thêm phòng
-        </button>
+        <div className="page-header-tools">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={!rooms || rooms.length === 0 || preparingPrint}
+            title={!rooms || rooms.length === 0 ? 'Chưa có phòng nào để in' : undefined}
+            onClick={() => void handlePrint()}
+          >
+            <Printer size={18} aria-hidden="true" />
+            In danh sách
+          </button>
+          <button type="button" className="btn btn-primary" onClick={openCreate}>
+            <Plus size={18} aria-hidden="true" />
+            Thêm phòng
+          </button>
+        </div>
       </div>
       {error && (
         <p role="alert" className="alert-error">
@@ -198,15 +278,19 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
       ) : rooms.length === 0 ? (
         <p className="empty-state">Chưa có phòng nào. Bấm “Thêm phòng” để thêm phòng đầu tiên.</p>
       ) : (
-        <RoomRowContext.Provider value={rowActions}>
-          <DataTable
-            data={rooms}
-            columns={columns}
-            getRowId={(room) => String(room.id)}
-            rowClick={{ open: openDraft, label: (room) => `Sửa phòng ${room.code}` }}
-          />
-        </RoomRowContext.Provider>
+        // Đã dựng bản in: bảng màn hình không in (chỉ in bảng gọn ở dưới)
+        <div className={printRows ? 'no-print' : undefined}>
+          <RoomRowContext.Provider value={rowActions}>
+            <DataTable
+              data={rooms}
+              columns={columns}
+              getRowId={(room) => String(room.id)}
+              rowClick={{ open: openDraft, label: (room) => `Sửa phòng ${room.code}` }}
+            />
+          </RoomRowContext.Provider>
+        </div>
       )}
+      {printRows && <RoomPrintTable rows={printRows} />}
 
       {creating && (
         <FormDialog

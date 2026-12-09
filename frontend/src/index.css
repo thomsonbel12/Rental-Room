@@ -1169,6 +1169,13 @@
 }
 
 /* 10. In ấn: hoá đơn gọn trên một tờ A5, luôn nền trắng chữ đen --------- */
+/* Phần chỉ để in (vd bảng "In danh sách" ở trang Phòng): ẩn trên màn hình */
+@media screen {
+  .print-only {
+    display: none;
+  }
+}
+
 @page {
   size: A5;
   margin: 12mm;

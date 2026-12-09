@@ -11,6 +11,48 @@ async function openCreate() {
   return screen.getByRole('dialog', { name: 'Thêm phòng' })
 }
 
+describe('RoomsPage — In danh sách', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('builds a print table with status and the tenant of the active contract, then opens the print dialog', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    mockApi({
+      'GET /api/rooms': () =>
+        jsonResponse([
+          { id: 2, code: 'P102', monthlyRent: 2000000, note: null, occupied: false, hasDebt: false },
+          { id: 1, code: 'P101', monthlyRent: 2500000, note: null, occupied: true, hasDebt: true },
+        ]),
+      'GET /api/contracts?status=ACTIVE': () => jsonResponse([{ id: 9, roomId: 1, tenantName: 'Nguyễn Văn An' }]),
+    })
+    render(<RoomsPage />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'In danh sách' }))
+
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1))
+    const printTable = screen.getByRole('heading', { name: 'Danh sách phòng' }).nextElementSibling as HTMLElement
+    const rows = within(printTable)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => Array.from(row.querySelectorAll('td')).map((td) => td.textContent))
+    expect(rows).toEqual([
+      ['P101', 'Đang thuê, còn nợ', 'Nguyễn Văn An', formatVnd(2500000)],
+      ['P102', 'Trống', '', formatVnd(2000000)],
+    ])
+    // bảng trên màn hình không in lần nữa
+    expect(screen.getByRole('row', { name: 'Sửa phòng P101' }).closest('.no-print')).not.toBeNull()
+  })
+
+  it('is disabled when there is no room', async () => {
+    mockApi({ 'GET /api/rooms': () => jsonResponse([]) })
+    render(<RoomsPage />)
+
+    await screen.findByText(/Chưa có phòng nào/)
+    expect(screen.getByRole('button', { name: 'In danh sách' })).toBeDisabled()
+  })
+})
+
 describe('RoomsPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
