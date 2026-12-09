@@ -15,6 +15,14 @@ function popoverOpen(): boolean {
   return document.querySelector('.popover') !== null
 }
 
+// Hộp thoại khác đang mở chồng lên hộp này (vd "Chọn người ở cùng" mở từ form Tạo hợp đồng):
+// phím Escape / Tab là của hộp trên cùng — hộp mở sau nằm sau trong <body>
+function coveredByAnotherDialog(dialog: HTMLElement | null): boolean {
+  const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]')
+  const top = dialogs[dialogs.length - 1]
+  return dialog !== null && top !== undefined && top !== dialog
+}
+
 // Hành vi bàn phím chung của hộp thoại (Modal) và khung sửa (EditDrawer):
 // khi mở, focus vào ô đầu tiên của phần nội dung (bodyRef), không có thì ô đầu của cả hộp;
 // Escape gọi onClose; Tab chỉ đi vòng trong hộp; khi đóng (unmount), focus trả về phần tử đã mở nó.
@@ -35,7 +43,7 @@ export function useDialogFocus(
     first?.focus()
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (popoverOpen()) return
+      if (popoverOpen() || coveredByAnotherDialog(dialogRef.current)) return
       if (event.key === 'Escape') {
         onCloseRef.current()
         return

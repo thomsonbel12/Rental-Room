@@ -31,7 +31,55 @@ function Harness({ onClose }: { onClose: () => void }) {
   )
 }
 
+// Hộp thoại mở từ trong hộp thoại khác (vd "Chọn người ở cùng" trong form Tạo hợp đồng)
+function NestedHarness({ onCloseOuter }: { onCloseOuter: () => void }) {
+  const [inner, setInner] = useState(false)
+  return (
+    <>
+      <Modal title="Hộp ngoài" onClose={onCloseOuter}>
+        <button type="button" onClick={() => setInner(true)}>
+          Mở hộp trong
+        </button>
+      </Modal>
+      {inner && (
+        <Modal title="Hộp trong" onClose={() => setInner(false)}>
+          <input aria-label="Ô trong" />
+          <button type="button">Nút trong</button>
+        </Modal>
+      )}
+    </>
+  )
+}
+
 describe('Modal', () => {
+  it('a dialog opened on top takes Escape and Tab for itself', async () => {
+    const onCloseOuter = vi.fn()
+    render(<NestedHarness onCloseOuter={onCloseOuter} />)
+    const opener = screen.getByRole('button', { name: 'Mở hộp trong' })
+    await userEvent.click(opener)
+
+    expect(screen.getByLabelText('Ô trong')).toHaveFocus()
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Nút trong' })).toHaveFocus()
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Hộp trong' })).toBeNull()
+    expect(onCloseOuter).not.toHaveBeenCalled()
+    expect(opener).toHaveFocus()
+
+    await userEvent.keyboard('{Escape}')
+    expect(onCloseOuter).toHaveBeenCalledTimes(1)
+  })
+
+  it('has a close button that can be disabled', () => {
+    render(
+      <Modal title="Hộp khoá" onClose={vi.fn()} closeDisabled>
+        <p>Nội dung</p>
+      </Modal>,
+    )
+    expect(screen.getByRole('button', { name: 'Đóng' })).toBeDisabled()
+  })
+
   it('is a labelled dialog in <body>, focuses the first field and returns focus on Escape', async () => {
     const onClose = vi.fn()
     const { container } = render(<Harness onClose={onClose} />)

@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { createRoom, deleteRoom, listRooms, updateRoom } from '../api/rooms'
 import type { RoomRequest, RoomResponse } from '../api/types'
 import DataTable from '../components/DataTable'
 import EditDrawer from '../components/EditDrawer'
+import FormDialog from '../components/FormDialog'
 import IconButton from '../components/IconButton'
 import { columnsFor } from '../lib/dataTable'
 import MoneyInput from '../components/MoneyInput'
@@ -106,6 +106,8 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [code, setCode] = useState('')
   const [monthlyRent, setMonthlyRent] = useState('')
   const [note, setNote] = useState('')
+  // Hộp thoại Thêm phòng đang mở
+  const [creating, setCreating] = useState(false)
   // Phòng đang mở trong khung sửa (null = khung đóng)
   const [draft, setDraft] = useState<RoomDraft | null>(null)
 
@@ -119,18 +121,25 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
       .catch((e: Error) => setError(e.message))
   }, [])
 
-  async function handleCreate(event: FormEvent) {
-    event.preventDefault()
+  // Mỗi lần mở là một form trống
+  function openCreate() {
+    setCode('')
+    setMonthlyRent('')
+    setNote('')
+    setCreating(true)
+  }
+
+  // Lỗi khi thêm: FormDialog bắt và hiện trong hộp (hộp vẫn mở).
+  // Thêm xong: tải lại bảng (lỗi tải lại hiện ở trang) rồi đóng hộp.
+  async function handleCreate() {
+    await createRoom(toRequest(code, monthlyRent, note))
     try {
-      await createRoom(toRequest(code, monthlyRent, note))
       await reload()
-      setCode('')
-      setMonthlyRent('')
-      setNote('')
       setError('')
     } catch (e) {
       setError((e as Error).message)
     }
+    setCreating(false)
   }
 
   function openDraft(room: RoomResponse) {
@@ -172,6 +181,10 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     <section>
       <div className="page-header">
         <h1>Phòng</h1>
+        <button type="button" className="btn btn-primary" onClick={openCreate}>
+          <Plus size={18} aria-hidden="true" />
+          Thêm phòng
+        </button>
       </div>
       {error && (
         <p role="alert" className="alert-error">
@@ -179,30 +192,10 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         </p>
       )}
 
-      <form className="card form-grid" aria-label="Thêm phòng" onSubmit={handleCreate}>
-        <label className="field">
-          Mã phòng
-          <input className="uppercase" value={code} onChange={(e) => setCode(e.target.value)} required />
-        </label>
-        <label className="field">
-          Tiền phòng
-          <MoneyInput value={monthlyRent} onChange={setMonthlyRent} required />
-        </label>
-        <label className="field">
-          Ghi chú
-          <input value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary">
-            Thêm
-          </button>
-        </div>
-      </form>
-
       {rooms === null ? (
         !error && <p>Đang tải...</p>
       ) : rooms.length === 0 ? (
-        <p className="empty-state">Chưa có phòng nào. Thêm phòng đầu tiên ở khung phía trên.</p>
+        <p className="empty-state">Chưa có phòng nào. Bấm “Thêm phòng” để thêm phòng đầu tiên.</p>
       ) : (
         <RoomRowContext.Provider value={rowActions}>
           <DataTable
@@ -212,6 +205,23 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
             rowClick={{ open: openDraft, label: (room) => `Sửa phòng ${room.code}` }}
           />
         </RoomRowContext.Provider>
+      )}
+
+      {creating && (
+        <FormDialog title="Thêm phòng" submitLabel="Thêm" onClose={() => setCreating(false)} onSubmit={handleCreate}>
+          <label className="field">
+            Mã phòng
+            <input className="uppercase" value={code} onChange={(e) => setCode(e.target.value)} required />
+          </label>
+          <label className="field">
+            Tiền phòng
+            <MoneyInput value={monthlyRent} onChange={setMonthlyRent} required />
+          </label>
+          <label className="field">
+            Ghi chú
+            <input value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
+        </FormDialog>
       )}
 
       {draft && (

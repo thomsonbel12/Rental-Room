@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
-import { IdCard, Motorbike, Trash2 } from 'lucide-react'
+import { IdCard, Motorbike, Plus, Trash2 } from 'lucide-react'
 import { createTenant, deleteTenant, listTenants, updateTenant } from '../api/tenants'
 import type { TenantRequest, TenantResponse } from '../api/types'
 import DataTable from '../components/DataTable'
 import EditDrawer from '../components/EditDrawer'
+import FormDialog from '../components/FormDialog'
 import IconButton from '../components/IconButton'
 import ResidenceBadge from '../components/ResidenceBadge'
 import { columnsFor } from '../lib/dataTable'
@@ -197,6 +197,8 @@ function TenantsPage() {
   const [tenants, setTenants] = useState<TenantResponse[] | null>(null)
   const [error, setError] = useState('')
   const [fields, setFields] = useState<TenantFields>(EMPTY_FIELDS)
+  // Hộp thoại Thêm người thuê đang mở
+  const [creating, setCreating] = useState(false)
   // Người thuê đang mở trong khung sửa (null = khung đóng)
   const [draft, setDraft] = useState<TenantDraft | null>(null)
   // Người thuê đang mở hộp thoại Xe
@@ -212,16 +214,23 @@ function TenantsPage() {
       .catch((e: Error) => setError(e.message))
   }, [])
 
-  async function handleCreate(event: FormEvent) {
-    event.preventDefault()
+  // Mỗi lần mở là một form trống
+  function openCreate() {
+    setFields(EMPTY_FIELDS)
+    setCreating(true)
+  }
+
+  // Lỗi khi thêm: FormDialog bắt và hiện trong hộp (hộp vẫn mở).
+  // Thêm xong: tải lại bảng (lỗi tải lại hiện ở trang) rồi đóng hộp.
+  async function handleCreate() {
+    await createTenant(toRequest(fields))
     try {
-      await createTenant(toRequest(fields))
       await reload()
-      setFields(EMPTY_FIELDS)
       setError('')
     } catch (e) {
       setError((e as Error).message)
     }
+    setCreating(false)
   }
 
   // Lỗi khi lưu: EditDrawer bắt và hiện trong khung (khung vẫn mở).
@@ -271,6 +280,10 @@ function TenantsPage() {
     <section>
       <div className="page-header">
         <h1>Người thuê</h1>
+        <button type="button" className="btn btn-primary" onClick={openCreate}>
+          <Plus size={18} aria-hidden="true" />
+          Thêm người thuê
+        </button>
       </div>
       {error && (
         <p role="alert" className="alert-error">
@@ -278,19 +291,10 @@ function TenantsPage() {
         </p>
       )}
 
-      <form className="card form-grid" aria-label="Thêm người thuê" onSubmit={handleCreate}>
-        <TenantInputs fields={fields} onChange={setField} />
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary">
-            Thêm
-          </button>
-        </div>
-      </form>
-
       {tenants === null ? (
         !error && <p>Đang tải...</p>
       ) : tenants.length === 0 ? (
-        <p className="empty-state">Chưa có người thuê nào. Thêm người thuê ở khung phía trên.</p>
+        <p className="empty-state">Chưa có người thuê nào. Bấm “Thêm người thuê” để thêm người đầu tiên.</p>
       ) : (
         <TenantRowContext.Provider value={rowActions}>
           <DataTable
@@ -300,6 +304,12 @@ function TenantsPage() {
             rowClick={{ open: (tenant) => setDraft(toDraft(tenant)), label: (tenant) => `Sửa người thuê ${tenant.fullName}` }}
           />
         </TenantRowContext.Provider>
+      )}
+
+      {creating && (
+        <FormDialog title="Thêm người thuê" submitLabel="Thêm" onClose={() => setCreating(false)} onSubmit={handleCreate}>
+          <TenantInputs fields={fields} onChange={setField} />
+        </FormDialog>
       )}
 
       {draft && (

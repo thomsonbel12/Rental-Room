@@ -203,6 +203,11 @@
     @apply min-h-[3.875rem];
   }
 
+  /* Nhóm bên phải đầu trang khi có nhiều thứ (vd ô Tháng + nút Ghi khoản chi): nút canh đáy với ô */
+  .page-header-tools {
+    @apply flex flex-wrap items-end gap-3;
+  }
+
   /* Kính: nền trong (--glass-card), làm mờ + tăng độ bão hoà màu phía sau, viền sáng mảnh */
   .card {
     @apply mb-4 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-[1.75] sm:p-5;
@@ -1349,6 +1354,32 @@
 
   .modal-actions {
     @apply mt-4 justify-end;
+  }
+
+  /* Điện thoại: hộp thoại thành tấm trượt lên từ mép dưới, rộng hết màn hình; phần nội dung tự cuộn */
+  @media (width < 40rem) {
+    .modal-backdrop {
+      @apply items-end p-0;
+    }
+
+    .modal {
+      @apply max-h-[92dvh] max-w-none rounded-b-none border-x-0 border-b-0;
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+  }
+
+  /* Form Thêm / Tạo trong hộp thoại (FormDialog.tsx): lỗi, lưới ô nhập, hàng nút dính đáy phần cuộn */
+  .form-dialog {
+    @apply flex flex-col gap-4;
+  }
+
+  /* Hàng nút dính đúng mép dưới vùng cuộn: bỏ khoảng trống cuối của .modal-body để chữ không lọt xuống dưới hàng nút */
+  .modal-body:has(> .form-dialog) {
+    @apply pb-0;
+  }
+
+  .form-dialog-actions {
+    @apply sticky bottom-0 justify-end border-t border-line bg-surface pt-3 pb-1;
   }
 
   /* Khung sửa trượt từ phải (EditDrawer.tsx, portal vào <body>, cùng tầng với hộp thoại). Điện thoại: phủ toàn màn hình;

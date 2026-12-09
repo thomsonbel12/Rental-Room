@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { FileX2, HandCoins, Undo2, UserPlus, X } from 'lucide-react'
+import { FileX2, HandCoins, Plus, Undo2, UserPlus, X } from 'lucide-react'
 import {
   clearDepositRefund,
   createContract,
@@ -23,6 +23,7 @@ import { formatDate, formatVnd } from '../lib/format'
 import type { OpenRoom } from '../navigation'
 import MoneyInput from '../components/MoneyInput'
 import DateInput from '../components/DateInput'
+import FormDialog from '../components/FormDialog'
 import IconButton from '../components/IconButton'
 import Modal from '../components/Modal'
 import TenantPicker from '../components/TenantPicker'
@@ -65,6 +66,8 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [endDate, setEndDate] = useState('')
   const [endError, setEndError] = useState('')
 
+  // Hộp thoại Tạo hợp đồng đang mở
+  const [creating, setCreating] = useState(false)
   const [roomId, setRoomId] = useState('')
   const [tenantId, setTenantId] = useState('')
   const [startDate, setStartDate] = useState(today())
@@ -136,33 +139,41 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     if (room) setMonthlyRent(String(room.monthlyRent))
   }
 
-  async function handleCreate(event: FormEvent) {
-    event.preventDefault()
+  // Mỗi lần mở là một form trống (ngày bắt đầu: hôm nay)
+  function openCreate() {
+    setRoomId('')
+    setTenantId('')
+    setStartDate(today())
+    setMonthlyRent('')
+    setDeposit('')
+    setStartElectricity('')
+    setStartWater('')
+    setExpectedEndDate('')
+    setOccupantIds([])
+    setCreating(true)
+  }
+
+  // Lỗi khi tạo: FormDialog bắt và hiện trong hộp (hộp vẫn mở).
+  // Tạo xong: tải lại bảng + danh sách đang ở (lỗi tải lại hiện ở trang) rồi đóng hộp.
+  async function handleCreate() {
+    await createContract({
+      roomId: Number(roomId),
+      tenantId: Number(tenantId),
+      startDate,
+      monthlyRent: Number(monthlyRent),
+      deposit: Number(deposit),
+      startElectricity: Number(startElectricity),
+      startWater: Number(startWater),
+      expectedEndDate: expectedEndDate || null,
+      occupantIds,
+    })
     try {
-      await createContract({
-        roomId: Number(roomId),
-        tenantId: Number(tenantId),
-        startDate,
-        monthlyRent: Number(monthlyRent),
-        deposit: Number(deposit),
-        startElectricity: Number(startElectricity),
-        startWater: Number(startWater),
-        expectedEndDate: expectedEndDate || null,
-        occupantIds,
-      })
       await reload()
-      setRoomId('')
-      setTenantId('')
-      setMonthlyRent('')
-      setDeposit('')
-      setStartElectricity('')
-      setStartWater('')
-      setExpectedEndDate('')
-      setOccupantIds([])
       setError('')
     } catch (e) {
       setError((e as Error).message)
     }
+    setCreating(false)
   }
 
   function openEnd(contract: ContractResponse) {
@@ -232,6 +243,10 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     <section>
       <div className="page-header">
         <h1>Hợp đồng</h1>
+        <button type="button" className="btn btn-primary" onClick={openCreate}>
+          <Plus size={18} aria-hidden="true" />
+          Tạo hợp đồng
+        </button>
       </div>
       {error && (
         <p role="alert" className="alert-error">
@@ -239,97 +254,100 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         </p>
       )}
 
-      <form className="card form-grid" onSubmit={handleCreate}>
-        <label className="field">
-          Phòng
-          <select value={roomId} onChange={(e) => handleRoomChange(e.target.value)} required>
-            <option value="">-- Chọn phòng --</option>
-            {rooms.map((room) => (
-              <option key={room.id} value={room.id}>
-                {room.code}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Người thuê
-          <select value={tenantId} onChange={(e) => handleTenantChange(e.target.value)} required>
-            <option value="">-- Chọn người thuê --</option>
-            {tenants.map((tenant) => (
-              <option key={tenant.id} value={tenant.id}>
-                {tenant.fullName}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Ngày bắt đầu
-          <DateInput value={startDate} onChange={setStartDate} required />
-        </label>
-        <label className="field">
-          Hết hạn dự kiến
-          <DateInput min={startDate} value={expectedEndDate} onChange={setExpectedEndDate} />
-        </label>
-        <label className="field">
-          Tiền phòng
-          <MoneyInput value={monthlyRent} onChange={setMonthlyRent} required />
-        </label>
-        <label className="field">
-          Tiền cọc
-          <MoneyInput value={deposit} onChange={setDeposit} required />
-        </label>
-        <label className="field">
-          Chỉ số điện lúc nhận phòng
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={startElectricity}
-            onChange={(e) => setStartElectricity(e.target.value)}
-            required
-          />
-        </label>
-        <label className="field">
-          Chỉ số nước lúc nhận phòng
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={startWater}
-            onChange={(e) => setStartWater(e.target.value)}
-            required
-          />
-        </label>
-        <fieldset className="occupant-picker">
-          <legend>Người ở cùng</legend>
-          {chosenOccupants.length === 0 ? (
-            <span className="text-ink-muted">Chưa chọn ai.</span>
-          ) : (
-            chosenOccupants.map((t) => (
-              <span key={t.id} className="occupant-chip">
-                {t.fullName}
-                <button
-                  type="button"
-                  className="occupant-chip-remove"
-                  aria-label={`Bỏ ${t.fullName}`}
-                  onClick={() => removeOccupant(t.id)}
-                >
-                  <X size={16} aria-hidden="true" />
-                </button>
-              </span>
-            ))
-          )}
-          <button type="button" className="btn btn-secondary" onClick={() => setDraftOccupantIds(occupantIds)}>
-            <UserPlus size={18} aria-hidden="true" />
-            Chọn người ở cùng
-          </button>
-        </fieldset>
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary">
-            Tạo hợp đồng
-          </button>
-        </div>
-      </form>
+      {creating && (
+        <FormDialog
+          title="Tạo hợp đồng"
+          submitLabel="Tạo hợp đồng"
+          wide
+          onClose={() => setCreating(false)}
+          onSubmit={handleCreate}
+        >
+          <label className="field">
+            Phòng
+            <select value={roomId} onChange={(e) => handleRoomChange(e.target.value)} required>
+              <option value="">-- Chọn phòng --</option>
+              {rooms.map((room) => (
+                <option key={room.id} value={room.id}>
+                  {room.code}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Người thuê
+            <select value={tenantId} onChange={(e) => handleTenantChange(e.target.value)} required>
+              <option value="">-- Chọn người thuê --</option>
+              {tenants.map((tenant) => (
+                <option key={tenant.id} value={tenant.id}>
+                  {tenant.fullName}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Ngày bắt đầu
+            <DateInput value={startDate} onChange={setStartDate} required />
+          </label>
+          <label className="field">
+            Hết hạn dự kiến
+            <DateInput min={startDate} value={expectedEndDate} onChange={setExpectedEndDate} />
+          </label>
+          <label className="field">
+            Tiền phòng
+            <MoneyInput value={monthlyRent} onChange={setMonthlyRent} required />
+          </label>
+          <label className="field">
+            Tiền cọc
+            <MoneyInput value={deposit} onChange={setDeposit} required />
+          </label>
+          <label className="field">
+            Chỉ số điện lúc nhận phòng
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value={startElectricity}
+              onChange={(e) => setStartElectricity(e.target.value)}
+              required
+            />
+          </label>
+          <label className="field">
+            Chỉ số nước lúc nhận phòng
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value={startWater}
+              onChange={(e) => setStartWater(e.target.value)}
+              required
+            />
+          </label>
+          <fieldset className="occupant-picker">
+            <legend>Người ở cùng</legend>
+            {chosenOccupants.length === 0 ? (
+              <span className="text-ink-muted">Chưa chọn ai.</span>
+            ) : (
+              chosenOccupants.map((t) => (
+                <span key={t.id} className="occupant-chip">
+                  {t.fullName}
+                  <button
+                    type="button"
+                    className="occupant-chip-remove"
+                    aria-label={`Bỏ ${t.fullName}`}
+                    onClick={() => removeOccupant(t.id)}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </span>
+              ))
+            )}
+            <button type="button" className="btn btn-secondary" onClick={() => setDraftOccupantIds(occupantIds)}>
+              <UserPlus size={18} aria-hidden="true" />
+              Chọn người ở cùng
+            </button>
+          </fieldset>
+        </FormDialog>
+      )}
 
       {draftOccupantIds && (
         <Modal title="Chọn người ở cùng" onClose={() => setDraftOccupantIds(null)}>

@@ -12,12 +12,15 @@ export default function Modal({
   onClose,
   children,
   wide = false,
+  closeDisabled = false,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   // Hộp rộng hơn cho nội dung có bảng nhiều cột (mặc định: hẹp, vừa một form)
   wide?: boolean
+  // Khoá nút Đóng (vd đang lưu ở FormDialog); Escape / nền mờ vẫn gọi onClose, FormDialog tự bỏ qua lúc đó
+  closeDisabled?: boolean
 }) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -42,7 +45,7 @@ export default function Modal({
       >
         <div className="modal-header">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="btn btn-secondary modal-close" onClick={onClose} aria-label="Đóng">
+          <button type="button" className="btn btn-secondary modal-close" onClick={onClose} aria-label="Đóng" disabled={closeDisabled}>
             <X size={18} aria-hidden="true" />
           </button>
         </div>

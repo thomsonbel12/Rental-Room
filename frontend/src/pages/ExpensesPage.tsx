@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { createExpense, deleteExpense, listExpenses } from '../api/expenses'
 import type { ExpenseCategory, ExpenseResponse, Period } from '../api/types'
+import FormDialog from '../components/FormDialog'
 import IconButton from '../components/IconButton'
 import MoneyInput from '../components/MoneyInput'
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS } from '../lib/expenses'
@@ -28,6 +28,8 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
   const [period, setPeriod] = useState<Period>(initialPeriod ?? todayIso().slice(0, 7))
   const [expenses, setExpenses] = useState<ExpenseResponse[] | null>(null)
   const [error, setError] = useState('')
+  // Hộp thoại Ghi khoản chi đang mở
+  const [creating, setCreating] = useState(false)
   const [date, setDate] = useState(() => defaultDate(period))
   const [category, setCategory] = useState<ExpenseCategory>('REPAIR')
   const [description, setDescription] = useState('')
@@ -53,24 +55,32 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
     setExpenses(null)
     setError('')
     setPeriod(value)
-    setDate(defaultDate(value))
   }
 
   async function reload() {
     setExpenses(await listExpenses(period))
   }
 
-  async function handleCreate(event: FormEvent) {
-    event.preventDefault()
+  // Mỗi lần mở là một form trống, ngày gợi ý theo tháng đang xem
+  function openCreate() {
+    setDate(defaultDate(period))
+    setCategory('REPAIR')
+    setDescription('')
+    setAmount('')
+    setCreating(true)
+  }
+
+  // Lỗi khi ghi: FormDialog bắt và hiện trong hộp (hộp vẫn mở).
+  // Ghi xong: tải lại danh sách (lỗi tải lại hiện ở trang) rồi đóng hộp.
+  async function handleCreate() {
+    await createExpense({ date, category, description: description.trim(), amount: Number(amount) })
     try {
-      await createExpense({ date, category, description: description.trim(), amount: Number(amount) })
       await reload()
-      setDescription('')
-      setAmount('')
       setError('')
     } catch (e) {
       setError((e as Error).message)
     }
+    setCreating(false)
   }
 
   async function handleDelete(expense: ExpenseResponse) {
@@ -91,10 +101,16 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
     <section>
       <div className="page-header">
         <h1>Thu chi</h1>
-        <label className="field w-48">
-          Tháng
-          <MonthInput value={period} onChange={handlePeriodChange} />
-        </label>
+        <div className="page-header-tools">
+          <label className="field w-48">
+            Tháng
+            <MonthInput value={period} onChange={handlePeriodChange} />
+          </label>
+          <button type="button" className="btn btn-primary" onClick={openCreate}>
+            <Plus size={18} aria-hidden="true" />
+            Ghi khoản chi
+          </button>
+        </div>
       </div>
       {error && (
         <p role="alert" className="alert-error">
@@ -102,35 +118,32 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
         </p>
       )}
 
-      <form className="card form-grid" aria-label="Ghi khoản chi" onSubmit={handleCreate}>
-        <label className="field">
-          Ngày chi
-          <DateInput min={first} max={last} value={date} onChange={setDate} required />
-        </label>
-        <label className="field">
-          Loại chi
-          <select value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>
-            {EXPENSE_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {EXPENSE_CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Nội dung
-          <input value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} required />
-        </label>
-        <label className="field">
-          Số tiền
-          <MoneyInput value={amount} onChange={setAmount} required />
-        </label>
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary">
-            Ghi khoản chi
-          </button>
-        </div>
-      </form>
+      {creating && (
+        <FormDialog title="Ghi khoản chi" submitLabel="Ghi khoản chi" onClose={() => setCreating(false)} onSubmit={handleCreate}>
+          <label className="field">
+            Ngày chi
+            <DateInput min={first} max={last} value={date} onChange={setDate} required />
+          </label>
+          <label className="field">
+            Loại chi
+            <select value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>
+              {EXPENSE_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {EXPENSE_CATEGORY_LABELS[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Nội dung
+            <input value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} required />
+          </label>
+          <label className="field">
+            Số tiền
+            <MoneyInput value={amount} onChange={setAmount} required />
+          </label>
+        </FormDialog>
+      )}
 
       {expenses === null ? (
         !error && <p>Đang tải...</p>

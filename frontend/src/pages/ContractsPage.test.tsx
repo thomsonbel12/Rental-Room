@@ -43,6 +43,14 @@ async function fillRequiredNumbers() {
   }
 }
 
+// Mở hộp thoại Tạo hợp đồng bằng nút ở đầu trang, chờ danh sách phòng tải xong
+async function openCreate() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Tạo hợp đồng' }))
+  const dialog = screen.getByRole('dialog', { name: 'Tạo hợp đồng' })
+  await within(dialog).findByRole('option', { name: 'P101' })
+  return dialog
+}
+
 describe('ContractsPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -73,12 +81,12 @@ describe('ContractsPage', () => {
       'POST /api/contracts': () => jsonResponse(activeContract, 201),
     })
     render(<ContractsPage />)
-    await screen.findByRole('option', { name: 'P101' })
-    await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
-    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'NGUYỄN VĂN A')
+    const form = await openCreate()
+    await userEvent.selectOptions(within(form).getByLabelText('Phòng'), 'P101')
+    await userEvent.selectOptions(within(form).getByLabelText('Người thuê'), 'NGUYỄN VĂN A')
     await fillRequiredNumbers()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Chọn người ở cùng' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Chọn người ở cùng' }))
     const dialog = screen.getByRole('dialog', { name: 'Chọn người ở cùng' })
     expect(within(dialog).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual([
       'TRẦN THỊ B — 0912345678',
@@ -86,16 +94,21 @@ describe('ContractsPage', () => {
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'TRẦN THỊ B — 0912345678' }))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Xong' }))
 
-    expect(screen.queryByRole('dialog')).toBeNull()
-    const chosen = screen.getByRole('group', { name: 'Người ở cùng' })
+    // hộp chọn đóng, form Tạo hợp đồng vẫn mở với người vừa chọn
+    expect(screen.queryByRole('dialog', { name: 'Chọn người ở cùng' })).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Tạo hợp đồng' })).toBeInTheDocument()
+    const chosen = within(form).getByRole('group', { name: 'Người ở cùng' })
     expect(within(chosen).getByText('TRẦN THỊ B')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Bỏ TRẦN THỊ B' })).toBeInTheDocument()
+    expect(within(form).getByRole('button', { name: 'Bỏ TRẦN THỊ B' })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Tạo hợp đồng' }))
     await waitFor(() => expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ tenantId: 8, occupantIds: [9] }))
-    // sau khi tạo: form trống lại và danh sách "đang ở" được tải lại
-    await waitFor(() => expect(within(chosen).queryByText('TRẦN THỊ B')).toBeNull())
+    // sau khi tạo: hộp đóng, danh sách "đang ở" được tải lại, mở lại thì form trống
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(fetchMock.mock.calls.filter(([url]) => url === '/api/contracts/living')).toHaveLength(2)
+    const reopened = await openCreate()
+    expect(within(reopened).getByLabelText('Phòng')).toHaveValue('')
+    expect(within(reopened).queryByRole('button', { name: 'Bỏ TRẦN THỊ B' })).toBeNull()
   })
 
   it('living list does not depend on the status filter', async () => {
@@ -107,11 +120,12 @@ describe('ContractsPage', () => {
       'GET /api/contracts/living': () => jsonResponse([{ tenantId: 10, roomCode: 'P102' }]),
     })
     render(<ContractsPage />)
-    await screen.findByRole('option', { name: 'P101' })
+    await screen.findByText('Chưa có hợp đồng nào.')
     await userEvent.selectOptions(screen.getByLabelText('Trạng thái'), 'ENDED')
     await screen.findByText('Chưa có hợp đồng nào.')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Chọn người ở cùng' }))
+    const form = await openCreate()
+    await userEvent.click(within(form).getByRole('button', { name: 'Chọn người ở cùng' }))
     const dialog = screen.getByRole('dialog', { name: 'Chọn người ở cùng' })
     expect(within(dialog).queryByRole('checkbox', { name: /PHẠM VĂN X/ })).toBeNull()
     expect(within(dialog).getAllByRole('checkbox')).toHaveLength(2)
@@ -125,16 +139,23 @@ describe('ContractsPage', () => {
       'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
-    await screen.findByRole('option', { name: 'P101' })
-    const opener = screen.getByRole('button', { name: 'Chọn người ở cùng' })
+    const form = await openCreate()
+    const opener = within(form).getByRole('button', { name: 'Chọn người ở cùng' })
 
     await userEvent.click(opener)
-    await userEvent.click(screen.getByRole('checkbox', { name: 'TRẦN THỊ B — 0912345678' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Đóng' }))
+    const picker = screen.getByRole('dialog', { name: 'Chọn người ở cùng' })
+    await userEvent.click(within(picker).getByRole('checkbox', { name: 'TRẦN THỊ B — 0912345678' }))
+    await userEvent.click(within(picker).getByRole('button', { name: 'Đóng' }))
 
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Chọn người ở cùng' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Bỏ TRẦN THỊ B' })).toBeNull()
     expect(opener).toHaveFocus()
+
+    // Escape trong hộp chọn chỉ đóng hộp chọn, form Tạo hợp đồng vẫn mở
+    await userEvent.click(opener)
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Chọn người ở cùng' })).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Tạo hợp đồng' })).toBeInTheDocument()
   })
 
   it('drops a co-occupant who becomes the named tenant', async () => {
@@ -146,17 +167,39 @@ describe('ContractsPage', () => {
       'POST /api/contracts': () => jsonResponse(activeContract, 201),
     })
     render(<ContractsPage />)
-    await screen.findByRole('option', { name: 'P101' })
-    await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
-    await userEvent.click(screen.getByRole('button', { name: 'Chọn người ở cùng' }))
+    const form = await openCreate()
+    await userEvent.selectOptions(within(form).getByLabelText('Phòng'), 'P101')
+    await userEvent.click(within(form).getByRole('button', { name: 'Chọn người ở cùng' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'TRẦN THỊ B — 0912345678' }))
     await userEvent.click(screen.getByRole('button', { name: 'Xong' }))
-    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'TRẦN THỊ B')
+    await userEvent.selectOptions(within(form).getByLabelText('Người thuê'), 'TRẦN THỊ B')
     expect(screen.queryByRole('button', { name: 'Bỏ TRẦN THỊ B' })).toBeNull()
     await fillRequiredNumbers()
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Tạo hợp đồng' }))
 
     await waitFor(() => expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ tenantId: 9, occupantIds: [] }))
+  })
+
+  it('shows the API error inside the Tạo hợp đồng popup and keeps the typed values', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+      'POST /api/contracts': () => jsonResponse({ message: 'Phòng P101 đang có hợp đồng còn hiệu lực' }, 409),
+    })
+    render(<ContractsPage />)
+    const form = await openCreate()
+    expect(form.closest('.modal')).toHaveClass('modal-wide')
+    await userEvent.selectOptions(within(form).getByLabelText('Phòng'), 'P101')
+    await userEvent.selectOptions(within(form).getByLabelText('Người thuê'), 'An')
+    await fillRequiredNumbers()
+    await userEvent.click(within(form).getByRole('button', { name: 'Tạo hợp đồng' }))
+
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Phòng P101 đang có hợp đồng còn hiệu lực')
+    expect(within(form).getByLabelText('Phòng')).toHaveValue('1')
+    await userEvent.click(within(form).getByRole('button', { name: 'Huỷ' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('occupants column shows people living there now', async () => {
@@ -220,22 +263,24 @@ describe('ContractsPage', () => {
       'POST /api/contracts': () => jsonResponse(activeContract, 201),
     })
     render(<ContractsPage />)
-    await screen.findByRole('option', { name: 'P101' })
-    await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
-    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'An')
+    let form = await openCreate()
+    await userEvent.selectOptions(within(form).getByLabelText('Phòng'), 'P101')
+    await userEvent.selectOptions(within(form).getByLabelText('Người thuê'), 'An')
     await fillRequiredNumbers()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Tạo hợp đồng' }))
     await waitFor(() =>
       expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ expectedEndDate: null }),
     )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     fetchMock.mockClear()
-    await userEvent.selectOptions(screen.getByLabelText('Phòng'), 'P101')
-    await userEvent.selectOptions(screen.getByLabelText('Người thuê'), 'An')
+    form = await openCreate()
+    await userEvent.selectOptions(within(form).getByLabelText('Phòng'), 'P101')
+    await userEvent.selectOptions(within(form).getByLabelText('Người thuê'), 'An')
     await fillRequiredNumbers()
-    await typeDate(userEvent, screen.getAllByPlaceholderText('dd/mm/yyyy')[1], '2027-11-30')
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo hợp đồng' }))
+    await typeDate(userEvent, within(form).getAllByPlaceholderText('dd/mm/yyyy')[1], '2027-11-30')
+    await userEvent.click(within(form).getByRole('button', { name: 'Tạo hợp đồng' }))
     await waitFor(() =>
       expect(sentBody(fetchMock, 'POST', '/api/contracts')).toMatchObject({ expectedEndDate: '2027-11-30' }),
     )
@@ -263,7 +308,8 @@ describe('ContractsPage', () => {
       'GET /api/contracts/living': () => jsonResponse([]),
     })
     render(<ContractsPage />)
-    await screen.findByRole('option', { name: 'P101' })
+    const form = await openCreate()
+    expect(within(form).getByLabelText('Phòng')).toHaveFocus()
 
     expect(screen.getByLabelText('Chỉ số điện lúc nhận phòng')).toBeInTheDocument()
     expect(screen.getByLabelText('Chỉ số nước lúc nhận phòng')).toBeInTheDocument()
@@ -584,11 +630,12 @@ describe('ContractsPage date inputs', () => {
       'GET /api/tenants': () => jsonResponse(tenants),
       'GET /api/contracts/living': () => jsonResponse([]),
     })
-    const { container } = render(<ContractsPage />)
+    render(<ContractsPage />)
     await screen.findByRole('button', { name: 'Kết thúc hợp đồng P101' })
-    expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
+    const form = await openCreate()
+    expect(document.querySelector('input[type="date"], input[type="month"]')).toBeNull()
 
-    const startInput = screen.getAllByPlaceholderText('dd/mm/yyyy')[0]
+    const startInput = within(form).getAllByPlaceholderText('dd/mm/yyyy')[0]
     await typeDate(userEvent, startInput, '2026-12-01')
     expect(startInput).toHaveValue('01/12/2026')
   })

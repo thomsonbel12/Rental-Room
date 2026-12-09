@@ -9,6 +9,12 @@ const NOV = '2026-11'
 const repair = { id: 1, date: '2026-11-05', category: 'REPAIR', description: 'Sửa ống nước', amount: 300_000 }
 const internet = { id: 2, date: '2026-11-20', category: 'INTERNET', description: 'Cước tháng 11', amount: 250_000 }
 
+// Mở hộp thoại Ghi khoản chi bằng nút ở đầu trang
+async function openCreate() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Ghi khoản chi' }))
+  return screen.getByRole('dialog', { name: 'Ghi khoản chi' })
+}
+
 describe('ExpensesPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -46,25 +52,45 @@ describe('ExpensesPage', () => {
     })
     render(<ExpensesPage initialPeriod={NOV} />)
     await screen.findByText('Chưa ghi khoản chi nào trong tháng 11/2026.')
+    expect(screen.queryByLabelText('Nội dung')).toBeNull()
 
-    const date = screen.getByPlaceholderText('dd/mm/yyyy')
+    let dialog = await openCreate()
+    const date = within(dialog).getByPlaceholderText('dd/mm/yyyy')
+    expect(date).toHaveFocus()
     await typeDate(userEvent, date, '2026-12-05')
     await userEvent.tab()
-    expect(screen.getByText('Ngày không được sau 30/11/2026')).toBeInTheDocument()
+    expect(within(dialog).getByText('Ngày không được sau 30/11/2026')).toBeInTheDocument()
     await typeDate(userEvent, date, '2026-11-05')
-    await userEvent.selectOptions(screen.getByLabelText('Loại chi'), 'Sửa chữa')
-    await userEvent.type(screen.getByLabelText('Nội dung'), '  Sửa ống nước ')
-    await userEvent.type(screen.getByLabelText('Số tiền'), '300000')
-    await userEvent.click(screen.getByRole('button', { name: 'Ghi khoản chi' }))
+    await userEvent.selectOptions(within(dialog).getByLabelText('Loại chi'), 'Sửa chữa')
+    await userEvent.type(within(dialog).getByLabelText('Nội dung'), '  Sửa ống nước ')
+    await userEvent.type(within(dialog).getByLabelText('Số tiền'), '300000')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Ghi khoản chi' }))
 
     expect(await screen.findByRole('table', { name: 'Khoản chi tháng 11/2026' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(sentBody(fetchMock, 'POST', '/api/expenses')).toEqual({
       date: '2026-11-05',
       category: 'REPAIR',
       description: 'Sửa ống nước',
       amount: 300_000,
     })
-    expect(screen.getByLabelText('Nội dung')).toHaveValue('')
+    dialog = await openCreate()
+    expect(within(dialog).getByLabelText('Nội dung')).toHaveValue('')
+  })
+
+  it('shows the API error inside the Ghi khoản chi popup and keeps it open', async () => {
+    mockApi({
+      [`GET /api/expenses?period=${NOV}`]: () => jsonResponse([]),
+      'POST /api/expenses': () => jsonResponse({ message: 'Số tiền phải lớn hơn 0' }, 400),
+    })
+    render(<ExpensesPage initialPeriod={NOV} />)
+    const dialog = await openCreate()
+    await userEvent.type(within(dialog).getByLabelText('Nội dung'), 'Điện khu chung')
+    await userEvent.type(within(dialog).getByLabelText('Số tiền'), '1')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Ghi khoản chi' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Số tiền phải lớn hơn 0')
+    expect(screen.getByRole('dialog', { name: 'Ghi khoản chi' })).toBeInTheDocument()
   })
 
   it('deletes an expense after confirmation', async () => {
@@ -96,10 +122,11 @@ describe('ExpensesPage date inputs', () => {
 
   it('uses Vietnamese date inputs', async () => {
     mockApi({ [`GET /api/expenses?period=${NOV}`]: () => jsonResponse([]) })
-    const { container } = render(<ExpensesPage initialPeriod={NOV} />)
+    render(<ExpensesPage initialPeriod={NOV} />)
     await screen.findByText('Chưa ghi khoản chi nào trong tháng 11/2026.')
+    await openCreate()
 
-    expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
+    expect(document.querySelector('input[type="date"], input[type="month"]')).toBeNull()
     expect(screen.getByLabelText('Tháng')).toHaveTextContent('Tháng 11/2026')
   })
 })

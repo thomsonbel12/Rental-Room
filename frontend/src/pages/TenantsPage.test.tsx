@@ -5,6 +5,12 @@ import { OpenProfileContext } from '../navigation'
 import TenantsPage from './TenantsPage'
 import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody, typeDate } from './testUtils'
 
+// Mở hộp thoại Thêm người thuê bằng nút ở đầu trang
+async function openCreate() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Thêm người thuê' }))
+  return screen.getByRole('dialog', { name: 'Thêm người thuê' })
+}
+
 describe('TenantsPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -58,7 +64,7 @@ describe('TenantsPage', () => {
     render(<TenantsPage />)
 
     expect(
-      await screen.findByText('Chưa có người thuê nào. Thêm người thuê ở khung phía trên.'),
+      await screen.findByText('Chưa có người thuê nào. Bấm “Thêm người thuê” để thêm người đầu tiên.'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
   })
@@ -70,13 +76,13 @@ describe('TenantsPage', () => {
         jsonResponse({ id: 1, fullName: 'An', phone: '0900000000', idNumber: null }, 201),
     })
     render(<TenantsPage />)
-    await screen.findByRole('button', { name: 'Thêm' })
+    const dialog = await openCreate()
 
-    await userEvent.type(screen.getByLabelText('Họ tên'), 'An')
-    await userEvent.type(screen.getByLabelText('Số điện thoại'), '0900000000')
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+    await userEvent.type(within(dialog).getByLabelText('Họ tên'), 'An')
+    await userEvent.type(within(dialog).getByLabelText('Số điện thoại'), '0900000000')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Thêm' }))
 
-    await screen.findByRole('button', { name: 'Thêm' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(sentBody(fetchMock, 'POST', '/api/tenants')).toEqual({
       fullName: 'AN',
       phone: '0900000000',
@@ -92,13 +98,13 @@ describe('TenantsPage', () => {
       'POST /api/tenants': () => jsonResponse({ id: 1, fullName: 'AN', phone: '0900000000', idNumber: null }, 201),
     })
     render(<TenantsPage />)
-    await screen.findByRole('button', { name: 'Thêm' })
+    const dialog = await openCreate()
 
-    await userEvent.type(screen.getByLabelText('Họ tên'), 'An')
-    await userEvent.type(screen.getByLabelText('Số điện thoại'), '0900000000')
-    await userEvent.type(screen.getByLabelText('Quê quán'), ' Huế ')
-    await typeDate(userEvent, screen.getByPlaceholderText('dd/mm/yyyy'), '2027-06-30')
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+    await userEvent.type(within(dialog).getByLabelText('Họ tên'), 'An')
+    await userEvent.type(within(dialog).getByLabelText('Số điện thoại'), '0900000000')
+    await userEvent.type(within(dialog).getByLabelText('Quê quán'), ' Huế ')
+    await typeDate(userEvent, within(dialog).getByPlaceholderText('dd/mm/yyyy'), '2027-06-30')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Thêm' }))
 
     await waitFor(() =>
       expect(sentBody(fetchMock, 'POST', '/api/tenants')).toMatchObject({
@@ -133,23 +139,54 @@ describe('TenantsPage', () => {
     expect(screen.getByText('Còn hạn đến 30/06/2099')).toHaveClass('badge-success')
   })
 
-  it('shows the name in capitals while typing and sends it uppercased', async () => {
+  it('shows the name in capitals while typing, sends it uppercased, closes the popup and reloads', async () => {
+    const created = {
+      id: 1,
+      fullName: 'NGUYỄN VĂN A',
+      phone: '0900000000',
+      idNumber: null,
+      hometown: null,
+      vehicleCount: 0,
+      temporaryResidenceUntil: null,
+    }
+    let saved = false
     const fetchMock = mockApi({
-      'GET /api/tenants': () => jsonResponse([]),
-      'POST /api/tenants': () =>
-        jsonResponse({ id: 1, fullName: 'NGUYỄN VĂN A', phone: '0900000000', idNumber: null }, 201),
+      'GET /api/tenants': () => jsonResponse(saved ? [created] : []),
+      'POST /api/tenants': () => {
+        saved = true
+        return jsonResponse(created, 201)
+      },
     })
     render(<TenantsPage />)
-    await screen.findByRole('button', { name: 'Thêm' })
+    const dialog = await openCreate()
 
-    const nameInput = screen.getByLabelText('Họ tên')
+    const nameInput = within(dialog).getByLabelText('Họ tên')
+    expect(nameInput).toHaveFocus()
     expect(nameInput).toHaveClass('uppercase')
     await userEvent.type(nameInput, 'nguyễn văn a')
-    await userEvent.type(screen.getByLabelText('Số điện thoại'), '0900000000')
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+    await userEvent.type(within(dialog).getByLabelText('Số điện thoại'), '0900000000')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Thêm' }))
 
-    await screen.findByRole('button', { name: 'Thêm' })
+    expect(await screen.findByRole('row', { name: 'Sửa người thuê NGUYỄN VĂN A' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(sentBody(fetchMock, 'POST', '/api/tenants')).toMatchObject({ fullName: 'NGUYỄN VĂN A' })
+  })
+
+  it('shows the API error inside the Thêm người thuê popup and keeps it open', async () => {
+    mockApi({
+      'GET /api/tenants': () => jsonResponse([]),
+      'POST /api/tenants': () => jsonResponse({ message: 'Số CCCD phải gồm đúng 12 chữ số' }, 400),
+    })
+    render(<TenantsPage />)
+    const dialog = await openCreate()
+    await userEvent.type(within(dialog).getByLabelText('Họ tên'), 'An')
+    await userEvent.type(within(dialog).getByLabelText('Số điện thoại'), '0900000000')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Thêm' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Số CCCD phải gồm đúng 12 chữ số')
+    expect(screen.getByRole('dialog', { name: 'Thêm người thuê' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   const an = {
@@ -328,11 +365,11 @@ describe('TenantsPage date inputs', () => {
 
   it('uses Vietnamese date inputs', async () => {
     mockApi({ 'GET /api/tenants': () => jsonResponse([]) })
-    const { container } = render(<TenantsPage />)
-    await screen.findByRole('button', { name: 'Thêm' })
+    render(<TenantsPage />)
+    const dialog = await openCreate()
 
-    expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
-    const input = screen.getByPlaceholderText('dd/mm/yyyy')
+    expect(document.querySelector('input[type="date"], input[type="month"]')).toBeNull()
+    const input = within(dialog).getByPlaceholderText('dd/mm/yyyy')
     await typeDate(userEvent, input, '2027-06-30')
     expect(input).toHaveValue('30/06/2027')
   })

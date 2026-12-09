@@ -5,6 +5,12 @@ import { formatVnd } from '../lib/format'
 import RoomsPage from './RoomsPage'
 import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
 
+// Mở hộp thoại Thêm phòng bằng nút ở đầu trang
+async function openCreate() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Thêm phòng' }))
+  return screen.getByRole('dialog', { name: 'Thêm phòng' })
+}
+
 describe('RoomsPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -52,13 +58,42 @@ describe('RoomsPage', () => {
       'POST /api/rooms': () => jsonResponse({ message: 'Mã phòng P101 đã tồn tại' }, 409),
     })
     render(<RoomsPage />)
-    await screen.findByRole('button', { name: 'Thêm' })
+    const dialog = await openCreate()
 
-    await userEvent.type(screen.getByLabelText('Mã phòng'), 'P101')
-    await userEvent.type(screen.getByLabelText('Tiền phòng'), '2500000')
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+    await userEvent.type(within(dialog).getByLabelText('Mã phòng'), 'P101')
+    await userEvent.type(within(dialog).getByLabelText('Tiền phòng'), '2500000')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Thêm' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Mã phòng P101 đã tồn tại')
+    // lỗi hiện trong hộp thoại, hộp vẫn mở với chữ đã gõ
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Mã phòng P101 đã tồn tại')
+    expect(screen.getByRole('dialog', { name: 'Thêm phòng' })).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Mã phòng')).toHaveValue('P101')
+  })
+
+  it('opens the Thêm phòng popup from the header with the first field focused, and closes it with Huỷ', async () => {
+    const fetchMock = mockApi({ 'GET /api/rooms': () => jsonResponse([p101]) })
+    render(<RoomsPage />)
+    await screen.findByText('P101')
+    expect(screen.queryByLabelText('Mã phòng')).toBeNull()
+
+    const dialog = await openCreate()
+    expect(within(dialog).getByLabelText('Mã phòng')).toHaveFocus()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Huỷ' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Thêm phòng' })).toHaveFocus()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+  })
+
+  it('starts with an empty form each time the popup opens', async () => {
+    mockApi({ 'GET /api/rooms': () => jsonResponse([]) })
+    render(<RoomsPage />)
+    let dialog = await openCreate()
+    await userEvent.type(within(dialog).getByLabelText('Mã phòng'), 'P9')
+    await userEvent.keyboard('{Escape}')
+
+    dialog = await openCreate()
+    expect(within(dialog).getByLabelText('Mã phòng')).toHaveValue('')
   })
 
   const p101 = { id: 1, code: 'P101', monthlyRent: 2500000, note: null }
@@ -249,7 +284,7 @@ describe('RoomsPage', () => {
     await userEvent.click(button)
 
     expect(confirm).toHaveBeenCalledWith('Xoá phòng P101? Các phiếu sửa chữa của phòng cũng bị xoá.')
-    await screen.findByText('Chưa có phòng nào. Thêm phòng đầu tiên ở khung phía trên.')
+    await screen.findByText('Chưa có phòng nào. Bấm “Thêm phòng” để thêm phòng đầu tiên.')
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true)
   })
 
@@ -297,28 +332,32 @@ describe('RoomsPage', () => {
     render(<RoomsPage />)
 
     expect(
-      await screen.findByText('Chưa có phòng nào. Thêm phòng đầu tiên ở khung phía trên.'),
+      await screen.findByText('Chưa có phòng nào. Bấm “Thêm phòng” để thêm phòng đầu tiên.'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
   })
 
-  it('shows the room code in capitals while typing and sends it uppercased', async () => {
+  it('shows the room code in capitals while typing, sends it uppercased, closes the popup and reloads', async () => {
+    let created = false
     const fetchMock = mockApi({
-      'GET /api/rooms': () => jsonResponse([]),
-      'POST /api/rooms': () =>
-        jsonResponse({ id: 1, code: 'P101', floor: null, monthlyRent: 2500000, status: 'VACANT' }, 201),
+      'GET /api/rooms': () => jsonResponse(created ? [p101] : []),
+      'POST /api/rooms': () => {
+        created = true
+        return jsonResponse(p101, 201)
+      },
     })
     render(<RoomsPage />)
-    await screen.findByRole('button', { name: 'Thêm' })
+    const dialog = await openCreate()
 
-    const codeInput = screen.getByLabelText('Mã phòng')
+    const codeInput = within(dialog).getByLabelText('Mã phòng')
     expect(codeInput).toHaveClass('uppercase')
     await userEvent.type(codeInput, 'p101')
-    await userEvent.type(screen.getByLabelText('Tiền phòng'), '2500000')
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+    await userEvent.type(within(dialog).getByLabelText('Tiền phòng'), '2500000')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Thêm' }))
 
-    await screen.findByRole('button', { name: 'Thêm' })
-    expect(sentBody(fetchMock, 'POST', '/api/rooms')).toMatchObject({ code: 'P101' })
+    expect(await screen.findByText('P101')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(sentBody(fetchMock, 'POST', '/api/rooms')).toMatchObject({ code: 'P101', monthlyRent: 2500000 })
   })
 })
 
