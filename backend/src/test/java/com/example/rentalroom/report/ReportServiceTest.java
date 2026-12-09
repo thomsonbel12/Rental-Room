@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.rentalroom.common.BusinessException;
+import com.example.rentalroom.common.ClockConfig;
 import com.example.rentalroom.contract.Contract;
 import com.example.rentalroom.contract.ContractRepository;
 import com.example.rentalroom.expense.Expense;
@@ -22,7 +23,6 @@ import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +38,7 @@ class ReportServiceTest {
 
     // "Today" is 15/06/2026 unless a test says otherwise: July..December 2026 are in the future.
     private static final Clock JUNE_2026 = Clock.fixed(
-            LocalDate.of(2026, 6, 15).atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
+            LocalDate.of(2026, 6, 15).atStartOfDay(ClockConfig.ZONE).toInstant(), ClockConfig.ZONE);
 
     @Autowired
     EntityManager entityManager;
@@ -198,8 +198,8 @@ class ReportServiceTest {
         assertThat(report.months()).extracting(MonthReport::totalRooms).containsOnly(4);
         assertThat(month(report, 2).occupancyPercent()).isEqualTo(50);
         assertThat(month(report, 5).occupancyPercent()).isEqualTo(25);
-        // Future months (after June 2026) stay at zero even though P101's contract is ongoing
-        assertThat(month(report, 7).occupancyPercent()).isZero();
+        // Future months (after June 2026) have no occupancy yet (null, not 0%) even though P101's contract is ongoing
+        assertThat(report.months().subList(6, 12)).extracting(MonthReport::occupancyPercent).containsOnlyNulls();
         // January..June: 1+2+2+2+1+1 = 9 of 6 × 4 room-months → 37.5% → 38
         assertThat(report.totals().averageOccupancyPercent()).isEqualTo(38);
     }
@@ -211,7 +211,7 @@ class ReportServiceTest {
         Room p102 = room("P102");
         contract(p102, LocalDate.of(2025, 5, 31), null);
 
-        YearlyReportResponse report = serviceAt(Clock.systemDefaultZone()).yearly(2025);
+        YearlyReportResponse report = report(2025);
 
         assertThat(report.months()).extracting(MonthReport::occupiedRooms)
                 .containsExactly(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1);
@@ -238,13 +238,27 @@ class ReportServiceTest {
         YearlyReportResponse report = report(2027);
 
         assertThat(report.months()).extracting(MonthReport::occupiedRooms).containsOnly(0);
+        assertThat(report.months()).extracting(MonthReport::occupancyPercent).containsOnlyNulls();
         assertThat(report.totals().averageOccupancyPercent()).isZero();
         assertThat(report.rooms()).containsExactly(new RoomReport(p101.getId(), "P101", 0, 0, 0, 0));
     }
 
     @Test
-    void rejectsYearsOutsideTheSupportedRange() {
-        for (int year : new int[] {1999, 2101}) {
+    void contractStartingLaterThisMonthDoesNotOccupyTheCurrentMonthYet() {
+        Room p101 = room("P101");
+        Room p102 = room("P102");
+        contract(p101, LocalDate.of(2026, 6, 20), null); // after "today" (15/06/2026)
+        contract(p102, LocalDate.of(2026, 6, 15), null); // starts today: counts
+
+        YearlyReportResponse report = report(2026);
+
+        assertThat(month(report, 6).occupiedRooms()).isEqualTo(1);
+        assertThat(month(report, 6).occupancyPercent()).isEqualTo(50);
+        assertThat(month(report, 5).occupiedRooms()).isZero();
+    }
+
+    @Test
+    void rejectsYearsOutsideTheSupportedRange() {        for (int year : new int[] {1999, 2101}) {
             assertThatThrownBy(() -> reportService.yearly(year))
                     .isInstanceOfSatisfying(BusinessException.class, e -> {
                         assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);

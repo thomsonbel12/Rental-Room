@@ -1,5 +1,6 @@
 package com.example.rentalroom.report;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -35,7 +36,8 @@ class ReportControllerTest {
     @Test
     void returnsTheYearlyReport() throws Exception {
         when(reportService.yearly(2026)).thenReturn(new YearlyReportResponse(2026,
-                List.of(new MonthReport("2026-01", 5_000_000, 3_000_000, 2_000_000, 500_000, 2_500_000, 3, 4, 75)),
+                List.of(new MonthReport("2026-01", 5_000_000, 3_000_000, 2_000_000, 500_000, 2_500_000, 3, 4, 75),
+                        new MonthReport("2026-12", 0, 0, 0, 0, 0, 0, 4, null)),
                 List.of(new RoomReport(7L, "P101", 5_000_000, 3_000_000, 2_000_000, 1)),
                 new YearTotals(5_000_000, 3_000_000, 2_000_000, 500_000, 2_500_000, 75)));
 
@@ -51,6 +53,7 @@ class ReportControllerTest {
                 .andExpect(jsonPath("$.months[0].occupiedRooms").value(3))
                 .andExpect(jsonPath("$.months[0].totalRooms").value(4))
                 .andExpect(jsonPath("$.months[0].occupancyPercent").value(75))
+                .andExpect(jsonPath("$.months[1].occupancyPercent").value(nullValue()))
                 .andExpect(jsonPath("$.rooms[0].roomId").value(7))
                 .andExpect(jsonPath("$.rooms[0].roomCode").value("P101"))
                 .andExpect(jsonPath("$.rooms[0].monthsInvoiced").value(1))

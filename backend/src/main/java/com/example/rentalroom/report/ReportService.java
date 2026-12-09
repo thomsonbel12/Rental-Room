@@ -67,7 +67,8 @@ public class ReportService {
         Set<Long> roomIds = new HashSet<>();
         rooms.forEach(room -> roomIds.add(room.getId()));
         int totalRooms = rooms.size();
-        YearMonth thisMonth = YearMonth.now(clock);
+        LocalDate today = LocalDate.now(clock);
+        YearMonth thisMonth = YearMonth.from(today);
 
         List<MonthReport> months = new ArrayList<>();
         int occupiedRoomMonths = 0;
@@ -90,15 +91,19 @@ public class ReportService {
                     spent += expense.getAmount();
                 }
             }
-            // A month after this one has not happened: an ongoing contract does not fill it yet.
+            // A month after this one has not happened: its occupancy is unknown (null), not 0%.
             int occupied = 0;
+            Integer occupancyPercent = null;
             if (!period.isAfter(thisMonth)) {
-                occupied = occupiedRooms(contracts, roomIds, period);
+                // Days after today do not count yet: a contract starting later this month does not fill it.
+                LocalDate countUntil = period.equals(thisMonth) ? today : period.atEndOfMonth();
+                occupied = occupiedRooms(contracts, roomIds, period.atDay(1), countUntil);
+                occupancyPercent = percent(occupied, totalRooms);
                 occupiedRoomMonths += occupied;
                 elapsedMonths++;
             }
             months.add(new MonthReport(period.toString(), invoiced, paid, invoiced - paid, spent, paid - spent,
-                    occupied, totalRooms, percent(occupied, totalRooms)));
+                    occupied, totalRooms, occupancyPercent));
         }
 
         List<RoomReport> roomReports = new ArrayList<>();
@@ -126,11 +131,11 @@ public class ReportService {
         return new YearlyReportResponse(year, months, roomReports, totals);
     }
 
-    /** Current rooms with a contract covering at least one day of the month (each room counted once). */
-    private static int occupiedRooms(List<ContractSpan> contracts, Set<Long> roomIds, YearMonth period) {
+    /** Current rooms with a contract covering at least one day of [first, last] (each room counted once). */
+    private static int occupiedRooms(List<ContractSpan> contracts, Set<Long> roomIds, LocalDate first, LocalDate last) {
         Set<Long> occupied = new HashSet<>();
         for (ContractSpan contract : contracts) {
-            if (roomIds.contains(contract.roomId()) && contract.overlaps(period.atDay(1), period.atEndOfMonth())) {
+            if (roomIds.contains(contract.roomId()) && contract.overlaps(first, last)) {
                 occupied.add(contract.roomId());
             }
         }
