@@ -38,6 +38,7 @@ function contract(overrides: Partial<ContractResponse>): ContractResponse {
     depositRefundedToId: null,
     depositRefundedToName: null,
     depositRefundedDate: null,
+    earliestEndDate: null,
     ...overrides,
   }
 }

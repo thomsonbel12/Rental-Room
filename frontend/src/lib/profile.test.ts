@@ -27,6 +27,7 @@ function contract(id: number, overrides: Partial<ContractResponse>): ContractRes
     depositRefundedToId: null,
     depositRefundedToName: null,
     depositRefundedDate: null,
+    earliestEndDate: null,
     ...overrides,
   }
 }

@@ -27,6 +27,19 @@ public interface ContractMemberRepository extends JpaRepository<ContractMember, 
             """)
     Optional<ContractMember> findLatestMoveOut(@Param("tenantId") Long tenantId);
 
+    /**
+     * The person's earliest stay, other than the given member row, that moved in on or after {@code since}
+     * (any room, any contract status). Used to refuse undoing a move-out that would overlap a later stay.
+     */
+    @Query("""
+            select m from ContractMember m join fetch m.contract c join fetch c.room
+            where m.tenant.id = :tenantId and m.id <> :excludedMemberId and m.moveInDate >= :since
+            order by m.moveInDate, m.id
+            limit 1
+            """)
+    Optional<ContractMember> findFirstOtherStayFrom(@Param("tenantId") Long tenantId,
+            @Param("excludedMemberId") Long excludedMemberId, @Param("since") LocalDate since);
+
     /** The person's stays (any room, any contract status) that touch at least one day of [periodStart, periodEnd]. */
     @Query("""
             select m from ContractMember m join fetch m.contract c join fetch c.room

@@ -156,7 +156,7 @@ describe('App links', () => {
   it('opens a tenant profile from the global search and a room from the profile', async () => {
     const tenant = { id: 7, fullName: 'NGUYỄN VĂN ĐỨC', phone: '0901', idNumber: null, hometown: null, temporaryResidenceUntil: null, vehicleCount: 0 }
     const member = { id: 1, tenantId: 7, fullName: tenant.fullName, role: 'HOLDER', moveInDate: '2026-01-01', moveOutDate: null }
-    const contract = { id: 1, roomId: 1, roomCode: 'P101', tenantId: 7, tenantName: tenant.fullName, startDate: '2026-01-01', endDate: null, monthlyRent: 1, deposit: 1, startElectricity: 0, startWater: 0, status: 'ACTIVE', expectedEndDate: null, occupants: [], members: [member], undoableChange: null, depositRefundedToId: null, depositRefundedToName: null, depositRefundedDate: null }
+    const contract = { id: 1, roomId: 1, roomCode: 'P101', tenantId: 7, tenantName: tenant.fullName, startDate: '2026-01-01', endDate: null, monthlyRent: 1, deposit: 1, startElectricity: 0, startWater: 0, status: 'ACTIVE', expectedEndDate: null, occupants: [], members: [member], undoableChange: null, depositRefundedToId: null, depositRefundedToName: null, depositRefundedDate: null, earliestEndDate: null }
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation(async (url: string) => {

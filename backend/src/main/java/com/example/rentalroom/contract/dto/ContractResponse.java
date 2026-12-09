@@ -7,6 +7,8 @@ import java.util.List;
 /**
  * occupants = co-occupants living there now, by name; members = every stay (holder included,
  * past ones too), by move-in date. undoableChange is null when nothing can be undone.
+ * earliestEndDate = the earliest date the contract may end on (latest member move-in / move-out date);
+ * null once ENDED.
  */
 public record ContractResponse(
         Long id,
@@ -27,5 +29,6 @@ public record ContractResponse(
         UndoableChangeResponse undoableChange,
         Long depositRefundedToId,
         String depositRefundedToName,
-        LocalDate depositRefundedDate) {
+        LocalDate depositRefundedDate,
+        LocalDate earliestEndDate) {
 }

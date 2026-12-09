@@ -116,6 +116,13 @@ public class ContractService {
         if (request.endDate().isAfter(LocalDate.now(clock))) {
             throw BusinessException.badRequest("Ngày kết thúc không được ở tương lai");
         }
+        // Ending moves everyone still here out on the end date, so it must not be before anyone's move-in;
+        // nor before a recorded move-out (the stays would no longer make sense in order).
+        LocalDate earliestEnd = contract.earliestEndDate();
+        if (request.endDate().isBefore(earliestEnd)) {
+            throw BusinessException.badRequest("Ngày kết thúc không được trước ngày " + earliestEnd.format(DATE_FORMAT)
+                    + " (ngày vào/ra gần nhất của người ở)");
+        }
         contract.end(request.endDate());
         return toResponse(contract);
     }
@@ -206,13 +213,13 @@ public class ContractService {
                 contract.removeMember(member);
             }
             case MOVE_OUT -> {
-                checkNotLivingElsewhere(member.getTenant());
+                checkCanComeBack(member);
                 eventRepository.delete(event);
                 member.clearMoveOut();
             }
             case TRANSFER -> {
                 ContractMember previousHolder = event.getPreviousHolder();
-                checkNotLivingElsewhere(previousHolder.getTenant());
+                checkCanComeBack(previousHolder);
                 eventRepository.delete(event);
                 previousHolder.clearMoveOut();
                 member.setRole(MemberRole.OCCUPANT);
@@ -302,6 +309,22 @@ public class ContractService {
         }
     }
 
+    /**
+     * Before undoing a move-out (or a transfer, which moved the old holder out): the stay becomes open again
+     * from its move-in date, so the person must not live in another room now (409) and must not have any
+     * other stay that started on or after the move-out being undone (409) — the stays would overlap.
+     */
+    private void checkCanComeBack(ContractMember stay) {
+        Tenant person = stay.getTenant();
+        checkNotLivingElsewhere(person);
+        memberRepository.findFirstOtherStayFrom(person.getId(), stay.getId(), stay.getMoveOutDate())
+                .ifPresent(later -> {
+                    throw BusinessException.conflict("Không hoàn tác được: " + person.getFullName() + " đã ở phòng "
+                            + later.getContract().getRoom().getCode() + " từ ngày "
+                            + later.getMoveInDate().format(DATE_FORMAT));
+                });
+    }
+
     private Contract getActive(Long id) {
         Contract contract = contractRepository.findById(id)
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy hợp đồng"));
@@ -366,6 +389,7 @@ public class ContractService {
                 undoableChange(contract),
                 refundedTo == null ? null : refundedTo.getId(),
                 refundedTo == null ? null : refundedTo.getFullName(),
-                contract.getDepositRefundedDate());
+                contract.getDepositRefundedDate(),
+                contract.getStatus() == ContractStatus.ACTIVE ? contract.earliestEndDate() : null);
     }
 }

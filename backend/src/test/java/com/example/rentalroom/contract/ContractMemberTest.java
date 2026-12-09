@@ -604,6 +604,114 @@ class ContractMemberTest {
                 HttpStatus.CONFLICT, "Hợp đồng đã kết thúc");
     }
 
+    // ---- End date vs. member dates; undo vs. later stays elsewhere ----
+
+    private static final LocalDate MAR_15 = LocalDate.of(2026, 3, 15);
+
+    @Test
+    void endRejectsDateBeforeLatestMoveIn() {
+        Long b = tenant("Trần Thị B");
+        ContractResponse created = contract(room("P101"), tenant("Nguyễn Văn A"), List.of());
+        contractService.addMember(created.id(), new AddMemberRequest(b, MAR_1));
+
+        expectError(() -> contractService.end(created.id(), new EndContractRequest(FEB_1)), HttpStatus.BAD_REQUEST,
+                "Ngày kết thúc không được trước ngày 01/03/2026 (ngày vào/ra gần nhất của người ở)");
+        assertThat(reload(created.id()).status()).isEqualTo(ContractStatus.ACTIVE);
+    }
+
+    @Test
+    void endRejectsDateBeforeRecordedMoveOut() {
+        Long b = tenant("Trần Thị B");
+        ContractResponse created = contract(room("P101"), tenant("Nguyễn Văn A"), List.of(b));
+        contractService.moveOut(created.id(), memberId(created, b), new MoveOutRequest(MAR_15));
+
+        expectError(() -> contractService.end(created.id(), new EndContractRequest(MAR_1)), HttpStatus.BAD_REQUEST,
+                "Ngày kết thúc không được trước ngày 15/03/2026 (ngày vào/ra gần nhất của người ở)");
+    }
+
+    @Test
+    void endAllowsDateOnLatestMoveIn() {
+        Long b = tenant("Trần Thị B");
+        ContractResponse created = contract(room("P101"), tenant("Nguyễn Văn A"), List.of());
+        contractService.addMember(created.id(), new AddMemberRequest(b, MAR_1));
+
+        ContractResponse ended = contractService.end(created.id(), new EndContractRequest(MAR_1));
+
+        assertThat(member(ended, b).moveOutDate()).isEqualTo(MAR_1);
+    }
+
+    @Test
+    void earliestEndDateFollowsLatestMemberDateAndIsNullOnceEnded() {
+        Long b = tenant("Trần Thị B");
+        ContractResponse created = contract(room("P101"), tenant("Nguyễn Văn A"), List.of());
+        assertThat(created.earliestEndDate()).isEqualTo(START);
+
+        ContractResponse withB = contractService.addMember(created.id(), new AddMemberRequest(b, FEB_1));
+        assertThat(withB.earliestEndDate()).isEqualTo(FEB_1);
+
+        ContractResponse movedOut = contractService.moveOut(created.id(), memberId(withB, b), new MoveOutRequest(MAR_1));
+        assertThat(movedOut.earliestEndDate()).isEqualTo(MAR_1);
+
+        ContractResponse ended = contractService.end(created.id(), new EndContractRequest(MAR_15));
+        assertThat(ended.earliestEndDate()).isNull();
+    }
+
+    @Test
+    void undoMoveOutRejectedWhenPersonStayedElsewhereAfterwards() {
+        Long b = tenant("Trần Thị B");
+        ContractResponse created = contract(room("P101"), tenant("Nguyễn Văn A"), List.of(b));
+        contractService.moveOut(created.id(), memberId(created, b), new MoveOutRequest(FEB_1));
+        // B lived in P102 from 01/03 and has already left it, so B is not "living elsewhere" now.
+        ContractResponse other = contract(room("P102"), tenant("Phạm Văn D"), MAR_1, List.of(b));
+        contractService.moveOut(other.id(), memberId(other, b), new MoveOutRequest(MAR_15));
+
+        expectError(() -> contractService.undo(created.id()), HttpStatus.CONFLICT,
+                "Không hoàn tác được: TRẦN THỊ B đã ở phòng P102 từ ngày 01/03/2026");
+        assertThat(member(reload(created.id()), b).moveOutDate()).isEqualTo(FEB_1);
+    }
+
+    @Test
+    void undoMoveOutRejectedWhenLaterStayStartsOnTheMoveOutDay() {
+        Long b = tenant("Trần Thị B");
+        ContractResponse created = contract(room("P101"), tenant("Nguyễn Văn A"), List.of(b));
+        contractService.moveOut(created.id(), memberId(created, b), new MoveOutRequest(FEB_1));
+        ContractResponse other = contract(room("P102"), tenant("Phạm Văn D"), FEB_1, List.of(b));
+        contractService.end(other.id(), new EndContractRequest(MAR_1));
+
+        expectError(() -> contractService.undo(created.id()), HttpStatus.CONFLICT,
+                "Không hoàn tác được: TRẦN THỊ B đã ở phòng P102 từ ngày 01/02/2026");
+    }
+
+    @Test
+    void undoTransferRejectedWhenOldHolderStayedElsewhereAfterwards() {
+        Long a = tenant("Nguyễn Văn A");
+        Long b = tenant("Trần Thị B");
+        ContractResponse created = contract(room("P101"), a, List.of(b));
+        contractService.transfer(created.id(), new TransferRequest(memberId(created, b), FEB_1));
+        ContractResponse other = contract(room("P102"), tenant("Phạm Văn D"), List.of());
+        ContractResponse withA = contractService.addMember(other.id(), new AddMemberRequest(a, MAR_1));
+        contractService.moveOut(other.id(), memberId(withA, a), new MoveOutRequest(MAR_15));
+
+        expectError(() -> contractService.undo(created.id()), HttpStatus.CONFLICT,
+                "Không hoàn tác được: NGUYỄN VĂN A đã ở phòng P102 từ ngày 01/03/2026");
+        assertThat(reload(created.id()).tenantId()).isEqualTo(b);
+    }
+
+    @Test
+    void undoMoveOutAllowedWhenEarlierStayElsewhereEndedBefore() {
+        Long b = tenant("Trần Thị B");
+        // B lived in P100 before joining P101; that older stay must not block the undo.
+        ContractResponse old = contract(room("P100"), tenant("Phạm Văn D"), List.of(b));
+        contractService.end(old.id(), new EndContractRequest(LocalDate.of(2026, 1, 10)));
+        ContractResponse created = contract(room("P101"), tenant("Nguyễn Văn A"), LocalDate.of(2026, 1, 10), List.of(b));
+        contractService.moveOut(created.id(), memberId(created, b), new MoveOutRequest(FEB_1));
+        entityManager.flush();
+
+        contractService.undo(created.id());
+
+        assertThat(member(reload(created.id()), b).moveOutDate()).isNull();
+    }
+
     @Test
     void invoiceAfterTransferUsesNewHolderName() {
         Long a = tenant("Nguyễn Văn A");

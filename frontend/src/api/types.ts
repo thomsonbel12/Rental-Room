@@ -139,6 +139,8 @@ export interface ContractResponse {
   depositRefundedToId: number | null
   depositRefundedToName: string | null
   depositRefundedDate: string | null
+  // ngày kết thúc sớm nhất được phép (ngày vào / dọn đi gần nhất của người ở); null khi đã kết thúc
+  earliestEndDate: string | null
 }
 
 export interface CreateContractRequest {

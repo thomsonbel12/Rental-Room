@@ -52,6 +52,7 @@ const contract: ContractResponse = {
   depositRefundedToId: null,
   depositRefundedToName: null,
   depositRefundedDate: null,
+  earliestEndDate: null,
 }
 
 function tenant(id: number, fullName: string, phone: string): TenantResponse {

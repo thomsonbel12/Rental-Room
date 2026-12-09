@@ -27,6 +27,7 @@ const activeContract = {
   depositRefundedToId: null,
   depositRefundedToName: null,
   depositRefundedDate: null,
+  earliestEndDate: '2026-01-01',
 }
 
 // Người cho hộp chọn người ở cùng: A đứng tên, B rảnh, X đang ở phòng khác
@@ -410,6 +411,30 @@ describe('ContractsPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Kết thúc hợp đồng' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Ngày kết thúc phải sau ngày bắt đầu')
+  })
+
+  it('does not allow an end date before the latest move-in / move-out of the members', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([{ ...activeContract, earliestEndDate: '2026-03-10' }]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+    })
+    render(<ContractsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Kết thúc hợp đồng P101' }))
+    const dialog = screen.getByRole('dialog', { name: 'Kết thúc hợp đồng — phòng P101' })
+
+    // sau ngày bắt đầu nhưng trước ngày người ở gần nhất vào → bị chặn
+    await typeDate(userEvent, within(dialog).getByLabelText('Ngày kết thúc'), '2026-03-09')
+    await userEvent.tab()
+    expect(within(dialog).getByText('Ngày không được trước 10/03/2026')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Kết thúc hợp đồng' })).toBeDisabled()
+
+    // nhãn có thêm câu lỗi khi ô đang sai, nên tìm theo phần đầu
+    await typeDate(userEvent, within(dialog).getByLabelText(/^Ngày kết thúc/), '2026-03-10')
+    await userEvent.tab()
+    expect(within(dialog).queryByText(/Ngày không được trước/)).toBeNull()
+    expect(within(dialog).getByRole('button', { name: 'Kết thúc hợp đồng' })).toBeEnabled()
   })
 
   it('limits the end date to today and shows contract dates as dd/MM/yyyy', async () => {

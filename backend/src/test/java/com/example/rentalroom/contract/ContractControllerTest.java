@@ -46,7 +46,7 @@ class ContractControllerTest {
     private ContractResponse sampleResponse(ContractStatus status) {
         return new ContractResponse(10L, 1L, "P101", 2L, "Nguyễn Văn A", LocalDate.of(2026, 12, 1), null,
                 2_500_000, 1_000_000, 120, 45, status, null, List.of(new OccupantResponse(3L, "TRẦN THỊ B")),
-                List.of(), null, null, null, null);
+                List.of(), null, null, null, null, null);
     }
 
     @Test

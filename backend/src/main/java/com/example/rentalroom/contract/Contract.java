@@ -115,6 +115,23 @@ public class Contract {
         return members.stream().filter(ContractMember::isCurrent).toList();
     }
 
+    /**
+     * The earliest day the contract may end: the latest move-in or recorded move-out date of any member
+     * (at least the start date). Ending earlier would give someone a move-out before their move-in.
+     */
+    public LocalDate earliestEndDate() {
+        LocalDate earliest = startDate;
+        for (ContractMember member : members) {
+            if (member.getMoveInDate().isAfter(earliest)) {
+                earliest = member.getMoveInDate();
+            }
+            if (member.getMoveOutDate() != null && member.getMoveOutDate().isAfter(earliest)) {
+                earliest = member.getMoveOutDate();
+            }
+        }
+        return earliest;
+    }
+
     /** Puts the contract in another person's name (the member rows are updated by the caller). */
     public void changeHolder(Tenant newHolder) {
         this.tenant = newHolder;

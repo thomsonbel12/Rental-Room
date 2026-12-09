@@ -31,6 +31,7 @@ const activeContract = {
   depositRefundedToId: null,
   depositRefundedToName: null,
   depositRefundedDate: null,
+  earliestEndDate: null,
 }
 const catalog = [
   { id: 1, name: 'Máy lạnh' },

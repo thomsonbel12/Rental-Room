@@ -398,7 +398,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
               <DateInput
                 value={endDate}
                 onChange={setEndDate}
-                min={endingContract.startDate}
+                min={endingContract.earliestEndDate ?? endingContract.startDate}
                 max={today()}
                 required
               />

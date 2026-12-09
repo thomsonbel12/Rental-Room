@@ -45,6 +45,7 @@ function contract(id: number, roomId: number, overrides: Partial<ContractRespons
     depositRefundedToId: null,
     depositRefundedToName: null,
     depositRefundedDate: null,
+    earliestEndDate: null,
     ...overrides,
   }
 }
