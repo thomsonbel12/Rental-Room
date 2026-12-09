@@ -6,6 +6,7 @@ import {
   checkDocumentFile,
   DOCUMENT_ACCEPT,
   DOCUMENT_KIND_LABELS,
+  documentFileType,
   formatFileSize,
   isImageDocument,
 } from '../lib/documents'
@@ -33,6 +34,8 @@ export default function DocumentsPanel({
   const [documents, setDocuments] = useState<DocumentResponse[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Thao tác đã xong nhưng tải lại danh sách lỗi → hiện nút "Tải lại danh sách"
+  const [reloadFailed, setReloadFailed] = useState(false)
   const [listKind, setListKind] = useState<DocumentKind>(listKinds[0])
 
   const reload = useCallback(async () => {
@@ -53,14 +56,37 @@ export default function DocumentsPanel({
     }
   }, [owner, ownerId])
 
-  async function run(action: () => Promise<unknown>) {
+  // done: câu báo khi thao tác xong mà tải lại danh sách lỗi — để người dùng không tải lên / xoá lần nữa
+  async function run(action: () => Promise<unknown>, done: string) {
     setError('')
+    setReloadFailed(false)
     setBusy(true)
     try {
-      await action()
+      try {
+        await action()
+      } catch (e) {
+        setError((e as Error).message)
+        return
+      }
+      try {
+        await reload()
+      } catch (e) {
+        setError(`${done} nhưng không tải lại được danh sách: ${(e as Error).message}`)
+        setReloadFailed(true)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function retryReload() {
+    setBusy(true)
+    try {
       await reload()
+      setError('')
+      setReloadFailed(false)
     } catch (e) {
-      setError((e as Error).message)
+      setError(`Không tải lại được danh sách: ${(e as Error).message}`)
     } finally {
       setBusy(false)
     }
@@ -70,14 +96,18 @@ export default function DocumentsPanel({
     const problem = checkDocumentFile(file)
     if (problem) {
       setError(problem)
+      setReloadFailed(false)
       return
     }
-    void run(() => uploadDocument(owner, ownerId, kind, file))
+    // Trình duyệt không biết loại (file.type rỗng) → gửi kèm loại đoán theo đuôi, server khớp Content-Type với magic bytes
+    const type = documentFileType(file)!
+    const typed = file.type === type ? file : new File([file], file.name, { type })
+    void run(() => uploadDocument(owner, ownerId, kind, typed), 'Đã lưu')
   }
 
   function remove(document: DocumentResponse, label: string) {
     if (!window.confirm(`Xoá ${label}? Tệp sẽ bị xoá hẳn.`)) return
-    void run(() => deleteDocument(document.id))
+    void run(() => deleteDocument(document.id), 'Đã xoá')
   }
 
   const listed = (documents ?? []).filter((d) => listKinds.includes(d.kind))
@@ -86,9 +116,14 @@ export default function DocumentsPanel({
   return (
     <div className="flex flex-col gap-3">
       {error && (
-        <p role="alert" className="alert-error mb-0">
-          {error}
-        </p>
+        <div role="alert" className="alert-error mb-0 flex flex-wrap items-center gap-2">
+          <span>{error}</span>
+          {reloadFailed && (
+            <button type="button" className="btn btn-secondary" onClick={() => void retryReload()} disabled={busy}>
+              Tải lại danh sách
+            </button>
+          )}
+        </div>
       )}
       <p role="status" className="sr-only">
         {busy ? 'Đang xử lý giấy tờ…' : ''}

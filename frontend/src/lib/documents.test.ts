@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkDocumentFile, formatFileSize, isImageDocument, MAX_DOCUMENT_BYTES } from './documents'
+import { checkDocumentFile, documentFileType, formatFileSize, isImageDocument, MAX_DOCUMENT_BYTES } from './documents'
 
 function file(name: string, type: string, size: number) {
   return { name, type, size }
@@ -15,8 +15,22 @@ describe('checkDocumentFile', () => {
 
   it('rejects other types with the same message as the server', () => {
     expect(checkDocumentFile(file('a.exe', 'application/x-msdownload', 10))).toBe('Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF')
-    expect(checkDocumentFile(file('a.heic', '', 10))).toBe('Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF')
     expect(checkDocumentFile(file('a.svg', 'image/svg+xml', 10))).toBe('Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF')
+    expect(checkDocumentFile(file('a.txt', '', 10))).toBe('Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF')
+  })
+
+  it('explains that HEIC photos are not supported yet', () => {
+    expect(checkDocumentFile(file('IMG_0001.HEIC', '', 10))).toBe('Ảnh HEIC chưa hỗ trợ — hãy chụp/xuất ra JPG')
+    expect(checkDocumentFile(file('a.heif', 'image/heif', 10))).toBe('Ảnh HEIC chưa hỗ trợ — hãy chụp/xuất ra JPG')
+  })
+
+  it('falls back to the extension when the browser gives no type', () => {
+    expect(checkDocumentFile(file('CCCD.JPEG', '', 10))).toBeNull()
+    expect(documentFileType(file('CCCD.JPEG', '', 10))).toBe('image/jpeg')
+    expect(documentFileType(file('scan.pdf', '', 10))).toBe('application/pdf')
+    expect(documentFileType(file('a.webp', '', 10))).toBe('image/webp')
+    expect(documentFileType(file('a.png', 'image/png', 10))).toBe('image/png')
+    expect(documentFileType(file('noext', '', 10))).toBeNull()
   })
 
   it('rejects empty and oversize files', () => {

@@ -14,9 +14,34 @@ export const DOCUMENT_KIND_LABELS: Record<DocumentKind, string> = {
   OTHER: 'Giấy tờ khác',
 }
 
+const TYPE_BY_EXTENSION: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  pdf: 'application/pdf',
+}
+
+type FileInfo = { name: string; type: string; size: number }
+
+function extensionOf(name: string): string {
+  const dot = name.lastIndexOf('.')
+  return dot < 0 ? '' : name.slice(dot + 1).toLowerCase()
+}
+
+// MIME gửi lên server: file.type của trình duyệt, hoặc (khi trình duyệt để trống, hay gặp trên Windows / điện thoại)
+// đoán theo đuôi tệp. null nếu không phải loại nhận được. Server vẫn kiểm lại bằng magic bytes.
+export function documentFileType(file: FileInfo): string | null {
+  const type = file.type || TYPE_BY_EXTENSION[extensionOf(file.name)] || ''
+  return DOCUMENT_TYPES.includes(type) ? type : null
+}
+
 // Lỗi tiếng Việt nếu tệp không gửi được, null nếu ổn
-export function checkDocumentFile(file: { name: string; type: string; size: number }): string | null {
-  if (!DOCUMENT_TYPES.includes(file.type)) return 'Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF'
+export function checkDocumentFile(file: FileInfo): string | null {
+  if (/^image\/hei[cf]$/.test(file.type) || ['heic', 'heif'].includes(extensionOf(file.name))) {
+    return 'Ảnh HEIC chưa hỗ trợ — hãy chụp/xuất ra JPG'
+  }
+  if (!documentFileType(file)) return 'Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF'
   if (file.size === 0) return 'Tệp trống'
   if (file.size > MAX_DOCUMENT_BYTES) return 'Tệp quá lớn (tối đa 5 MB)'
   return null

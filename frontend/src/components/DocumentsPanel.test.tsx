@@ -93,6 +93,50 @@ describe('DocumentsPanel', () => {
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0)
   })
 
+  it('sends a file without browser type with the type of its extension, and explains HEIC', async () => {
+    const fetchMock = mockApi({
+      'GET /api/tenants/7/documents': () => jsonResponse([]),
+      'POST /api/tenants/7/documents': () => jsonResponse(doc(5), 201),
+    })
+    renderTenantPanel()
+    await screen.findByRole('button', { name: 'Tải lên giấy tờ khác' })
+    const user = userEvent.setup({ applyAccept: false })
+
+    await user.upload(screen.getByLabelText('Chọn tệp giấy tờ khác'), new File(['x'], 'IMG_1.HEIC'))
+    expect(screen.getByRole('alert')).toHaveTextContent('Ảnh HEIC chưa hỗ trợ — hãy chụp/xuất ra JPG')
+
+    await user.upload(screen.getByLabelText('Chọn tệp giấy tờ khác'), new File(['x'], 'CCCD.JPG'))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true))
+    const call = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
+    const sent = (call[1]!.body as FormData).get('file') as File
+    expect(sent.type).toBe('image/jpeg')
+    expect(sent.name).toBe('CCCD.JPG')
+  })
+
+  it('says the upload was saved when only the reload fails, and offers a retry', async () => {
+    let failReload = false
+    let documents: DocumentResponse[] = []
+    mockApi({
+      'GET /api/tenants/7/documents': () =>
+        failReload ? jsonResponse({ message: 'Mất kết nối' }, 500) : jsonResponse(documents),
+      'POST /api/tenants/7/documents': () => {
+        documents = [other]
+        failReload = true
+        return jsonResponse(other, 201)
+      },
+    })
+    renderTenantPanel()
+    await screen.findByRole('button', { name: 'Tải lên giấy tờ khác' })
+
+    await userEvent.upload(screen.getByLabelText('Chọn tệp giấy tờ khác'), pngFile())
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Đã lưu nhưng không tải lại được danh sách: Mất kết nối')
+    failReload = false
+    await userEvent.click(screen.getByRole('button', { name: 'Tải lại danh sách' }))
+    expect(await screen.findByRole('link', { name: 'tam-tru.pdf' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('shows the server error inside the panel', async () => {
     mockApi({
       'GET /api/tenants/7/documents': () => jsonResponse([]),

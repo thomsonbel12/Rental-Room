@@ -17,6 +17,11 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (init.body !== undefined && init.body !== null && !(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
+  // Mọi lệnh ghi đều mang header riêng của app: backend dùng nó chặn CSRF ở các endpoint giấy tờ
+  // (form / ảnh của trang web khác không tự thêm được header này)
+  if ((init.method ?? 'GET').toUpperCase() !== 'GET') {
+    headers.set('X-Requested-With', 'rental-room')
+  }
 
   let response: Response
   try {

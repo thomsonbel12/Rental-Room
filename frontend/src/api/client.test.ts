@@ -37,6 +37,20 @@ describe('apiFetch', () => {
     expect(new Headers(fetchMock.mock.calls[1][1].headers).has('Content-Type')).toBe(false)
   })
 
+  it('marks every non-GET request with X-Requested-With (CSRF guard of the backend), not GETs', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse({}, 200))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await apiFetch('/api/rooms')
+    await apiFetch('/api/documents/1', { method: 'DELETE' })
+    await apiFetch('/api/tenants/1/documents', { method: 'POST', body: new FormData() })
+
+    const header = (i: number) => new Headers(fetchMock.mock.calls[i][1].headers).get('X-Requested-With')
+    expect(header(0)).toBeNull()
+    expect(header(1)).toBe('rental-room')
+    expect(header(2)).toBe('rental-room')
+  })
+
   it('throws ApiError with a default message when the network fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 

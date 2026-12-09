@@ -9,7 +9,8 @@ export default defineConfig({
   server: {
     // Khi dev: request tới /api/* được chuyển sang Spring Boot, không cần cấu hình CORS
     proxy: {
-      '/api': 'http://localhost:8080',
+      // 127.0.0.1 (không phải localhost): backend chỉ nghe IPv4 loopback (server.address), còn localhost trên Windows có thể ra ::1 trước
+      '/api': 'http://127.0.0.1:8080',
     },
   },
   test: {
