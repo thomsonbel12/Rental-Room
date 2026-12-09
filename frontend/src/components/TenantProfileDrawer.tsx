@@ -8,6 +8,7 @@ import { formatDate, formatPeriod, formatVnd } from '../lib/format'
 import { depositStatus, invoicesDuringStays, tenantStays, type Stay } from '../lib/profile'
 import { ROLE_LABELS } from '../lib/residents'
 import { VEHICLE_TYPE_LABELS } from '../lib/vehicles'
+import DocumentsPanel from './DocumentsPanel'
 import ResidenceBadge from './ResidenceBadge'
 import RoomLink from './RoomLink'
 import ViewDrawer from './ViewDrawer'
@@ -119,6 +120,17 @@ function ProfileBody({
             <ResidenceBadge until={tenant.temporaryResidenceUntil} />
           </dd>
         </dl>
+      </section>
+
+      <section className="profile-section" aria-labelledby="profile-documents">
+        <h3 id="profile-documents">Giấy tờ</h3>
+        <DocumentsPanel
+          owner="tenants"
+          ownerId={tenant.id}
+          slots={['ID_FRONT', 'ID_BACK']}
+          listKinds={['OTHER']}
+          listTitle="Giấy tờ khác"
+        />
       </section>
 
       <section className="profile-section" aria-labelledby="profile-stays">

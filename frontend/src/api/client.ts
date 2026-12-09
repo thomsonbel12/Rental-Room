@@ -13,7 +13,8 @@ export class ApiError extends Error {
 // Gọi API backend. Lỗi luôn là ApiError với message tiếng Việt để hiển thị thẳng cho người dùng.
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
-  if (init.body !== undefined && init.body !== null) {
+  // FormData (tải tệp lên): để trình duyệt tự đặt multipart/form-data kèm boundary
+  if (init.body !== undefined && init.body !== null && !(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
 

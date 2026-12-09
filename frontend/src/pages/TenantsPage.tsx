@@ -249,7 +249,8 @@ function TenantsPage() {
   }
 
   async function handleDelete(tenant: TenantResponse) {
-    if (!window.confirm(`Xoá người thuê ${tenant.fullName}?`)) return
+    // Backend xoá xe (FK cascade) và giấy tờ (DocumentService) cùng người thuê
+    if (!window.confirm(`Xoá người thuê ${tenant.fullName}? Xe và giấy tờ (ảnh CCCD…) của người này cũng bị xoá.`)) return
     try {
       await deleteTenant(tenant.id)
       await reload()

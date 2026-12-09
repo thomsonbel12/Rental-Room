@@ -1,0 +1,277 @@
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { FileText, Trash2, Upload } from 'lucide-react'
+import { deleteDocument, documentContentUrl, listDocuments, uploadDocument, type DocumentOwner } from '../api/documents'
+import type { DocumentKind, DocumentResponse } from '../api/types'
+import {
+  checkDocumentFile,
+  DOCUMENT_ACCEPT,
+  DOCUMENT_KIND_LABELS,
+  formatFileSize,
+  isImageDocument,
+} from '../lib/documents'
+import { formatDate } from '../lib/format'
+import IconButton from './IconButton'
+
+// Giấy tờ của một người thuê / hợp đồng (Đợt 14): ô một tệp (CCCD mặt trước / sau — tải lên lần nữa là thay)
+// + danh sách các giấy tờ còn lại. Tự tải danh sách; lỗi (kiểm ở máy hoặc từ server) hiện trong khung này.
+// Tệp chỉ mở qua API (/api/documents/{id}/content) ở tab mới.
+export default function DocumentsPanel({
+  owner,
+  ownerId,
+  slots = [],
+  listKinds,
+  listTitle,
+}: {
+  owner: DocumentOwner
+  ownerId: number
+  // Loại chỉ có một tệp (ID_FRONT, ID_BACK)
+  slots?: DocumentKind[]
+  // Loại hiện trong danh sách; loại đầu là mặc định khi tải lên, ≥ 2 loại thì có ô chọn "Loại giấy tờ"
+  listKinds: DocumentKind[]
+  listTitle: string
+}) {
+  const [documents, setDocuments] = useState<DocumentResponse[] | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [listKind, setListKind] = useState<DocumentKind>(listKinds[0])
+
+  const reload = useCallback(async () => {
+    setDocuments(await listDocuments(owner, ownerId))
+  }, [owner, ownerId])
+
+  useEffect(() => {
+    let ignore = false
+    listDocuments(owner, ownerId)
+      .then((loaded) => {
+        if (!ignore) setDocuments(loaded)
+      })
+      .catch((e: Error) => {
+        if (!ignore) setError(e.message)
+      })
+    return () => {
+      ignore = true
+    }
+  }, [owner, ownerId])
+
+  async function run(action: () => Promise<unknown>) {
+    setError('')
+    setBusy(true)
+    try {
+      await action()
+      await reload()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function upload(kind: DocumentKind, file: File) {
+    const problem = checkDocumentFile(file)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    void run(() => uploadDocument(owner, ownerId, kind, file))
+  }
+
+  function remove(document: DocumentResponse, label: string) {
+    if (!window.confirm(`Xoá ${label}? Tệp sẽ bị xoá hẳn.`)) return
+    void run(() => deleteDocument(document.id))
+  }
+
+  const listed = (documents ?? []).filter((d) => listKinds.includes(d.kind))
+  const lowerTitle = listTitle.toLowerCase()
+
+  return (
+    <div className="flex flex-col gap-3">
+      {error && (
+        <p role="alert" className="alert-error mb-0">
+          {error}
+        </p>
+      )}
+      <p role="status" className="sr-only">
+        {busy ? 'Đang xử lý giấy tờ…' : ''}
+      </p>
+      {documents === null && !error && <p className="mb-0">Đang tải giấy tờ...</p>}
+
+      {documents !== null && slots.length > 0 && (
+        <div className="grid grid-cols-2 gap-3">
+          {slots.map((kind) => (
+            <DocumentSlot
+              key={kind}
+              label={DOCUMENT_KIND_LABELS[kind]}
+              document={documents.find((d) => d.kind === kind)}
+              busy={busy}
+              onFile={(file) => upload(kind, file)}
+              onDelete={(d) => remove(d, DOCUMENT_KIND_LABELS[kind])}
+            />
+          ))}
+        </div>
+      )}
+
+      {documents !== null && (
+        <div>
+          <h4 id={`documents-${owner}-${ownerId}`} className="mb-1.5 text-[0.8125rem] font-semibold text-ink-muted">
+            {listTitle} ({listed.length})
+          </h4>
+          {listed.length === 0 ? (
+            <p className="mb-2 text-ink-muted">Chưa có giấy tờ nào.</p>
+          ) : (
+            <ul className="profile-list mb-2" aria-label={listTitle}>
+              {listed.map((d) => (
+                <li key={d.id}>
+                  <span className="flex min-w-0 flex-col">
+                    <a
+                      className="link-button min-w-0 wrap-anywhere text-left"
+                      href={documentContentUrl(d.id)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {d.originalName}
+                    </a>
+                    <span className="text-[0.8125rem] text-ink-muted">
+                      {listKinds.length > 1 && `${DOCUMENT_KIND_LABELS[d.kind]} · `}
+                      {formatFileSize(d.sizeBytes)} · {formatDate(d.uploadedAt.slice(0, 10))}
+                    </span>
+                  </span>
+                  <IconButton label={`Xoá ${d.originalName}`} danger disabled={busy} onClick={() => remove(d, d.originalName)}>
+                    <Trash2 size={18} aria-hidden="true" />
+                  </IconButton>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-end gap-2">
+            {listKinds.length > 1 && (
+              <label className="field mb-0">
+                Loại giấy tờ
+                <select value={listKind} onChange={(e) => setListKind(e.target.value as DocumentKind)} disabled={busy}>
+                  {listKinds.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {DOCUMENT_KIND_LABELS[kind]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <UploadButton
+              text="Tải lên"
+              label={`Tải lên ${lowerTitle}`}
+              inputLabel={`Chọn tệp ${lowerTitle}`}
+              disabled={busy}
+              onFile={(file) => upload(listKind, file)}
+            />
+          </div>
+        </div>
+      )}
+      <p className="mb-0 text-[0.8125rem] text-ink-muted">Ảnh JPG, PNG, WebP hoặc PDF, tối đa 5 MB mỗi tệp.</p>
+    </div>
+  )
+}
+
+// Ô một tệp: ảnh thu nhỏ (hoặc biểu tượng PDF) bấm để mở ở tab mới, nút Tải lên / Thay / Xoá
+function DocumentSlot({
+  label,
+  document,
+  busy,
+  onFile,
+  onDelete,
+}: {
+  label: string
+  document: DocumentResponse | undefined
+  busy: boolean
+  onFile: (file: File) => void
+  onDelete: (document: DocumentResponse) => void
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-control border border-line p-2">
+      <span className="text-[0.8125rem] font-semibold">{label}</span>
+      {document ? (
+        <a
+          href={documentContentUrl(document.id)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Mở ${label}`}
+          className="flex h-24 items-center justify-center overflow-hidden rounded-control bg-glass-strong"
+        >
+          {isImageDocument(document.contentType) ? (
+            <img src={documentContentUrl(document.id)} alt={label} loading="lazy" className="h-full w-full object-cover" />
+          ) : (
+            <span className="flex flex-col items-center gap-1 text-[0.8125rem] text-ink-muted">
+              <FileText size={28} aria-hidden="true" />
+              PDF
+            </span>
+          )}
+        </a>
+      ) : (
+        <span className="flex h-24 items-center justify-center rounded-control border border-dashed border-line text-[0.8125rem] text-ink-muted">
+          Chưa có
+        </span>
+      )}
+      <div className="flex items-center gap-1.5">
+        <UploadButton
+          text={document ? 'Thay' : 'Tải lên'}
+          label={`${document ? 'Thay' : 'Tải lên'} ${label}`}
+          inputLabel={`Chọn tệp ${label}`}
+          disabled={busy}
+          onFile={onFile}
+        />
+        {document && (
+          <IconButton label={`Xoá ${label}`} danger disabled={busy} onClick={() => onDelete(document)}>
+            <Trash2 size={18} aria-hidden="true" />
+          </IconButton>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// Nút mở hộp chọn tệp. Ô <input type="file"> thật vẫn có nhãn (trình đọc màn hình, test) nhưng ẩn khỏi Tab —
+// người dùng bấm nút. Chọn xong thì xoá giá trị ô để chọn lại đúng tệp đó vẫn chạy onChange.
+function UploadButton({
+  text,
+  label,
+  inputLabel,
+  disabled,
+  onFile,
+}: {
+  text: string
+  label: string
+  inputLabel: string
+  disabled: boolean
+  onFile: (file: File) => void
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  function handleChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file) onFile(file)
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="btn btn-secondary flex-1"
+        aria-label={label}
+        disabled={disabled}
+        onClick={() => inputRef.current?.click()}
+      >
+        <Upload size={16} aria-hidden="true" />
+        {text}
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label={inputLabel}
+        accept={DOCUMENT_ACCEPT}
+        disabled={disabled}
+        onChange={handleChange}
+      />
+    </>
+  )
+}

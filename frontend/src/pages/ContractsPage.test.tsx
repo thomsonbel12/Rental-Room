@@ -58,6 +58,38 @@ describe('ContractsPage', () => {
     vi.restoreAllMocks()
   })
 
+  it('opens the paper documents of a contract in a dialog', async () => {
+    mockApi({
+      'GET /api/contracts': () => jsonResponse([activeContract]),
+      'GET /api/rooms': () => jsonResponse(rooms),
+      'GET /api/tenants': () => jsonResponse(tenants),
+      'GET /api/contracts/living': () => jsonResponse([]),
+      'GET /api/contracts/5/documents': () =>
+        jsonResponse([
+          {
+            id: 11,
+            kind: 'CONTRACT_SCAN',
+            originalName: 'hop-dong-P101.pdf',
+            contentType: 'application/pdf',
+            sizeBytes: 300_000,
+            uploadedAt: '2026-12-01T08:00:00',
+          },
+        ]),
+    })
+    render(<ContractsPage />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Giấy tờ hợp đồng P101' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Hợp đồng giấy — phòng P101' })
+    expect(await within(dialog).findByRole('link', { name: 'hop-dong-P101.pdf' })).toHaveAttribute(
+      'href',
+      '/api/documents/11/content',
+    )
+    expect(within(dialog).getByRole('button', { name: 'Tải lên hợp đồng giấy' })).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('numeric column headers are right-aligned like their cells', async () => {
     mockApi({
       'GET /api/contracts': () => jsonResponse([activeContract]),

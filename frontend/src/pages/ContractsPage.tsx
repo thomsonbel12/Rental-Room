@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { FileX2, HandCoins, Plus, Undo2, UserPlus, X } from 'lucide-react'
+import { FileText, FileX2, HandCoins, Plus, Undo2, UserPlus, X } from 'lucide-react'
 import {
   clearDepositRefund,
   createContract,
@@ -25,6 +25,7 @@ import MoneyInput from '../components/MoneyInput'
 import DateInput from '../components/DateInput'
 import FormDialog from '../components/FormDialog'
 import IconButton from '../components/IconButton'
+import DocumentsPanel from '../components/DocumentsPanel'
 import Modal from '../components/Modal'
 import TenantPicker from '../components/TenantPicker'
 import { savedButReloadFailed } from '../lib/messages'
@@ -82,6 +83,8 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
   const [draftOccupantIds, setDraftOccupantIds] = useState<number[] | null>(null)
   // Hộp thoại "Trả cọc": hợp đồng đang trả cọc (null = hộp đang đóng), người nhận, ngày trả
   const [refundContract, setRefundContract] = useState<ContractResponse | null>(null)
+  // Hộp thoại "Hợp đồng giấy" (Đợt 14): hợp đồng đang xem giấy tờ, null = đóng
+  const [documentsContract, setDocumentsContract] = useState<ContractResponse | null>(null)
   const [refundTenantId, setRefundTenantId] = useState<number | null>(null)
   const [refundDate, setRefundDate] = useState('')
   const [refundError, setRefundError] = useState('')
@@ -453,6 +456,17 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
         </Modal>
       )}
 
+      {documentsContract && (
+        <Modal title={`Hợp đồng giấy — phòng ${documentsContract.roomCode}`} onClose={() => setDocumentsContract(null)}>
+          <DocumentsPanel
+            owner="contracts"
+            ownerId={documentsContract.id}
+            listKinds={['CONTRACT_SCAN', 'OTHER']}
+            listTitle="Hợp đồng giấy"
+          />
+        </Modal>
+      )}
+
       <label className="field filter">
         Trạng thái
         <select
@@ -488,7 +502,12 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
               {contracts.map((contract) => (
                 <tr key={contract.id}>
                   <td data-label="Phòng">
-                    <RoomLink code={contract.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(contract.roomId))} />
+                    <span className="flex items-center gap-1">
+                      <RoomLink code={contract.roomCode} onOpen={onOpenRoom && (() => onOpenRoom(contract.roomId))} />
+                      <IconButton label={`Giấy tờ hợp đồng ${contract.roomCode}`} onClick={() => setDocumentsContract(contract)}>
+                        <FileText size={18} aria-hidden="true" />
+                      </IconButton>
+                    </span>
                   </td>
                   <td data-label="Người thuê" className="nowrap">
                     {contract.tenantName}

@@ -26,6 +26,17 @@ describe('apiFetch', () => {
     expect((error as ApiError).status).toBe(409)
   })
 
+  it('sends JSON with a JSON Content-Type but leaves FormData to the browser', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse({}, 200))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await apiFetch('/api/rooms', { method: 'POST', body: '{}' })
+    await apiFetch('/api/tenants/1/documents', { method: 'POST', body: new FormData() })
+
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).get('Content-Type')).toBe('application/json')
+    expect(new Headers(fetchMock.mock.calls[1][1].headers).has('Content-Type')).toBe(false)
+  })
+
   it('throws ApiError with a default message when the network fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 

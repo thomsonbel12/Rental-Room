@@ -405,3 +405,15 @@ export interface YearlyReportResponse {
   rooms: RoomReport[] // mọi phòng hiện có, theo mã phòng
   totals: YearTotals
 }
+
+// Giấy tờ (Đợt 14): ảnh CCCD của người thuê, bản scan hợp đồng giấy — DocumentResponse ở backend
+export type DocumentKind = 'ID_FRONT' | 'ID_BACK' | 'CONTRACT_SCAN' | 'OTHER'
+
+export interface DocumentResponse {
+  id: number
+  kind: DocumentKind
+  originalName: string // tên tệp gốc đã làm sạch, chỉ để hiện
+  contentType: string // image/jpeg | image/png | image/webp | application/pdf
+  sizeBytes: number
+  uploadedAt: string // 'YYYY-MM-DDTHH:mm:ss'
+}

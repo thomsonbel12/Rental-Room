@@ -82,6 +82,17 @@ function mockProfile() {
       jsonResponse([{ id: 3, tenantId: 7, type: 'MOTORBIKE', plate: '59X1-111.11', monthlyFee: 100_000, note: null }]),
     'GET /api/invoices/room/1': () =>
       jsonResponse([invoice(101, 1, '2026-04'), invoice(102, 1, '2026-03'), invoice(103, 1, '2026-01'), invoice(104, 1, '2025-12')]),
+    'GET /api/tenants/7/documents': () =>
+      jsonResponse([
+        {
+          id: 40,
+          kind: 'ID_FRONT',
+          originalName: 'truoc.jpg',
+          contentType: 'image/jpeg',
+          sizeBytes: 1000,
+          uploadedAt: '2026-12-01T08:00:00',
+        },
+      ]),
     'GET /api/invoices/room/2': () =>
       jsonResponse([invoice(201, 2, '2026-06', 'UNPAID'), invoice(202, 2, '2026-05'), invoice(203, 2, '2026-04')]),
   })
@@ -138,5 +149,15 @@ describe('TenantProfileDrawer', () => {
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Đóng' })[1])
     await userEvent.keyboard('{Escape}')
     expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the Giấy tờ section with the ID card slots', async () => {
+    mockProfile()
+    render(<TenantProfileDrawer tenantId={7} onClose={vi.fn()} />)
+
+    const section = await screen.findByRole('region', { name: 'Giấy tờ' })
+    expect(await within(section).findByRole('img', { name: 'CCCD mặt trước' })).toHaveAttribute('src', '/api/documents/40/content')
+    expect(within(section).getByRole('button', { name: 'Tải lên CCCD mặt sau' })).toBeInTheDocument()
+    expect(within(section).getByRole('button', { name: 'Tải lên giấy tờ khác' })).toBeInTheDocument()
   })
 })

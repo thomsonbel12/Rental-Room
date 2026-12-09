@@ -322,10 +322,11 @@ describe('TenantsPage', () => {
       'GET /api/tenants': () => jsonResponse([an]),
       'GET /api/tenants/1/vehicles': () => jsonResponse([]),
     })
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     render(<TenantsPage />)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Xoá người thuê AN' }))
+    expect(confirm).toHaveBeenCalledWith('Xoá người thuê AN? Xe và giấy tờ (ảnh CCCD…) của người này cũng bị xoá.')
     expect(screen.queryByRole('dialog')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Xe của AN' }))
     expect(screen.getByRole('dialog', { name: 'Xe của AN' })).toBeInTheDocument()
