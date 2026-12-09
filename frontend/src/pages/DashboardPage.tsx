@@ -54,7 +54,7 @@ import ResidenceBadge from '../components/ResidenceBadge'
 import TenantLink from '../components/TenantLink'
 import { summarizeVehicles } from '../lib/vehicles'
 import type { OpenRoom, PageKey } from '../navigation'
-import MonthInput from '../components/MonthInput'
+import MonthField from '../components/MonthField'
 
 const MONTHS_OF_REVENUE = 6
 const EXPIRING_WITHIN_DAYS = 30
@@ -179,10 +179,7 @@ function DashboardPage({
     <div>
       <div className="page-header page-header-month">
         <h1>Tổng quan</h1>
-        <label className="field w-48">
-          Tháng
-          <MonthInput value={period} onChange={handlePeriodChange} />
-        </label>
+        <MonthField label="Tháng" className="w-48" value={period} onChange={handlePeriodChange} />
       </div>
       {error && (
         <p role="alert" className="alert-error">

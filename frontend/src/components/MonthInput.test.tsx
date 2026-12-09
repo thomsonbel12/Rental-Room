@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { pickMonth } from '../pages/testUtils'
+import MonthField from './MonthField'
 import MonthInput from './MonthInput'
 
 describe('MonthInput', () => {
@@ -78,16 +79,29 @@ describe('MonthInput previous / next buttons', () => {
     expect(screen.getByRole('button', { name: /^Tháng sau/ })).toBeDisabled()
   })
 
-  it('keeps the main button as the label target and the popover opener', async () => {
-    render(
-      <label>
-        Tháng
-        <MonthInput value="2026-11" onChange={() => {}} />
-      </label>,
-    )
+  it('keeps DOM order equal to the visual order, so Tab goes ‹ → month → ›', async () => {
+    const user = userEvent.setup()
+    render(<MonthInput value="2026-11" onChange={() => {}} />)
+    const buttons = screen.getAllByRole('button')
+    expect(buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
+      'Tháng trước: 10/2026',
+      'Tháng 11/2026',
+      'Tháng sau: 12/2026',
+    ])
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Tháng trước: 10/2026' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Tháng 11/2026' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Tháng sau: 12/2026' })).toHaveFocus()
+  })
+
+  it('MonthField labels the main button (not ‹) and the label opens the popover', async () => {
+    render(<MonthField label="Tháng" className="w-48" value="2026-11" onChange={() => {}} />)
     const main = screen.getByLabelText('Tháng')
     expect(main).toHaveTextContent('Tháng 11/2026')
-    await userEvent.click(main)
+    expect(main.id).not.toBe('')
+    await userEvent.click(screen.getByText('Tháng', { selector: 'label' }))
     expect(screen.getByRole('dialog', { name: 'Chọn tháng' })).toBeInTheDocument()
   })
 

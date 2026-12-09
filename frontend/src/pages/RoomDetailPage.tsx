@@ -26,7 +26,7 @@ import RoomMaintenanceCard from '../components/RoomMaintenanceCard'
 import { estimateBill } from '../lib/estimate'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
 import InvoiceDetail from './InvoiceDetail'
-import MonthInput from '../components/MonthInput'
+import MonthField from '../components/MonthField'
 
 // Trang Chi tiết phòng: mọi việc của MỘT phòng ở một chỗ — thông tin, nhập chỉ số tháng,
 // tạm tính, lập hoá đơn, thu tiền và lịch sử hoá đơn. Các trang theo tháng vẫn giữ nguyên.
@@ -546,10 +546,7 @@ function RoomDetailPage({ roomId, initialPeriod, onBack, onOpenSettings, onOpenM
       <div className="card">
         <div className="page-header">
           <h2 className="mb-0">Tháng {formatPeriod(period)}</h2>
-          <label className="field filter mb-0">
-            Tháng
-            <MonthInput value={period} onChange={handlePeriodChange} />
-          </label>
+          <MonthField label="Tháng" className="filter mb-0" value={period} onChange={handlePeriodChange} />
         </div>
         {reading === undefined || !room || !settings || !roomFees ? (
           !error && <p>Đang tải...</p>

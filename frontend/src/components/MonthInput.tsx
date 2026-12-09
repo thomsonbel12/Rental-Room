@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { formatPeriod, previousPeriod, shiftMonth } from '../lib/format'
 import Popover from './Popover'
 
@@ -8,9 +8,8 @@ const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 // Chọn tháng tiếng Việt. value / onChange là 'YYYY-MM'.
 // Hai bên nút có nút "Tháng trước" / "Tháng sau" (lùi / tiến 1 tháng); min / max ('YYYY-MM', tuỳ chọn)
 // chỉ giới hạn hai nút này.
-// Trong DOM nút chính đứng đầu (CSS `order` đưa nút "Tháng trước" sang trái): trang bọc MonthInput trong
-// <label>Tháng …</label>, mà label chỉ gắn với phần tử bấm được đầu tiên — nên bấm chữ "Tháng" vẫn mở bảng chọn,
-// và test vẫn tìm nút chính bằng getByLabelText('Tháng').
+// Thứ tự trong DOM = thứ tự trên màn hình [‹][tháng][›] nên Tab đi đúng thứ tự. Vì ‹ đứng đầu, đừng bọc MonthInput trong
+// <label> (label sẽ gắn vào ‹): dùng <MonthField label="Tháng"> — label trỏ tới nút chính bằng htmlFor + id.
 export default function MonthInput({
   value,
   onChange,
@@ -26,6 +25,7 @@ export default function MonthInput({
   max?: string
   'aria-label'?: string
 }) {
+  const autoId = useId()
   const [open, setOpen] = useState(false)
   const [shownYear, setShownYear] = useState(0)
   const [selectedYear, selectedMonth] = (value || previousPeriod()).split('-').map(Number)
@@ -67,7 +67,17 @@ export default function MonthInput({
     <span className="date-input month-input">
       <button
         type="button"
-        id={id}
+        className="month-step month-step-previous"
+        aria-label={stepLabel('Tháng trước', previous)}
+        title={stepTitle('Tháng trước', previous, previousBlocked, min)}
+        disabled={previousBlocked}
+        onClick={() => handleStep(previous)}
+      >
+        <ChevronLeft size={18} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        id={id ?? autoId}
         className="month-input-button"
         aria-label={ariaLabel}
         aria-haspopup="dialog"
@@ -76,16 +86,6 @@ export default function MonthInput({
       >
         <CalendarDays size={18} aria-hidden="true" />
         {value ? `Tháng ${formatPeriod(value)}` : 'Chọn tháng'}
-      </button>
-      <button
-        type="button"
-        className="month-step month-step-previous"
-        aria-label={stepLabel('Tháng trước', previous)}
-        title={stepTitle('Tháng trước', previous, previousBlocked, min)}
-        disabled={previousBlocked}
-        onClick={() => handleStep(previous)}
-      >
-        <ChevronLeft size={18} aria-hidden="true" />
       </button>
       <button
         type="button"

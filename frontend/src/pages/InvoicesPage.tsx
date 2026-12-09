@@ -5,7 +5,7 @@ import { formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/f
 import RoomLink from '../components/RoomLink'
 import type { OpenRoom } from '../navigation'
 import InvoiceDetail from './InvoiceDetail'
-import MonthInput from '../components/MonthInput'
+import MonthField from '../components/MonthField'
 import ExportCsvButton from '../components/ExportCsvButton'
 import { downloadCsv } from '../lib/csv'
 import { invoicesCsv } from '../lib/exports'
@@ -160,10 +160,7 @@ function InvoicesPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
         </div>
       )}
 
-      <label className="field filter">
-        Tháng
-        <MonthInput value={period} onChange={handlePeriodChange} />
-      </label>
+      <MonthField label="Tháng" className="filter" value={period} onChange={handlePeriodChange} />
 
       {invoices === null ? (
         !error && <p>Đang tải...</p>

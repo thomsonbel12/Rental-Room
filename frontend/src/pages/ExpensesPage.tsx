@@ -7,7 +7,7 @@ import IconButton from '../components/IconButton'
 import MoneyInput from '../components/MoneyInput'
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS } from '../lib/expenses'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, todayIso } from '../lib/format'
-import MonthInput from '../components/MonthInput'
+import MonthField from '../components/MonthField'
 import DateInput from '../components/DateInput'
 import { savedButReloadFailed } from '../lib/messages'
 import { listInvoices } from '../api/invoices'
@@ -128,10 +128,7 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
       <div className="page-header page-header-month">
         <h1>Thu chi</h1>
         <div className="page-header-tools">
-          <label className="field w-48">
-            Tháng
-            <MonthInput value={period} onChange={handlePeriodChange} />
-          </label>
+          <MonthField label="Tháng" className="w-48" value={period} onChange={handlePeriodChange} />
           {/* Hai nút luôn đi cùng một hàng (điện thoại: hàng dưới ô Tháng) */}
           <div className="flex flex-wrap gap-2">
             <ExportCsvButton

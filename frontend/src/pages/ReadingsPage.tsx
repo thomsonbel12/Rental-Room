@@ -5,7 +5,7 @@ import type { Period, ReadingRow } from '../api/types'
 import RoomLink from '../components/RoomLink'
 import { formatPeriod, isValidPeriod, previousPeriod } from '../lib/format'
 import type { OpenRoom } from '../navigation'
-import MonthInput from '../components/MonthInput'
+import MonthField from '../components/MonthField'
 import IconButton from '../components/IconButton'
 import MeterPhotos from '../components/MeterPhotos'
 import Modal from '../components/Modal'
@@ -211,10 +211,7 @@ function ReadingsPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
         </p>
       )}
 
-      <label className="field filter">
-        Tháng
-        <MonthInput value={period} onChange={handlePeriodChange} />
-      </label>
+      <MonthField label="Tháng" className="filter" value={period} onChange={handlePeriodChange} />
 
       {rows === null ? (
         !error && <p>Đang tải...</p>

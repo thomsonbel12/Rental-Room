@@ -35,8 +35,10 @@ Chạy `npm test`, `npm run build` và `npm run lint` pass trước khi báo "xo
   **Nút tháng trước / sau (Đợt 17):** `MonthInput` là nút ghép `[‹][Tháng 11/2026][›]` (`.month-input`, `.month-step`, viền chung, bo 6px hai đầu,
   32–36px chuột / 44px cảm ứng): lùi / tiến 1 tháng qua `onChange` bằng `shiftMonth(period, delta)` (`src/lib/format.ts`, qua năm, sai dạng → `null`),
   đóng bảng chọn nếu đang mở. Tên nút `Tháng trước: 10/2026` / `Tháng sau: 12/2026` (test tìm theo tên này). Prop tuỳ chọn `min` / `max` ('YYYY-MM')
-  khoá nút vượt giới hạn (`disabled`, `title` nói lý do); chưa chọn tháng thì khoá cả hai; bảng chọn không bị giới hạn. Trong DOM nút chính đứng **đầu**
-  (CSS `order` đưa ‹ sang trái) để `<label>Tháng …</label>` vẫn gắn với nút chính. `.field:has(> .month-input)` có `min-width: max-content` nên ô `w-48` nở theo.
+  khoá nút vượt giới hạn (`disabled`, `title` nói lý do); chưa chọn tháng thì khoá cả hai; bảng chọn không bị giới hạn. `.field:has(> .month-input)` có `min-width: max-content` nên ô `w-48` nở theo.
+  **Đợt 18:** thứ tự DOM = thứ tự trên màn hình `[‹][tháng][›]` (bỏ mẹo CSS `order`) nên Tab đi đúng. Vì ‹ đứng đầu, **không** bọc `MonthInput` trong `<label>`
+  (label gắn vào ‹) — dùng `<MonthField label="Tháng" className="w-48" value onChange />` (`src/components/MonthField.tsx`: `div.field` + `<label htmlFor>`
+  trỏ tới id của nút chính từ `useId`; `MonthInput` cũng tự `useId` khi không có prop `id`). `getByLabelText('Tháng')` vẫn ra nút chính.
 
 ## Giao diện
 
