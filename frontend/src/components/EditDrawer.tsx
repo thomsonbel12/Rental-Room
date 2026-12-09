@@ -55,7 +55,7 @@ export default function EditDrawer({
 
   return createPortal(
     <div className="drawer-backdrop" {...backdrop}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="drawer">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="drawer">
         <div className="modal-header drawer-header">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="btn btn-secondary modal-close" onClick={requestClose} aria-label="Đóng" disabled={busy}>

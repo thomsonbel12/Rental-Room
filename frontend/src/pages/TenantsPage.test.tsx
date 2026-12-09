@@ -185,6 +185,7 @@ describe('TenantsPage', () => {
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Số CCCD phải gồm đúng 12 chữ số')
     expect(screen.getByRole('dialog', { name: 'Thêm người thuê' })).toBeInTheDocument()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
   })

@@ -9,6 +9,7 @@ import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS } from '../lib/expenses'
 import { formatDate, formatPeriod, formatVnd, isValidPeriod, todayIso } from '../lib/format'
 import MonthInput from '../components/MonthInput'
 import DateInput from '../components/DateInput'
+import { savedButReloadFailed } from '../lib/messages'
 
 // Ngày đầu và cuối của tháng 'YYYY-MM' (ô ngày chỉ cho chọn trong tháng đang xem)
 function monthRange(period: Period): { first: string; last: string } {
@@ -78,7 +79,7 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
       await reload()
       setError('')
     } catch (e) {
-      setError((e as Error).message)
+      setError(savedButReloadFailed(e))
     }
     setCreating(false)
   }
@@ -119,7 +120,13 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
       )}
 
       {creating && (
-        <FormDialog title="Ghi khoản chi" submitLabel="Ghi khoản chi" onClose={() => setCreating(false)} onSubmit={handleCreate}>
+        <FormDialog
+          title="Ghi khoản chi"
+          submitLabel="Ghi khoản chi"
+          dirty={description !== '' || amount !== '' || category !== 'REPAIR' || date !== defaultDate(period)}
+          onClose={() => setCreating(false)}
+          onSubmit={handleCreate}
+        >
           <label className="field">
             Ngày chi
             <DateInput min={first} max={last} value={date} onChange={setDate} required />

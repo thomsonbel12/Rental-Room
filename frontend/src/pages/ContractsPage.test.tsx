@@ -198,6 +198,7 @@ describe('ContractsPage', () => {
 
     expect(await within(form).findByRole('alert')).toHaveTextContent('Phòng P101 đang có hợp đồng còn hiệu lực')
     expect(within(form).getByLabelText('Phòng')).toHaveValue('1')
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     await userEvent.click(within(form).getByRole('button', { name: 'Huỷ' }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })

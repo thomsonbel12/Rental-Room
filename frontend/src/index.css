@@ -28,6 +28,7 @@
   --glass-strong: rgb(255 255 255 / 0.66); /* khung bảng, hàng bảng (điện thoại), nút phụ */
   --glass-border: rgb(255 255 255 / 0.65);
   --glass-highlight: rgb(255 255 255 / 0.9); /* viền sáng mảnh ở mép trên của kính */
+  --glass-saturate: 1.75; /* độ tăng màu của nền phía sau kính (backdrop-filter) */
   --surface: #f9fcfe; /* hộp nổi (lịch, chọn tháng): nền đặc, không trong suốt */
   --shadow:
     inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(12 38 56 / 0.06), 0 12px 32px -12px rgb(12 38 56 / 0.22);
@@ -68,15 +69,17 @@
 @media screen {
   [data-theme='dark'] {
     --bg: #14273b;
-    --blob-1: #22629a;
-    --blob-2: #18707c;
-    --blob-3: #344c94;
+    --blob-1: #26628f;
+    --blob-2: #1b6d78;
+    --blob-3: #3a5290;
     --glass: rgb(20 38 58 / 0.4);
     --glass-card: rgb(22 42 64 / 0.5);
     --glass-strong: rgb(18 36 54 / 0.74);
     --glass-border: rgb(255 255 255 / 0.14);
     --glass-highlight: rgb(255 255 255 / 0.14);
-    --surface: #1a3148;
+    /* tăng màu ít hơn bản sáng: 1.75 làm sidebar thành xanh navy rực, lệch tông xanh lam xám của nền */
+    --glass-saturate: 1.3;
+    --surface: #172b40;
     --shadow: inset 0 1px 0 var(--glass-highlight), 0 1px 2px rgb(0 0 0 / 0.25), 0 12px 32px -12px rgb(0 0 0 / 0.55);
     --shadow-popover: 0 2px 6px rgb(0 0 0 / 0.3), 0 20px 48px -12px rgb(0 0 0 / 0.6);
     --backdrop: rgb(0 0 0 / 0.6);
@@ -85,7 +88,7 @@
     --ink: #e6f1f9;
     --ink-muted: #b6cddd;
     --line: rgb(255 255 255 / 0.12);
-    --primary: #2676ae; /* chữ trắng 4.9:1, viền nút 3:1 so với thẻ */
+    --primary: #2a7ab2; /* chữ trắng 4.6:1; mép nút 3.1:1 so với --surface, 3.2:1 so với thẻ */
     --primary-hover: #1d6aa1;
     --on-primary: #ffffff;
     --ring: #8fd0f3;
@@ -210,12 +213,12 @@
 
   /* Kính: nền trong (--glass-card), làm mờ + tăng độ bão hoà màu phía sau, viền sáng mảnh */
   .card {
-    @apply mb-4 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-[1.75] sm:p-5;
+    @apply mb-4 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-(--glass-saturate) sm:p-5;
   }
 
   /* Sidebar và thanh trên (điện thoại): kính trong hơn thẻ */
   .glass-panel {
-    @apply border-glass-border bg-glass shadow-glass backdrop-blur-[20px] backdrop-saturate-[1.75];
+    @apply border-glass-border bg-glass shadow-glass backdrop-blur-[20px] backdrop-saturate-(--glass-saturate);
   }
 
   /* 1 cột trên điện thoại, nhiều cột từ 640px */
@@ -444,7 +447,7 @@
      / .stat-foot (ghi chú). subgrid: 4 phần dùng chung hàng lưới với các ô cùng hàng, nên số lớn và vạch chân ô
      thẳng hàng nhau dù nhãn dài ngắn khác nhau, và ô không còn trống nửa dưới. */
   .stat {
-    @apply row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-[1.75] sm:col-span-3 sm:p-5 xl:col-span-3;
+    @apply row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-(--glass-saturate) sm:col-span-3 sm:p-5 xl:col-span-3;
   }
 
   /* Cỡ chữ số tiền co theo bề ngang ô (cqi), để số dài không tràn khỏi ô hẹp.
@@ -1349,7 +1352,13 @@
   /* Phần nội dung tự cuộn khi dài; tiêu đề luôn hiện. Chừa 4px hai bên (bù bằng lề âm) để viền focus không
      bị cắt, và khoảng trống cuối để nút cuối (vd "Thêm xe") không dính sát mép dưới khung cuộn. */
   .modal-body {
-    @apply -mx-1 min-h-0 overflow-y-auto px-1 pb-3;
+    @apply -mx-1 min-h-0 overflow-y-auto overscroll-contain px-1 pb-3;
+  }
+
+  /* Hộp (Modal, khung trượt) nhận focus trên màn hình cảm ứng (useDialogFocus): không vẽ viền focus quanh cả hộp */
+  .modal:focus,
+  .drawer:focus {
+    outline: none;
   }
 
   .modal-actions {
@@ -1376,10 +1385,21 @@
   /* Hàng nút dính đúng mép dưới vùng cuộn: bỏ khoảng trống cuối của .modal-body để chữ không lọt xuống dưới hàng nút */
   .modal-body:has(> .form-dialog) {
     @apply pb-0;
+    /* ô được focus / cuộn tới (Tab) không bị hàng nút dính đáy che */
+    scroll-padding-bottom: 5rem;
   }
 
   .form-dialog-actions {
     @apply sticky bottom-0 justify-end border-t border-line bg-surface pt-3 pb-1;
+  }
+
+  /* Còn ô bên dưới hàng nút (tấm dài trên điện thoại): bóng mờ phía trên hàng nút, tắt khi đã cuộn tới cuối.
+     Trình duyệt chưa có scroll-driven animation thì chỉ còn đường kẻ trên. */
+  @supports (animation-timeline: scroll()) {
+    .form-dialog-actions {
+      animation: more-below linear both;
+      animation-timeline: scroll(nearest block);
+    }
   }
 
   /* Khung sửa trượt từ phải (EditDrawer.tsx, portal vào <body>, cùng tầng với hộp thoại). Điện thoại: phủ toàn màn hình;
@@ -1475,6 +1495,17 @@
 .popover .rdp-selected .rdp-day_button {
   background: var(--primary);
   color: var(--on-primary);
+}
+
+/* Bóng phía trên hàng nút của FormDialog: có khi còn nội dung bên dưới (đầu đường cuộn), mất khi cuộn tới cuối */
+@keyframes more-below {
+  from,
+  96% {
+    box-shadow: 0 -10px 14px -10px rgb(0 0 0 / 0.35);
+  }
+  to {
+    box-shadow: none;
+  }
 }
 
 @keyframes drawer-slide {

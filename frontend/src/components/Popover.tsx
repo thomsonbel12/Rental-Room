@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { createPortal } from 'react-dom'
 import { placeBox } from '../lib/popover'
 // Phần tử Tab tới được trong hộp (bỏ tabindex="-1", vd các ngày không được chọn của lịch)
-import { tabbables } from './useDialogFocus'
+import { isComposingKey, tabbables } from './useDialogFocus'
 
 // Hộp thoại (Modal, EditDrawer) có aria-modal="true": trình đọc màn hình bỏ qua mọi thứ nằm ngoài nó,
 // nên lịch mở trong Modal phải được vẽ vào chính hộp thoại đó.
@@ -65,7 +65,7 @@ export default function Popover({
     const opener = document.activeElement as HTMLElement | null
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onCloseRef.current()
+      if (event.key === 'Escape' && !isComposingKey(event)) onCloseRef.current()
       if (event.key !== 'Tab') return
       // Hộp nằm cuối <body>, hoặc cuối hộp thoại (Modal) chứa nó, chứ không ngay sau nút mở,
       // nên thứ tự Tab tự nhiên sai; tự giữ thứ tự:

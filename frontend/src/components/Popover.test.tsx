@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
@@ -28,6 +28,16 @@ function Harness() {
 }
 
 describe('Popover', () => {
+  it('ignores Escape while an IME is composing text', async () => {
+    render(<Harness />)
+    await userEvent.click(screen.getByRole('button', { name: 'Mở' }))
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape', isComposing: true })
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape', keyCode: 229 })
+    expect(screen.getByRole('dialog', { name: 'Hộp thử' })).toBeInTheDocument()
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('renders into <body>, outside the scrolling container, so it is never clipped', async () => {
     render(<Harness />)
     await userEvent.click(screen.getByRole('button', { name: 'Mở' }))

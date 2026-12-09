@@ -85,12 +85,36 @@ describe('RoomsPage', () => {
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
   })
 
+  it('closes the popup and says the room was saved when reloading the list fails', async () => {
+    let created = false
+    mockApi({
+      'GET /api/rooms': () => (created ? jsonResponse({ message: 'Lỗi máy chủ' }, 500) : jsonResponse([])),
+      'POST /api/rooms': () => {
+        created = true
+        return jsonResponse(p101, 201)
+      },
+    })
+    render(<RoomsPage />)
+    const dialog = await openCreate()
+    await userEvent.type(within(dialog).getByLabelText('Mã phòng'), 'P101')
+    await userEvent.type(within(dialog).getByLabelText('Tiền phòng'), '2500000')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Thêm' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Đã lưu, nhưng không tải lại được danh sách: Lỗi máy chủ',
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('starts with an empty form each time the popup opens', async () => {
     mockApi({ 'GET /api/rooms': () => jsonResponse([]) })
     render(<RoomsPage />)
     let dialog = await openCreate()
     await userEvent.type(within(dialog).getByLabelText('Mã phòng'), 'P9')
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     await userEvent.keyboard('{Escape}')
+    expect(confirm).toHaveBeenCalledWith('Bỏ thông tin đang nhập?')
+    expect(screen.queryByRole('dialog')).toBeNull()
 
     dialog = await openCreate()
     expect(within(dialog).getByLabelText('Mã phòng')).toHaveValue('')

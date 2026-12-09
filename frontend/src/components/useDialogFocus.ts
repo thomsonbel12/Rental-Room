@@ -10,6 +10,16 @@ export function tabbables(root: HTMLElement | null): HTMLElement[] {
   )
 }
 
+// Phím đang dùng để gõ dấu (bộ gõ IME, vd Telex trên một số máy / tiếng Nhật): Escape lúc đó là huỷ chữ đang gõ, không phải đóng hộp
+export function isComposingKey(event: KeyboardEvent): boolean {
+  return event.isComposing || event.keyCode === 229
+}
+
+// Màn hình cảm ứng: không focus sẵn ô nhập (bàn phím ảo bật lên che nửa hộp)
+function coarsePointer(): boolean {
+  return window.matchMedia?.('(pointer: coarse)').matches ?? false
+}
+
 // Hộp nổi của DateInput / MonthInput (Popover) đang mở trong hộp thoại: phím Escape / Tab là của nó
 function popoverOpen(): boolean {
   return document.querySelector('.popover') !== null
@@ -24,7 +34,8 @@ function coveredByAnotherDialog(dialog: HTMLElement | null): boolean {
 }
 
 // Hành vi bàn phím chung của hộp thoại (Modal) và khung sửa (EditDrawer):
-// khi mở, focus vào ô đầu tiên của phần nội dung (bodyRef), không có thì ô đầu của cả hộp;
+// khi mở, focus vào ô đầu tiên của phần nội dung (bodyRef), không có thì ô đầu của cả hộp — trên màn hình cảm ứng
+// thì focus chính hộp (cần tabIndex={-1}) để bàn phím ảo không tự bật;
 // Escape gọi onClose; Tab chỉ đi vòng trong hộp; khi đóng (unmount), focus trả về phần tử đã mở nó.
 export function useDialogFocus(
   dialogRef: RefObject<HTMLElement | null>,
@@ -39,13 +50,17 @@ export function useDialogFocus(
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
-    const first = tabbables(bodyRef.current)[0] ?? tabbables(dialogRef.current)[0]
-    first?.focus()
+    if (coarsePointer()) {
+      dialogRef.current?.focus()
+    } else {
+      const first = tabbables(bodyRef.current)[0] ?? tabbables(dialogRef.current)[0]
+      first?.focus()
+    }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (popoverOpen() || coveredByAnotherDialog(dialogRef.current)) return
       if (event.key === 'Escape') {
-        onCloseRef.current()
+        if (!isComposingKey(event)) onCloseRef.current()
         return
       }
       if (event.key !== 'Tab') return

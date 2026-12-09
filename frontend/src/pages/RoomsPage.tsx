@@ -11,6 +11,7 @@ import MoneyInput from '../components/MoneyInput'
 import RoomLink from '../components/RoomLink'
 import { formatVnd } from '../lib/format'
 import type { OpenRoom } from '../navigation'
+import { savedButReloadFailed } from '../lib/messages'
 
 // Phòng đang sửa trong khung trượt (giá trị dạng chuỗi như trong ô nhập)
 interface RoomDraft {
@@ -137,7 +138,7 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
       await reload()
       setError('')
     } catch (e) {
-      setError((e as Error).message)
+      setError(savedButReloadFailed(e))
     }
     setCreating(false)
   }
@@ -208,7 +209,13 @@ function RoomsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
       )}
 
       {creating && (
-        <FormDialog title="Thêm phòng" submitLabel="Thêm" onClose={() => setCreating(false)} onSubmit={handleCreate}>
+        <FormDialog
+          title="Thêm phòng"
+          submitLabel="Thêm"
+          dirty={code !== '' || monthlyRent !== '' || note !== ''}
+          onClose={() => setCreating(false)}
+          onSubmit={handleCreate}
+        >
           <label className="field">
             Mã phòng
             <input className="uppercase" value={code} onChange={(e) => setCode(e.target.value)} required />

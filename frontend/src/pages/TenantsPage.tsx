@@ -11,6 +11,7 @@ import { columnsFor } from '../lib/dataTable'
 import DateInput from '../components/DateInput'
 import VehiclesDialog from '../components/VehiclesDialog'
 import { useOpenProfile } from '../navigation'
+import { savedButReloadFailed } from '../lib/messages'
 
 // Giá trị các ô nhập (form Thêm và khung sửa); ô trống là chuỗi rỗng
 interface TenantFields {
@@ -228,7 +229,7 @@ function TenantsPage() {
       await reload()
       setError('')
     } catch (e) {
-      setError((e as Error).message)
+      setError(savedButReloadFailed(e))
     }
     setCreating(false)
   }
@@ -307,7 +308,13 @@ function TenantsPage() {
       )}
 
       {creating && (
-        <FormDialog title="Thêm người thuê" submitLabel="Thêm" onClose={() => setCreating(false)} onSubmit={handleCreate}>
+        <FormDialog
+          title="Thêm người thuê"
+          submitLabel="Thêm"
+          dirty={Object.values(fields).some((value) => value !== '')}
+          onClose={() => setCreating(false)}
+          onSubmit={handleCreate}
+        >
           <TenantInputs fields={fields} onChange={setField} />
         </FormDialog>
       )}

@@ -103,8 +103,9 @@ function App() {
     <OpenProfileContext.Provider value={setProfileId}>
       {/* Thanh trên: điện thoại / máy tính bảng là thanh kính dính đầu trang (☰, tên trang, ô tìm);
           từ 1024px chỉ còn ô tìm, nằm trong suốt phía trên nội dung, canh phải, không dính
-          (relative + z-20 để danh sách gợi ý nổi trên các thẻ kính — backdrop-filter tạo lớp chồng riêng) */}
-      <header className="no-print sticky top-0 z-20 glass-panel flex items-center gap-2 border-b px-2 py-2 lg:relative lg:ml-72 lg:justify-end lg:border-0 lg:bg-transparent lg:px-8 lg:pt-6 lg:pb-0 lg:shadow-none lg:backdrop-blur-none">
+          (relative + z-20 để danh sách gợi ý nổi trên các thẻ kính — backdrop-filter tạo lớp chồng riêng).
+          Từ 1024px bỏ hẳn backdrop-filter (cả saturate), không thì dải thanh trên đậm màu hơn nền xung quanh */}
+      <header className="no-print sticky top-0 z-20 glass-panel flex items-center gap-2 border-b px-2 py-2 lg:relative lg:ml-72 lg:justify-end lg:border-0 lg:bg-transparent lg:px-8 lg:pt-6 lg:pb-0 lg:shadow-none lg:backdrop-filter-none">
         <button
           ref={menuButtonRef}
           type="button"

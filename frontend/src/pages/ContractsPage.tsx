@@ -27,6 +27,7 @@ import FormDialog from '../components/FormDialog'
 import IconButton from '../components/IconButton'
 import Modal from '../components/Modal'
 import TenantPicker from '../components/TenantPicker'
+import { savedButReloadFailed } from '../lib/messages'
 
 const statusLabels: Record<ContractStatus, string> = {
   ACTIVE: 'Đang hiệu lực',
@@ -171,7 +172,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
       await reload()
       setError('')
     } catch (e) {
-      setError((e as Error).message)
+      setError(savedButReloadFailed(e))
     }
     setCreating(false)
   }
@@ -259,6 +260,17 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
           title="Tạo hợp đồng"
           submitLabel="Tạo hợp đồng"
           wide
+          dirty={
+            roomId !== '' ||
+            tenantId !== '' ||
+            startDate !== today() ||
+            expectedEndDate !== '' ||
+            monthlyRent !== '' ||
+            deposit !== '' ||
+            startElectricity !== '' ||
+            startWater !== '' ||
+            occupantIds.length > 0
+          }
           onClose={() => setCreating(false)}
           onSubmit={handleCreate}
         >
