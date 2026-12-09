@@ -696,6 +696,18 @@
     @apply pointer-events-none absolute top-1/2 left-[calc(100%+0.75rem)] z-50 hidden -translate-y-1/2 rounded-control border border-line bg-surface px-2 py-1 text-[0.8125rem] font-medium whitespace-nowrap text-ink shadow-pop;
   }
 
+  /* Chữ của sidebar mở rộng (railLabel): luôn một dòng, phần thừa bị cắt — lúc bề rộng đang tăng từ dải icon chữ không
+     xuống dòng rồi nhảy lên. Từ 1024px chữ hiện dần sau khi bề rộng bắt đầu tăng (thu gọn thì chữ thành sr-only ngay). */
+  .rail-label {
+    @apply min-w-0 overflow-hidden whitespace-nowrap;
+  }
+
+  @media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+    .rail-label {
+      animation: rail-label-in 150ms ease-out 120ms both;
+    }
+  }
+
   @media (width >= 64rem) {
     :hover > .rail-tip,
     :focus-visible > .rail-tip,
@@ -1628,6 +1640,13 @@
 }
 
 @keyframes drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Chữ sidebar hiện dần khi mở rộng dải icon (.rail-label) */
+@keyframes rail-label-in {
   from {
     opacity: 0;
   }

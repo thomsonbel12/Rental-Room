@@ -75,7 +75,7 @@ function NavGroup({
             aria-expanded={open}
             aria-controls={listId}
             onClick={onToggle}
-            className={`mb-0.5 flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-control px-2.5 text-left text-[0.8125rem] text-ink-muted hover:bg-line ${collapsed ? 'lg:hidden' : ''}`}
+            className={`mb-0.5 flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-control px-2.5 text-left text-[0.8125rem] text-ink-muted hover:bg-line ${collapsed ? 'lg:hidden' : 'rail-label'}`}
           >
             {label}
             <ChevronDown
@@ -114,9 +114,11 @@ function Sidebar({
   const toggleLabel = collapsed ? 'Mở rộng menu' : 'Thu gọn menu'
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose
   return (
-    <div className={`flex h-full flex-col gap-3 p-3 ${collapsed ? 'lg:px-1.5' : ''}`}>
-      <div className={`flex items-center justify-between gap-2 ${collapsed ? 'lg:justify-center' : ''}`}>
-        <span className="flex items-center gap-2 px-1 text-base font-bold" title={collapsed ? 'Quản lý phòng trọ' : undefined}>
+    // Từ 1024px padding ngang giống nhau ở hai trạng thái (aside lg:px-2 + viền 1px + lg:px-2.25 = 18px, nút px-2.5): dải icon
+    // 4.75rem vừa khít nút 40px nên icon nằm giữa dải, và icon đứng yên một chỗ khi mở rộng / thu gọn.
+    <div className="flex h-full flex-col gap-3 p-3 lg:px-2.25">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-2 px-2.5 text-base font-bold" title={collapsed ? 'Quản lý phòng trọ' : undefined}>
           <House aria-hidden="true" className="size-5 flex-none text-link" />
           <span className={railLabel(collapsed)}>Quản lý phòng trọ</span>
         </span>

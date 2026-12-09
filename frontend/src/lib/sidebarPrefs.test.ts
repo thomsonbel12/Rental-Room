@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_SIDEBAR_PREFS,
+  railLabel,
   readSidebarPrefs,
   saveSidebarPrefs,
   SIDEBAR_STORAGE_KEY,
@@ -55,5 +56,12 @@ describe('sidebar prefs', () => {
     expect(visibleItems(items, true, 'rooms')).toEqual(items)
     expect(visibleItems(items, false, 'tenants')).toEqual([{ key: 'tenants' }])
     expect(visibleItems(items, false, 'dashboard')).toEqual([])
+  })
+})
+
+describe('railLabel', () => {
+  it('collapsed: sr-only text (still the button name); expanded: one-line fading label', () => {
+    expect(railLabel(true)).toBe('lg:sr-only')
+    expect(railLabel(false)).toBe('rail-label')
   })
 })

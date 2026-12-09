@@ -82,6 +82,9 @@ và điểm nhấn nhỏ (icon ô số liệu, vạch trước `h2` của thẻ,
   Nhóm "Quản lý" / "Hằng tháng" gập được (nút tên nhóm + chevron, `aria-expanded`); nhóm gập chỉ còn mục của trang đang mở (`visibleItems`),
   dải icon luôn hiện đủ. Lưu ở localStorage `rental-room.sidebar` = `{ collapsed, closedGroups }`; dữ liệu hỏng → mặc định (mở rộng, mở hết).
   Ngăn kéo điện thoại không đổi (luôn đầy đủ).
+  Mở rộng không nhảy chữ: `railLabel(false)` = `.rail-label` (một dòng, cắt phần thừa, từ 1024px hiện dần 150ms sau 120ms, tắt khi reduced-motion;
+  thu gọn thì chữ thành sr-only ngay); padding ngang từ 1024px như nhau ở hai trạng thái (aside `lg:px-2` + Sidebar `lg:px-2.25`, nút `px-2.5`)
+  nên icon nằm giữa dải 4.75rem và đứng yên một chỗ — `railButton` giờ trả về rỗng.
 - Nội dung trải hết bề ngang bên cạnh sidebar (không giới hạn max-width), padding đều hai bên.
 
 Trang mới phải dùng lại các class của design system, không tự viết CSS riêng:

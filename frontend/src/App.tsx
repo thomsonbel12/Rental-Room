@@ -174,8 +174,8 @@ function App() {
 
       <aside
         id="app-sidebar"
-        className={`no-print fixed inset-y-0 left-0 z-40 w-64 max-w-[85vw] p-3 transition-[translate,visibility,width] duration-200 ease-out motion-reduce:transition-none lg:visible lg:translate-x-0 ${
-          collapsed ? 'lg:w-[4.75rem] lg:px-2 lg:py-4' : 'lg:p-4'
+        className={`no-print fixed inset-y-0 left-0 z-40 w-64 max-w-[85vw] p-3 transition-[translate,visibility,width] duration-200 ease-out motion-reduce:transition-none lg:visible lg:translate-x-0 lg:px-2 lg:py-4 ${
+          collapsed ? 'lg:w-[4.75rem]' : ''
         } ${drawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'}`}
       >
         <div className="glass-panel h-full rounded-card border">
