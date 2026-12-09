@@ -67,12 +67,19 @@ và điểm nhấn nhỏ (icon ô số liệu, vạch trước `h2` của thẻ,
 - `prefers-reduced-transparency` → mọi lớp kính thành `--surface` đặc, bỏ blur; `forced-colors` → bỏ nền vệt màu và blur;
   in → nền trắng (biến tối chỉ áp cho `screen`).
 - `Popover` tự đặt chỗ bằng `placeBox` (`src/lib/popover.ts`): neo ở nửa phải màn hình thì canh mép phải, luôn kẹp trong màn hình.
+  Prop `className` thêm class cho hộp (vd `reminder-panel`).
 - Icon lucide đi kèm chữ thì luôn `aria-hidden="true"`.
 - **Mật độ (Đợt 10, kiểu công cụ quản lý gọn):** root 16px (rem không đổi), body 15px, bảng 14px (tiêu đề cột 13px), nhãn / badge / ghi chú 13px,
   h1 1.5rem, h2 1rem; không chữ đọc được nào dưới 13px. Bo góc chỉ dùng hai token: `rounded-card` (10px: thẻ, ô số liệu, khung bảng,
   hộp thoại, hộp nổi, sidebar) và `rounded-control` (6px: ô nhập, nút, badge, chip, ô phòng, mục gợi ý) — `rounded-full` chỉ cho chấm / thanh tỷ lệ / vạch.
   Thẻ `p-3 sm:p-4` `mb-3`, lưới gap-3. Kích thước theo con trỏ: mặc định (cảm ứng) ô nhập / nút cao 44px, ô nhập 16px; `pointer-fine:` (chuột) 36px, chữ 14px, nút icon 32px.
 - Sidebar cố định từ `lg` (1024px), rộng `w-64` (nội dung `lg:pl-64`), dưới đó là ngăn kéo mở bằng nút ☰ (`src/App.tsx`).
+  **Thu gọn (Đợt 12):** nút cuối sidebar "Thu gọn menu" / "Mở rộng menu" (`aria-expanded`, chỉ từ 1024px) chuyển sang dải icon 4.75rem
+  (`.app-main` `lg:pl-[4.75rem]`, thanh trên `lg:ml-[4.75rem]`, có transition, tắt khi reduced-motion / khi in): chữ mục menu thành `lg:sr-only`
+  (vẫn là tên nút) + `title`, tên nhóm thành vạch mảnh, logo chỉ còn icon; class dùng chung `railLabel` / `railButton` (`src/lib/sidebarPrefs.ts`).
+  Nhóm "Quản lý" / "Hằng tháng" gập được (nút tên nhóm + chevron, `aria-expanded`); nhóm gập chỉ còn mục của trang đang mở (`visibleItems`),
+  dải icon luôn hiện đủ. Lưu ở localStorage `rental-room.sidebar` = `{ collapsed, closedGroups }`; dữ liệu hỏng → mặc định (mở rộng, mở hết).
+  Ngăn kéo điện thoại không đổi (luôn đầy đủ).
 - Nội dung trải hết bề ngang bên cạnh sidebar (không giới hạn max-width), padding đều hai bên.
 
 Trang mới phải dùng lại các class của design system, không tự viết CSS riêng:
@@ -99,6 +106,8 @@ Trang mới phải dùng lại các class của design system, không tự viế
   Hộp mở chồng lên hộp khác (vd "Chọn người ở cùng" trong Tạo hợp đồng): chỉ hộp trên cùng nhận Escape / Tab (`useDialogFocus`).
   `Modal` có `closeDisabled` để khoá nút Đóng.
 - Thông báo: `.alert-error`, `.alert-warning`, `.alert-success`; nhãn trạng thái: `.badge` + biến thể (`.badge-success`, `.badge-muted`).
+  `.badge-muted` (Đợt 12) dùng token riêng `--badge-muted-bg` / `--badge-muted-ink` (sáng #36414d trên 10% mực, ≥ 8.1:1; tối #c3ccd6, ≥ 6.4:1)
+  + viền trong `inset 0 0 0 1px var(--line)`. Viền thẻ sáng `--glass-border` 0.14 (Đợt 11 là 0.09), `--shadow` đậm hơn chút.
 - Bảng danh sách có sắp xếp: `<DataTable>` (`src/components/DataTable.tsx`, cột khai báo bằng `columnsFor<T>()` trong `src/lib/dataTable.ts`; `meta.className` cho `num`/`actions`). Thao tác trong ô (Xoá, mở trang phòng) đi qua **React context** tới component ô (TanStack ghi nhớ ô, closure trong khai báo cột sẽ bị cũ) — xem `RoomsPage`.
 - **Bấm dòng để sửa** (Phòng, Người thuê, danh mục Nội thất, xe trong hộp thoại Xe): không có nút "Sửa" và không sửa ngay trên dòng.
   `DataTable` nhận `rowClick={{ open, label }}`; bảng / danh sách tự viết dùng `clickableRow(open, label)` (`src/lib/rowClick.ts`):
@@ -265,3 +274,25 @@ Trang mới phải dùng lại các class của design system, không tự viế
   với đúng hai dòng đó (`.transfer-card`, khi in gọn lại), và truyền `payment` cho "Sao chép tin nhắn". Không QR, không gọi dịch vụ ngoài.
 - Ô nhập ở thẻ Cài đặt có placeholder ví dụ và bị khoá khi đang lưu.
 - In: khung nội dung trong `App` có class `.app-main`; `@media print` bỏ `padding-left` (chỗ của sidebar).
+
+## Xuất báo cáo & nhắc việc (Đợt 12)
+
+- **CSV:** `src/lib/csv.ts` — `toCsv(rows, columns)` (`{ header, value(row) }`): BOM UTF-8, dòng nối `\r\n`, ô có `,` `"` xuống dòng / khoảng trắng
+  đầu-cuối thì bọc `"…"` (`"` nhân đôi); ô **chữ** bắt đầu bằng `= + - @` / tab / CR thêm `'` (chống CSV injection). Số (tiền VND) xuất nguyên số nguyên,
+  số âm không bị chặn; ngày `csvDate` → `dd/MM/yyyy`. `downloadCsv(filename, text)`: Blob + `<a download>` tạm, thu hồi URL ở lượt sau.
+  Nội dung từng file là hàm thuần trong `src/lib/exports.ts` (`invoicesCsv`, `expensesCsv`, `residentsCsv`, `vehiclesCsv`).
+- Nút `<ExportCsvButton>` ("Xuất CSV", `.btn-secondary` + `Download`; rỗng → `disabled` + `title` giải thích) ở Hoá đơn (`hoa-don-YYYY-MM.csv`:
+  tải chi tiết từng hoá đơn lúc bấm để tách điện / nước / tiền phòng / phí khác / phí gửi xe — phí xe = dòng `FIXED_FEE` mô tả "Gửi xe máy|xe đạp|ô tô|xe"
+  + hết chuỗi hoặc biển số, đúng nhãn `VehicleFeeService.describe`), Thu chi (`thu-chi-YYYY-MM.csv`: khoản chi + khối Tiền đã thu / Tổng chi / Lãi lỗ,
+  hoá đơn tải lúc bấm), Người đang ở / Xe trong trọ (`nguoi-dang-o-<hôm nay>.csv`, `xe-trong-tro-<hôm nay>.csv`, đúng các dòng sau bộ lọc).
+  Test trang `vi.mock('../lib/csv')` thay `downloadCsv` bằng `vi.fn()` rồi so tên file + nội dung.
+- **In danh sách phòng:** nút "In danh sách" (`Printer`) ở trang Phòng tải hợp đồng ACTIVE (tên người thuê), vẽ bảng `.print-only` (Phòng, Tình trạng,
+  Người thuê, Tiền phòng; ẩn trên màn hình), bảng màn hình thành `.no-print`, rồi `window.print()`. Danh sách tải lại thì bỏ bản in cũ.
+- **Nhắc việc:** `<ReminderCenter>` (chuông `Bell` cạnh ô tìm, badge `bg-danger text-surface`, `aria-label` "Nhắc việc (N việc)") mở `Popover`
+  (`className="reminder-panel"`, `role="dialog"` "Nhắc việc"; focus vào nút Đóng, Escape / bấm ngoài đóng và trả focus về chuông; dưới 640px là tấm
+  rộng hết màn hình ở mép dưới). Hàm thuần `src/lib/reminders.ts` → 5 nhóm: hoá đơn chưa thu **quá hạn** (tháng hoá đơn < tháng hiện tại; lấy
+  `/api/invoices/room/{id}` của phòng `hasDebt`) → Chi tiết phòng đúng tháng; hợp đồng còn ≤ 30 ngày / quá hạn (`expiringContracts`) → Chi tiết phòng;
+  tạm trú (`residencesToRenew`) → Hồ sơ; phiếu sửa chữa chưa xong > 7 ngày → trang Sửa chữa mở phiếu; chưa nhập chỉ số của **tháng trước**
+  (`buildTodo(...).missingReadings`) → Chi tiết phòng tháng đó. Nhóm rỗng ẩn; mỗi nguồn lỗi chỉ hiện "Không tải được: …" trong nhóm của nó.
+  Tải khi app mở (để badge có số) và khi mở lại panel nếu đã quá 60 giây (`REMINDERS_STALE_MS`). `App.openRoomFromReminder` đóng hồ sơ, giữ `callerPeriod`.
+  Tổng quan giữ nguyên Việc cần làm riêng.

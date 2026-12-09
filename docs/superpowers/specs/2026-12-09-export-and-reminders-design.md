@@ -18,7 +18,7 @@ Ngày: 2026-12-09 · Nhánh `enhance` · Chỉ frontend (không thêm dependency
     Lỗi tải chi tiết → báo `alert-error` ở trang, không tải file.
   - **Thu chi** (`thu-chi-YYYY-MM.csv`): các khoản chi (Ngày, Loại, Nội dung, Số tiền), một dòng trống, rồi khối tổng:
     "Tiền đã thu (hoá đơn)", "Tổng chi", "Lãi / lỗ" (cùng công thức `profitAndLoss`, hoá đơn tải lúc bấm).
-  - **Người đang ở** (`nguoi-dang-o.csv`) và **Xe trong trọ** (`xe-trong-tro.csv`): xuất các dòng đang hiện (sau bộ lọc).
+  - **Người đang ở** (`nguoi-dang-o-YYYY-MM-DD.csv`) và **Xe trong trọ** (`xe-trong-tro-YYYY-MM-DD.csv`, ngày hôm nay): xuất các dòng đang hiện (sau bộ lọc).
 - **In danh sách phòng**: nút "In danh sách" (icon `Printer`) ở trang Phòng. Lúc bấm tải hợp đồng ACTIVE để có tên người thuê,
   vẽ bảng chỉ để in (`.print-only`: Phòng, Tình trạng, Người thuê, Tiền phòng), ẩn bảng màn hình khi in, rồi `window.print()`.
 

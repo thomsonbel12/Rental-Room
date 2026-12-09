@@ -198,6 +198,33 @@ Yêu cầu: màu hiện tại "chưa đẹp". Hướng chọn (không hỏi lạ
   trên điện thoại hơi ám xanh; thanh tỷ lệ đổi nền xanh lá nhạt → xanh màu chính nhạt). Không lỗi console/HTTP, không tràn ngang.
 - Backend: 356 test pass. Frontend: 43 file, 401 test pass; build, lint sạch.
 
+## Đợt 12 — Xuất báo cáo & nhắc việc: XONG
+
+Nhánh `enhance`. Chỉ frontend (không đổi backend, không thêm dependency). Spec: `docs/superpowers/specs/2026-12-09-export-and-reminders-design.md`.
+
+| Việc | Commit |
+|---|---|
+| Spec | `f4ac250` |
+| `lib/csv.ts` (quote, BOM, `\r\n`, chống CSV injection, `downloadCsv`) + `lib/exports.ts` (nội dung từng file) | `2f62b05` |
+| Nút "Xuất CSV" ở Hoá đơn, Thu chi, Người đang ở, Xe trong trọ | `eccc95e` |
+| "In danh sách" ở trang Phòng (Phòng, Tình trạng, Người thuê, Tiền phòng) | `ac53d3a` |
+| `lib/reminders.ts` — chọn việc cần nhắc (hàm thuần) | `5e10bd1` |
+| Chuông nhắc việc ở thanh trên + panel (tấm dưới trên điện thoại) | `95851b6` |
+| Thẻ sáng tách nền hơn (viền 0.14, bóng đậm hơn chút), badge xám đậm hơn | `f4dd35e` |
+| Sidebar thu gọn thành dải icon + gập nhóm menu, nhớ trong localStorage | `0753424` |
+| Khi in: lề trái không còn transition | `d48c630` |
+
+- Quyết định (không hỏi lại): "quá hạn" = hoá đơn UNPAID có tháng **trước tháng hiện tại**; "chưa nhập chỉ số" xét **tháng trước** (tháng cần chốt, như
+  trang Chỉ số / Hoá đơn / Tổng quan — tháng này chưa hết); sửa chữa nhắc khi mở **hơn** 7 ngày; hợp đồng ≤ 30 ngày (kể cả quá hạn). Dữ liệu nhắc việc tải
+  **khi app mở** (badge cần số) và khi mở lại panel sau 60 giây — lệch nhẹ yêu cầu "chỉ tải khi mở panel". Hoá đơn trong nhắc việc mở **Chi tiết phòng**
+  đúng tháng (App không có đường mở thẳng một hoá đơn). Phí gửi xe trong CSV nhận theo mô tả dòng phí (hoá đơn không lưu nguồn phí): phí chung đặt tên
+  kiểu "Gửi xe 123" sẽ bị tính nhầm là phí xe. File người đang ở / xe có ngày trong tên và chỉ gồm dòng đang hiện sau bộ lọc.
+- Tương phản badge xám: sáng #36414d trên nền badge ≥ 8.1:1 (cũ 5.65), tối #c3ccd6 ≥ 6.4:1 (cũ 5.0); chữ badge chuông (`--surface` trên `--danger`) 8.3 / 9.1.
+- Ảnh: Hoá đơn, Thu chi, Người đang ở, Xe, Phòng, Tổng quan — desktop sáng / tối, điện thoại; panel chuông desktop + điện thoại (sáng / tối), dải icon
+  sáng / tối, nhóm gập, bản in danh sách phòng. Không lỗi console/HTTP, không tràn ngang. `shoot.mjs ... --mobile` một lần bấm trượt "Phòng" vào nút sắp xếp
+  của bảng Xe (ngăn kéo đang trượt vào, nút menu còn `invisible`) — lỗi thời gian của công cụ, chụp lại riêng thì qua.
+- Frontend: 48 file, 449 test pass; build, lint sạch.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.
