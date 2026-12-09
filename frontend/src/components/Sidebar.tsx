@@ -17,7 +17,7 @@ function NavButton({ item, current, onNavigate }: { item: NavItem; current: Page
       type="button"
       aria-current={item.key === current ? 'page' : undefined}
       onClick={() => onNavigate(item.key)}
-      className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left font-medium text-ink transition-colors hover:bg-glass-strong aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
+      className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-glass-strong aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
     >
       <Icon aria-hidden="true" className="size-5 flex-none" />
       {item.label}
@@ -27,10 +27,10 @@ function NavButton({ item, current, onNavigate }: { item: NavItem; current: Page
 
 function Sidebar({ current, onNavigate, onClose, closeButtonRef, footer }: SidebarProps) {
   return (
-    <div className="flex h-full flex-col gap-4 p-4">
+    <div className="flex h-full flex-col gap-3 p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-lg font-bold">
-          <House aria-hidden="true" className="size-6 text-link" />
+        <span className="flex items-center gap-2 px-1 text-base font-bold">
+          <House aria-hidden="true" className="size-5 text-link" />
           Quản lý phòng trọ
         </span>
         <button
@@ -38,23 +38,23 @@ function Sidebar({ current, onNavigate, onClose, closeButtonRef, footer }: Sideb
           type="button"
           aria-label="Đóng menu"
           onClick={onClose}
-          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-xl hover:bg-glass-strong lg:hidden"
+          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-control hover:bg-glass-strong lg:hidden"
         >
           <X aria-hidden="true" className="size-5" />
         </button>
       </div>
 
-      <nav aria-label="Điều hướng chính" className="flex flex-1 flex-col gap-4 overflow-y-auto">
+      <nav aria-label="Điều hướng chính" className="flex flex-1 flex-col gap-3 overflow-y-auto">
         {navGroups.map((group) => (
-          <div key={group.label} className="flex flex-col gap-1">
-            {group.label && <p className="mb-1 px-3 text-sm text-ink-muted">{group.label}</p>}
+          <div key={group.label} className="flex flex-col gap-0.5">
+            {group.label && <p className="mb-0.5 px-2.5 text-[0.8125rem] text-ink-muted">{group.label}</p>}
             {group.items.map((item) => (
               <NavButton key={item.key} item={item} current={current} onNavigate={onNavigate} />
             ))}
           </div>
         ))}
 
-        <div className="mt-auto flex flex-col gap-1 border-t border-line pt-3">
+        <div className="mt-auto flex flex-col gap-0.5 border-t border-line pt-3">
           <NavButton item={settingsItem} current={current} onNavigate={onNavigate} />
           {footer}
         </div>

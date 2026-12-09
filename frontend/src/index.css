@@ -140,6 +140,9 @@
   --color-tone-teal-bg: var(--tone-teal-bg);
   --color-chart-paid: var(--chart-paid);
   --color-chart-outstanding: var(--chart-outstanding);
+  /* Bo góc (Đợt 10): khung lớn (thẻ, ô số liệu, bảng, hộp thoại, hộp nổi) 10px; ô nhập, nút, nhãn, mục chọn 6px */
+  --radius-card: 0.625rem;
+  --radius-control: 0.375rem;
   --shadow-glass: var(--shadow);
   --shadow-pop: var(--shadow-popover);
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
@@ -148,7 +151,7 @@
 /* 4. Base ------------------------------------------------------------- */
 @layer base {
   body {
-    @apply bg-bg font-sans text-base/normal text-ink;
+    @apply bg-bg font-sans text-[0.9375rem]/normal text-ink;
     min-height: 100dvh;
   }
 
@@ -169,22 +172,22 @@
   }
 
   h1 {
-    @apply text-2xl/tight font-semibold tracking-[-0.01em] sm:text-[1.75rem];
+    @apply text-2xl/tight font-semibold tracking-[-0.01em];
   }
 
   h2 {
-    @apply mb-3 text-lg/snug font-semibold;
+    @apply mb-2.5 text-base/snug font-semibold;
   }
 
   p {
-    @apply mb-3;
+    @apply mb-2.5;
   }
 
-  /* Ô nhập: 16px để iOS không tự phóng to, cao ≥ 44px cho dễ bấm */
+  /* Ô nhập: màn hình cảm ứng 16px (iOS không tự phóng to) và cao ≥ 44px; có chuột thì gọn: 14px, cao 36px */
   input,
   select,
   textarea {
-    @apply min-h-11 w-full rounded-xl border px-3 py-2 text-base text-ink;
+    @apply min-h-11 w-full rounded-control border px-3 py-2 text-base text-ink pointer-fine:min-h-9 pointer-fine:px-2.5 pointer-fine:py-1.5 pointer-fine:text-sm;
     background: var(--input-bg);
     border-color: var(--input-border);
   }
@@ -198,12 +201,12 @@
 @layer components {
   /* 5. Khung & form */
   .page-header {
-    @apply mb-6 flex flex-wrap items-center justify-between gap-3;
+    @apply mb-4 flex flex-wrap items-center justify-between gap-3;
   }
 
   /* Đầu trang (có h1): cao bằng đầu trang có ô Tháng (nhãn + nút) để tiêu đề mọi trang nằm cùng một chỗ */
   .page-header:has(> h1) {
-    @apply min-h-[3.875rem];
+    @apply min-h-[3.75rem];
   }
 
   /* Nhóm bên phải đầu trang khi có nhiều thứ (vd ô Tháng + nút Ghi khoản chi): nút canh đáy với ô */
@@ -213,7 +216,7 @@
 
   /* Kính: nền trong (--glass-card), làm mờ + tăng độ bão hoà màu phía sau, viền sáng mảnh */
   .card {
-    @apply mb-4 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-(--glass-saturate) sm:p-5;
+    @apply mb-3 rounded-card border border-glass-border bg-glass-card p-3 shadow-glass backdrop-blur-[20px] backdrop-saturate-(--glass-saturate) sm:p-4;
   }
 
   /* Sidebar và thanh trên (điện thoại): kính trong hơn thẻ */
@@ -227,14 +230,14 @@
   }
 
   .field {
-    @apply flex flex-col gap-1 text-sm font-semibold;
+    @apply flex flex-col gap-1 text-[0.8125rem] font-semibold;
   }
 
-  /* Nhãn nhỏ (14px) nhưng ô nhập vẫn 16px */
+  /* Nhãn nhỏ (13px); ô nhập giữ cỡ của mục Base (16px cảm ứng / 14px có chuột) */
   .field input,
   .field select,
   .field textarea {
-    @apply text-base font-normal;
+    @apply font-normal;
   }
 
   /* Đủ rộng để chữ "-- Chọn người thuê --" không bị cắt */
@@ -263,7 +266,7 @@
   }
 
   .form-actions {
-    @apply flex flex-wrap gap-3;
+    @apply flex flex-wrap gap-2;
   }
 
   /* Tiêu đề thẻ: một vạch màu mảnh phía trước, giống nhau ở mọi trang */
@@ -274,25 +277,25 @@
 
   /* Trong một thẻ: tiêu đề phụ và hàng nút cách phần phía trên rõ ràng */
   .card > h2 {
-    @apply mt-6 first:mt-0;
+    @apply mt-5 first:mt-0;
   }
 
   .card > .form-actions {
-    @apply mt-5;
+    @apply mt-4;
   }
 
   /* Danh sách hàng lặp lại (vd các phí cố định): mỗi hàng cách nhau */
   .fee-list {
-    @apply flex flex-col gap-3;
+    @apply flex flex-col gap-2;
   }
 
   /* Danh mục nội thất (Cài đặt): mỗi món một hàng "tên ... Sửa Xoá" */
   .amenity-list {
-    @apply mb-4 flex list-none flex-col divide-y divide-line p-0;
+    @apply mb-3 flex list-none flex-col divide-y divide-line p-0;
   }
 
   .amenity-list > li {
-    @apply py-2;
+    @apply py-1.5;
   }
 
   .amenity-row {
@@ -310,15 +313,15 @@
   }
 
   .occupant-chip {
-    @apply inline-flex items-center gap-1 rounded-full border border-line bg-success-bg py-1 pr-1 pl-3 text-sm font-semibold text-success;
+    @apply inline-flex items-center gap-1 rounded-control border border-line bg-success-bg py-0.5 pr-0.5 pl-2.5 text-sm font-semibold text-success;
   }
 
   .occupant-chip-remove {
-    @apply inline-flex size-8 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-inherit hover:bg-line;
+    @apply inline-flex size-8 cursor-pointer items-center justify-center rounded-control border-0 bg-transparent text-inherit hover:bg-line;
   }
 
   .occupant-picker > legend {
-    @apply mb-1 w-full p-0 text-sm font-semibold;
+    @apply mb-1 w-full p-0 text-[0.8125rem] font-semibold;
   }
 
   .checkbox {
@@ -331,20 +334,20 @@
 
   /* Trang chưa có dữ liệu: một câu hướng dẫn thay cho bảng trống */
   .empty-state {
-    @apply mb-4 rounded-2xl border border-dashed border-line bg-glass-card px-4 py-10 text-center text-ink-muted;
+    @apply mb-3 rounded-card border border-dashed border-line bg-glass-card px-4 py-8 text-center text-ink-muted;
   }
 
   .table-wrap {
-    @apply mb-4;
+    @apply mb-3;
   }
 
   .filter {
-    @apply mb-4 max-w-[280px];
+    @apply mb-3 max-w-[280px];
   }
 
   /* 6. Nút */
   .btn {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-transparent px-4 font-semibold transition-colors;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-control border border-transparent px-3.5 text-sm font-semibold transition-colors pointer-fine:min-h-9 pointer-fine:px-3;
   }
 
   .btn-primary {
@@ -361,9 +364,9 @@
   }
 
   /* Nút chỉ có icon trong bảng (IconButton): nền trong, chỉ hiện nền khi rê chuột. Luôn có aria-label + title.
-     Ô bấm 40px (điện thoại 44px); có thể kèm số (vd số xe) nên rộng theo nội dung. */
+     Ô bấm 32px (màn hình cảm ứng 44px); có thể kèm số (vd số xe) nên rộng theo nội dung. */
   .btn-icon {
-    @apply inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center gap-1 rounded-lg border border-transparent bg-transparent px-2 align-middle font-semibold text-ink-muted tabular-nums transition-colors hover:bg-line hover:text-ink;
+    @apply inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-control border border-transparent bg-transparent px-2 align-middle font-semibold text-ink-muted tabular-nums transition-colors hover:bg-line hover:text-ink;
   }
 
   .btn-icon-danger {
@@ -400,7 +403,7 @@
   .alert-error,
   .alert-warning,
   .alert-success {
-    @apply mb-4 rounded-xl px-4 py-3;
+    @apply mb-3 rounded-control px-3 py-2;
   }
 
   .alert-error {
@@ -416,7 +419,7 @@
   }
 
   .badge {
-    @apply inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold;
+    @apply inline-block whitespace-nowrap rounded-control px-2 py-px text-[0.8125rem] font-semibold;
   }
 
   .badge-success {
@@ -440,14 +443,14 @@
      điện thoại 2 cột: ô đầu trải cả hàng, rồi 2 + 2 + 2 → từ 640px (lưới 6 cột) 3 + 2 + 2 → từ 1280px (lưới 12 cột)
      3 + 4, mỗi nhóm một hàng. Đổi số ô thì phải sửa lại các luật :nth-child bên dưới. */
   .stat-grid {
-    @apply mb-4 grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-4 xl:grid-cols-12;
+    @apply mb-3 grid grid-cols-2 gap-3 sm:grid-cols-6 xl:grid-cols-12;
   }
 
   /* Một ô có đúng 4 phần: .stat-head [nhãn ... icon] / .stat-main (số lớn) / .stat-extra (thanh tỷ lệ, có thể rỗng)
      / .stat-foot (ghi chú). subgrid: 4 phần dùng chung hàng lưới với các ô cùng hàng, nên số lớn và vạch chân ô
      thẳng hàng nhau dù nhãn dài ngắn khác nhau, và ô không còn trống nửa dưới. */
   .stat {
-    @apply row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0 rounded-2xl border border-glass-border bg-glass-card p-4 shadow-glass backdrop-blur-[20px] backdrop-saturate-(--glass-saturate) sm:col-span-3 sm:p-5 xl:col-span-3;
+    @apply row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0 rounded-card border border-glass-border bg-glass-card p-3 shadow-glass backdrop-blur-[20px] backdrop-saturate-(--glass-saturate) sm:col-span-3 sm:p-4 xl:col-span-3;
   }
 
   /* Cỡ chữ số tiền co theo bề ngang ô (cqi), để số dài không tràn khỏi ô hẹp.
@@ -484,25 +487,25 @@
 
   .stat-open::after {
     content: '';
-    @apply absolute inset-0 rounded-2xl;
+    @apply absolute inset-0 rounded-card;
   }
 
   .stat-head {
-    @apply mb-2 flex items-start justify-between gap-2;
+    @apply mb-1.5 flex items-start justify-between gap-2;
   }
 
   .stat-label {
-    @apply mb-0 pt-1 text-sm font-semibold text-ink-muted;
+    @apply mb-0 pt-1 text-[0.8125rem] font-semibold text-ink-muted;
   }
 
   .stat-value {
-    @apply mb-3 font-semibold whitespace-nowrap tabular-nums;
-    font-size: clamp(1rem, 14cqi, 1.75rem);
+    @apply mb-2 font-semibold whitespace-nowrap tabular-nums;
+    font-size: clamp(1rem, 13cqi, 1.5rem);
     line-height: 1.25;
   }
 
   .stat-extra > .meter {
-    @apply mt-0 mb-3;
+    @apply mt-0 mb-2;
   }
 
   .stat-foot {
@@ -510,16 +513,16 @@
   }
 
   .stat-note {
-    @apply mb-0 text-sm text-ink-muted;
+    @apply mb-0 text-[0.8125rem] text-ink-muted;
   }
 
-  /* Icon trong vòng tròn tô nhạt; chỉ để trang trí (aria-hidden), nhãn chữ mới là thông tin */
+  /* Icon trong ô vuông bo góc tô nhạt; chỉ để trang trí (aria-hidden), nhãn chữ mới là thông tin */
   .stat-icon {
-    @apply inline-flex size-9 flex-none items-center justify-center rounded-full;
+    @apply inline-flex size-8 flex-none items-center justify-center rounded-control;
   }
 
   .stat-icon > svg {
-    @apply size-5;
+    @apply size-[1.125rem];
   }
 
   .stat-icon-blue {
@@ -544,7 +547,7 @@
 
   /* Thanh tỷ lệ: nền là màu chính nhạt, phần đầy là màu chính */
   .meter {
-    @apply my-2 h-2 overflow-hidden rounded-full bg-success-bg;
+    @apply my-2 h-1.5 overflow-hidden rounded-full bg-success-bg;
   }
 
   .meter > span {
@@ -553,7 +556,7 @@
 
   /* Hai cột từ 1280px, mỗi ô là một .card */
   .dashboard-grid {
-    @apply mb-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-2;
+    @apply mb-3 grid grid-cols-1 items-start gap-3 xl:grid-cols-2;
   }
 
   .dashboard-grid > .card {
@@ -562,7 +565,7 @@
 
   /* 7c. Trang danh sách (Người đang ở, Xe trong trọ): thẻ đầu trang có câu tổng (trái) và ô lọc (phải) */
   .list-toolbar {
-    @apply flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:items-center;
+    @apply flex flex-wrap items-end justify-between gap-x-4 gap-y-2.5 sm:items-center;
   }
 
   .list-toolbar > .filter {
@@ -570,24 +573,24 @@
   }
 
   .list-summary {
-    @apply mb-0 text-lg font-semibold tabular-nums;
+    @apply mb-0 text-base font-semibold tabular-nums;
   }
 
   .list-summary-note {
-    @apply mt-1 mb-0 text-sm text-ink-muted tabular-nums;
+    @apply mt-0.5 mb-0 text-[0.8125rem] text-ink-muted tabular-nums;
   }
 
   /* 7d. Hồ sơ người thuê (TenantProfileDrawer, trong .drawer-body) */
   .profile-section h3 {
-    @apply mb-2 text-base font-semibold;
+    @apply mb-1.5 text-[0.9375rem] font-semibold;
   }
 
   .profile-section + .profile-section {
-    @apply border-t border-line pt-4;
+    @apply border-t border-line pt-3;
   }
 
   .profile-status {
-    @apply mb-3 font-semibold;
+    @apply mb-2.5 font-semibold;
   }
 
   .profile-facts {
@@ -595,7 +598,7 @@
   }
 
   .profile-facts > dt {
-    @apply text-sm text-ink-muted;
+    @apply text-[0.8125rem] text-ink-muted;
   }
 
   .profile-facts > dd {
@@ -607,12 +610,12 @@
   }
 
   .profile-list > li {
-    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2;
+    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5;
   }
 
   /* Các lần ở: dòng thời gian dọc (mới nhất trên cùng). Vạch nối ở bên trái, chấm đặc = đang ở, chấm rỗng = đã đi */
   .stay-timeline {
-    @apply relative m-0 flex list-none flex-col gap-3 p-0 pl-6;
+    @apply relative m-0 flex list-none flex-col gap-2.5 p-0 pl-6;
   }
 
   .stay-timeline::before {
@@ -638,7 +641,7 @@
   }
 
   .stay-dates {
-    @apply text-sm text-ink-muted tabular-nums;
+    @apply text-[0.8125rem] text-ink-muted tabular-nums;
   }
 
   /* 7e. Tìm kiếm chung (GlobalSearch) ở thanh trên. Danh sách gợi ý là hộp nổi: nền đặc --surface + shadow-pop */
@@ -647,16 +650,16 @@
   }
 
   .global-search > input {
-    @apply pr-10 pl-10;
+    @apply pr-10 pl-9;
   }
 
   .global-search-icon {
-    @apply pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-muted;
+    @apply pointer-events-none absolute top-1/2 left-3 size-[1.125rem] -translate-y-1/2 text-ink-muted;
   }
 
   /* Gợi ý phím tắt '/', chỉ cho máy có bàn phím (chuột); ẩn khi đang gõ */
   .global-search-key {
-    @apply pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-line px-1.5 font-sans text-xs text-ink-muted;
+    @apply pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-sm border border-line px-1.5 font-sans text-xs text-ink-muted;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -666,7 +669,7 @@
   }
 
   .search-popup {
-    @apply absolute inset-x-0 top-full z-30 mt-2 max-h-[min(70vh,28rem)] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 text-ink shadow-pop;
+    @apply absolute inset-x-0 top-full z-30 mt-2 max-h-[min(70vh,28rem)] overflow-y-auto rounded-card border border-line bg-surface p-1 text-ink shadow-pop;
   }
 
   .search-message {
@@ -682,7 +685,7 @@
   }
 
   .search-option {
-    @apply flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5;
+    @apply flex min-h-11 cursor-pointer items-center gap-2.5 rounded-control px-2.5 py-1 pointer-fine:min-h-10;
   }
 
   .search-option[aria-selected='true'] {
@@ -690,7 +693,7 @@
   }
 
   .search-option-icon {
-    @apply size-5 flex-none text-ink-muted;
+    @apply size-[1.125rem] flex-none text-ink-muted;
   }
 
   .search-option[aria-selected='true'] .search-option-icon,
@@ -707,15 +710,15 @@
   }
 
   .search-option-detail {
-    @apply truncate text-sm text-ink-muted;
+    @apply truncate text-[0.8125rem] text-ink-muted;
   }
 
   .todo-group + .todo-group {
-    @apply mt-4;
+    @apply mt-3 border-t border-line pt-3;
   }
 
   .todo-group h3 {
-    @apply mb-2 text-base font-semibold;
+    @apply mb-1 text-sm font-semibold;
   }
 
   .todo-group ul {
@@ -728,7 +731,7 @@
   }
 
   .room-tile {
-    @apply flex h-full min-h-16 cursor-pointer flex-col items-start justify-between gap-1 rounded-xl border px-3 py-2 text-left;
+    @apply flex h-full min-h-14 cursor-pointer flex-col items-start justify-between gap-0.5 rounded-control border px-2.5 py-1.5 text-left;
   }
 
   .room-tile-code {
@@ -736,7 +739,7 @@
   }
 
   .room-tile-state {
-    @apply inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap;
+    @apply inline-flex items-center gap-1 text-[0.8125rem] font-semibold whitespace-nowrap;
   }
 
   .room-tile-vacant {
@@ -788,7 +791,7 @@
 
   /* Ô chú thích hiện khi rê chuột hoặc focus bằng bàn phím */
   .chart-tip {
-    @apply pointer-events-none invisible absolute bottom-full z-10 mb-2 w-max rounded-lg border border-line bg-surface px-3 py-2 text-left text-sm text-ink shadow-pop;
+    @apply pointer-events-none invisible absolute bottom-full z-10 mb-2 w-max rounded-control border border-line bg-surface px-3 py-2 text-left text-sm text-ink shadow-pop;
   }
 
   .chart-column:hover .chart-tip,
@@ -821,7 +824,7 @@
   }
 
   .chart-legend {
-    @apply mt-3 mb-3 flex flex-wrap gap-4 text-sm;
+    @apply mt-2 mb-3 flex flex-wrap gap-4 text-[0.8125rem];
   }
 
   .chart-legend span {
@@ -850,12 +853,12 @@
   }
 
   .table-responsive tr {
-    @apply mb-3 rounded-xl border border-line px-4 py-2;
+    @apply mb-2 rounded-card border border-line px-3 py-1;
     background: var(--glass-strong);
   }
 
   .table-responsive td {
-    @apply flex items-center justify-between gap-3 border-b border-line py-2 text-right;
+    @apply flex items-center justify-between gap-3 border-b border-line py-1.5 text-right;
   }
 
   .table-responsive td:last-child {
@@ -864,7 +867,7 @@
 
   .table-responsive td::before {
     content: attr(data-label);
-    @apply flex-none text-left font-semibold text-ink-muted;
+    @apply flex-none text-left text-[0.8125rem] font-semibold text-ink-muted;
   }
 
   /* Ô thao tác (không có tiêu đề) thì không hiện nhãn */
@@ -898,13 +901,13 @@
 
   /* Tiêu đề cột bấm được để sắp xếp (DataTable) */
   .sort-button {
-    @apply -mx-1 inline-flex cursor-pointer items-center gap-1 rounded-md px-1 font-semibold text-ink-muted hover:text-ink;
+    @apply -mx-1 inline-flex cursor-pointer items-center gap-1 rounded-sm px-1 font-semibold text-ink-muted hover:text-ink;
   }
 
   /* Nút trông như link (mã phòng mở trang Chi tiết phòng, "Sửa phí ở Cài đặt").
      Dùng --link chứ không phải --primary: --primary làm chữ trên nền tối không đủ tương phản. */
   .link-button {
-    @apply inline-flex cursor-pointer items-center rounded-md font-semibold text-link underline-offset-4 hover:underline;
+    @apply inline-flex cursor-pointer items-center rounded-sm font-semibold text-link underline-offset-4 hover:underline;
   }
 
   /* Trên điện thoại ô bấm cao ≥ 44px; trong đoạn chữ thì không đội dòng lên */
@@ -916,22 +919,22 @@
 
   /* Các bước có thứ tự của một tháng: nhập chỉ số → tạm tính → hoá đơn */
   .steps {
-    @apply flex flex-col gap-6;
+    @apply flex flex-col gap-5;
     counter-reset: step;
   }
 
   .steps > li {
-    @apply relative pl-11;
+    @apply relative pl-10;
     counter-increment: step;
   }
 
   .steps > li::before {
     content: counter(step);
-    @apply absolute top-0 left-0 flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-on-primary;
+    @apply absolute top-0 left-0 flex size-7 items-center justify-center rounded-control bg-primary text-sm font-semibold text-on-primary;
   }
 
   .steps h3 {
-    @apply mb-2 min-h-8 text-base/8 font-semibold;
+    @apply mb-1.5 min-h-7 text-[0.9375rem]/7 font-semibold;
   }
 }
 
@@ -951,13 +954,15 @@
   .table-wrap {
     overflow-x: auto;
     border: 1px solid var(--line);
-    border-radius: 1rem;
+    border-radius: var(--radius-card);
     background: var(--glass-strong);
   }
 
+  /* Bảng là vùng dữ liệu dày: chữ 14px, tiêu đề cột 13px */
   .table-responsive {
     display: table;
     width: 100%;
+    font-size: 0.875rem;
   }
 
   .table-responsive thead {
@@ -989,7 +994,7 @@
   .table-responsive th,
   .table-responsive td {
     display: table-cell;
-    padding: 0.625rem 0.875rem;
+    padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--line);
     text-align: left;
     vertical-align: middle;
@@ -1000,7 +1005,7 @@
   }
 
   .table-responsive th {
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     color: var(--ink-muted);
     white-space: nowrap;
@@ -1046,12 +1051,7 @@
 
   /* Bảng Hợp đồng (13 cột): ô gọn, chữ 14px, tiêu đề được xuống dòng — vừa laptop 1366px không cuộn ngang.
      Tên người thuê không xuống dòng (td.nowrap); danh sách người ở cùng thì được xuống dòng. */
-  /* Bảng gọn: bảng Hợp đồng (vừa 1366px) và bảng hoá đơn trong Hồ sơ (vừa khung 26rem) */
-  .table-responsive.contracts-table,
-  .table-responsive.compact-table {
-    font-size: 0.875rem;
-  }
-
+  /* Bảng gọn: bảng Hợp đồng (vừa 1366px) và bảng hoá đơn trong Hồ sơ (vừa khung 26rem) — chữ 14px như mọi bảng, chỉ ô hẹp hơn */
   .table-responsive.contracts-table th,
   .table-responsive.contracts-table td,
   .table-responsive.compact-table th,
@@ -1122,10 +1122,12 @@
   outline-offset: -3px;
 }
 
-/* Hàng danh mục nội thất: đệm bên trong để nền khi rê chuột không dính sát chữ; vạch ngăn (divide-y) vẫn thẳng mép thẻ */
+/* Hàng danh mục nội thất: đệm bên trong để nền khi rê chuột không dính sát chữ, lề âm bằng đúng phần đệm
+   để chữ thẳng mép với nhãn / ô nhập của thẻ (không thụt vào 8px như trước) */
 .amenity-list > li.row-clickable {
+  margin-inline: -0.5rem;
   padding-inline: 0.5rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
 }
 
 /* 9. Kính mờ dự phòng: trình duyệt không có backdrop-filter, hoặc người dùng
@@ -1201,7 +1203,7 @@
     display: none;
   }
 
-  /* Bỏ chỗ chừa cho sidebar (lg:pl-72) khi in */
+  /* Bỏ chỗ chừa cho sidebar (lg:pl-64) khi in */
   .app-main {
     padding-left: 0 !important;
   }
@@ -1315,7 +1317,7 @@
   }
 
   .date-input-button {
-    @apply inline-flex cursor-pointer items-center justify-center rounded-lg border border-line bg-transparent p-2 text-ink;
+    @apply inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-control border border-line bg-transparent p-1.5 text-ink pointer-fine:min-h-9 pointer-fine:min-w-9;
   }
 
   .date-input-error {
@@ -1329,7 +1331,7 @@
   }
 
   .modal {
-    @apply flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl border border-line bg-surface p-4 text-ink shadow-pop sm:p-5;
+    @apply flex max-h-[85vh] w-full max-w-lg flex-col rounded-card border border-line bg-surface p-3 text-ink shadow-pop sm:p-4;
   }
 
   /* Hộp có bảng nhiều cột (Modal wide, vd VehiclesDialog): rộng hơn để cột thao tác không bị đẩy ra ngoài */
@@ -1342,7 +1344,7 @@
   }
 
   .modal-header > h2 {
-    @apply m-0 text-lg;
+    @apply m-0 text-base;
   }
 
   .modal-close {
@@ -1362,7 +1364,7 @@
   }
 
   .modal-actions {
-    @apply mt-4 justify-end;
+    @apply mt-3 justify-end;
   }
 
   /* Điện thoại: hộp thoại thành tấm trượt lên từ mép dưới, rộng hết màn hình; phần nội dung tự cuộn */
@@ -1373,13 +1375,13 @@
 
     .modal {
       @apply max-h-[92dvh] max-w-none rounded-b-none border-x-0 border-b-0;
-      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
     }
   }
 
   /* Form Thêm / Tạo trong hộp thoại (FormDialog.tsx): lỗi, lưới ô nhập, hàng nút dính đáy phần cuộn */
   .form-dialog {
-    @apply flex flex-col gap-4;
+    @apply flex flex-col gap-3;
   }
 
   /* Hàng nút dính đúng mép dưới vùng cuộn: bỏ khoảng trống cuối của .modal-body để chữ không lọt xuống dưới hàng nút */
@@ -1390,7 +1392,7 @@
   }
 
   .form-dialog-actions {
-    @apply sticky bottom-0 justify-end border-t border-line bg-surface pt-3 pb-1;
+    @apply sticky bottom-0 justify-end border-t border-line bg-surface pt-2.5 pb-1;
   }
 
   /* Còn ô bên dưới hàng nút (tấm dài trên điện thoại): bóng mờ phía trên hàng nút, tắt khi đã cuộn tới cuối.
@@ -1418,7 +1420,7 @@
   }
 
   .drawer-header {
-    @apply mb-0 border-b border-line px-4 py-3 sm:px-5;
+    @apply mb-0 border-b border-line px-3 py-2.5 sm:px-4;
   }
 
   .drawer-form {
@@ -1426,7 +1428,7 @@
   }
 
   .drawer-body {
-    @apply flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-5;
+    @apply flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4;
   }
 
   .drawer-body > .alert-error {
@@ -1434,8 +1436,8 @@
   }
 
   .drawer-footer {
-    @apply border-t border-line px-4 pt-3 sm:px-5;
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    @apply border-t border-line px-3 pt-2.5 sm:px-4;
+    padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
   }
 
   /* Ô "Trạng thái" của bảng Hợp đồng: nhãn trạng thái (+ nút Kết thúc), dưới là ngày bắt đầu / kết thúc (hoặc dự kiến hết) */
@@ -1444,7 +1446,7 @@
   }
 
   .tenant-picker {
-    @apply flex flex-col gap-3;
+    @apply flex flex-col gap-2.5;
   }
 
   .tenant-picker-list {
@@ -1454,11 +1456,11 @@
   /* Vẽ bằng portal vào <body> (hoặc vào .modal chứa ô nhập); top/left do Popover.tsx tính từ vị trí neo
      và luôn giữ trong màn hình. Nền đặc (--surface), không phải kính. */
   .popover {
-    @apply fixed z-50 max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-auto rounded-xl border border-line bg-surface p-3 text-ink shadow-pop;
+    @apply fixed z-50 max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-auto rounded-card border border-line bg-surface p-2.5 text-ink shadow-pop;
   }
 
   .month-input-button {
-    @apply inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-transparent px-3 py-2 text-ink;
+    @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line bg-transparent px-2.5 text-sm text-ink pointer-fine:min-h-9;
   }
 
   .month-picker-header {
@@ -1470,7 +1472,7 @@
   }
 
   .month-picker-month {
-    @apply cursor-pointer rounded-lg border border-line bg-transparent px-2 py-1.5 text-ink;
+    @apply cursor-pointer rounded-control border border-line bg-transparent px-2 py-1.5 text-sm text-ink;
   }
 
   .month-picker-month[aria-pressed='true'] {

@@ -45,7 +45,7 @@ export default function CompleteMaintenanceDialog({
 
   return (
     <Modal title={`Hoàn thành — ${item.title}`} onClose={onClose}>
-      <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
+      <form className="flex flex-col gap-3" onSubmit={(event) => void handleSubmit(event)}>
         {error && (
           <p role="alert" className="alert-error mb-0">
             {error}

@@ -105,7 +105,7 @@ function App() {
           từ 1024px chỉ còn ô tìm, nằm trong suốt phía trên nội dung, canh phải, không dính
           (relative + z-20 để danh sách gợi ý nổi trên các thẻ kính — backdrop-filter tạo lớp chồng riêng).
           Từ 1024px bỏ hẳn backdrop-filter (cả saturate), không thì dải thanh trên đậm màu hơn nền xung quanh */}
-      <header className="no-print sticky top-0 z-20 glass-panel flex items-center gap-2 border-b px-2 py-2 lg:relative lg:ml-72 lg:justify-end lg:border-0 lg:bg-transparent lg:px-8 lg:pt-6 lg:pb-0 lg:shadow-none lg:backdrop-filter-none">
+      <header className="no-print sticky top-0 z-20 glass-panel flex items-center gap-2 border-b px-2 py-2 lg:relative lg:ml-64 lg:justify-end lg:border-0 lg:bg-transparent lg:px-6 lg:pt-4 lg:pb-0 lg:shadow-none lg:backdrop-filter-none">
         <button
           ref={menuButtonRef}
           type="button"
@@ -113,7 +113,7 @@ function App() {
           aria-expanded={drawerOpen}
           aria-controls="app-sidebar"
           onClick={() => setDrawerOpen(true)}
-          className="inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl hover:bg-glass-strong lg:hidden"
+          className="inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-control hover:bg-glass-strong lg:hidden"
         >
           <Menu aria-hidden="true" className="size-6" />
         </button>
@@ -140,11 +140,11 @@ function App() {
 
       <aside
         id="app-sidebar"
-        className={`no-print fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] p-3 transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none lg:visible lg:translate-x-0 lg:p-4 ${
+        className={`no-print fixed inset-y-0 left-0 z-40 w-64 max-w-[85vw] p-3 transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none lg:visible lg:translate-x-0 lg:p-4 ${
           drawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         }`}
       >
-        <div className="glass-panel h-full rounded-3xl border">
+        <div className="glass-panel h-full rounded-card border">
           <Sidebar
             current={roomDetail ? 'rooms' : page}
             onNavigate={navigate}
@@ -156,7 +156,7 @@ function App() {
                 type="button"
                 aria-pressed={theme === 'dark'}
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left font-medium text-ink transition-colors hover:bg-glass-strong"
+                className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-control px-2.5 text-left text-sm font-medium pointer-fine:min-h-9 text-ink transition-colors hover:bg-glass-strong"
               >
                 {theme === 'dark' ? (
                   <Sun aria-hidden="true" className="size-5 flex-none" />
@@ -170,8 +170,8 @@ function App() {
         </div>
       </aside>
 
-      <div className="app-main lg:pl-72">
-        <main className="p-4 sm:p-6 lg:px-8 lg:pt-4 lg:pb-6">
+      <div className="app-main lg:pl-64">
+        <main className="p-3 sm:p-5 lg:px-6 lg:pt-3 lg:pb-5">
           {roomDetail ? (
             <RoomDetailPage
               key={roomDetail.roomId}

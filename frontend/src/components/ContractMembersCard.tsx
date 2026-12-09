@@ -181,7 +181,7 @@ function ContractMembersCard({ contract, tenants, livingIds, onChanged }: Contra
       {dialog?.kind === 'add' && (
         <Modal title="Thêm người ở" onClose={() => setDialog(null)}>
           <form
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-3"
             onSubmit={(e) => submit(e, () => addMember(contract.id, tenantIds[0], date))}
           >
             {dialogAlert}
@@ -208,7 +208,7 @@ function ContractMembersCard({ contract, tenants, livingIds, onChanged }: Contra
       {dialog?.kind === 'moveOut' && (
         <Modal title={`Dọn đi — ${dialog.member.fullName}`} onClose={() => setDialog(null)}>
           <form
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-3"
             onSubmit={(e) => submit(e, () => moveOutMember(contract.id, dialog.member.id, date))}
           >
             {dialogAlert}
@@ -228,7 +228,7 @@ function ContractMembersCard({ contract, tenants, livingIds, onChanged }: Contra
       {dialog?.kind === 'transfer' && (
         <Modal title="Chuyển giao hợp đồng" onClose={() => setDialog(null)}>
           <form
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-3"
             onSubmit={(e) => submit(e, () => transferContract(contract.id, recipientId!, date))}
           >
             {dialogAlert}

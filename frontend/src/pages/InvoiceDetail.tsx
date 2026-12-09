@@ -177,7 +177,7 @@ function InvoiceDetail({ invoiceId, onBack }: InvoiceDetailProps) {
         )}
       </p>
       {copy.state === 'failed' && (
-        <label className="field no-print mb-4">
+        <label className="field no-print mb-3">
           Tin nhắn hoá đơn
           <textarea
             ref={messageBoxRef}

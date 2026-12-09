@@ -384,7 +384,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
 
       {endingContract && (
         <Modal title={`Kết thúc hợp đồng — phòng ${endingContract.roomCode}`} onClose={() => setEndingContract(null)}>
-          <form className="flex flex-col gap-4" onSubmit={handleEnd}>
+          <form className="flex flex-col gap-3" onSubmit={handleEnd}>
             {endError && (
               <p role="alert" className="alert-error mb-0">
                 {endError}
@@ -414,7 +414,7 @@ function ContractsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
 
       {refundContract && (
         <Modal title={`Trả cọc — phòng ${refundContract.roomCode}`} onClose={() => setRefundContract(null)}>
-          <form className="flex flex-col gap-4" onSubmit={handleRefund}>
+          <form className="flex flex-col gap-3" onSubmit={handleRefund}>
             {refundError && (
               <p role="alert" className="alert-error mb-0">
                 {refundError}

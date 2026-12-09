@@ -300,7 +300,7 @@ function MonthSteps(props: MonthStepsProps) {
         )}
         {invoice ? (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="num text-lg font-semibold">{formatVnd(invoice.total)}</span>
+            <span className="num text-base font-semibold">{formatVnd(invoice.total)}</span>
             <StatusBadge status={invoice.status} />
             <button type="button" className="btn btn-secondary" onClick={() => props.onViewInvoice(invoice.id)}>
               Xem hoá đơn
