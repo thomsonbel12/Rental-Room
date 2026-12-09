@@ -32,7 +32,7 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 
 - Dev dùng H2 **file** ở `backend/data/` (git-ignored; xoá thư mục này để reset dữ liệu).
   Test dùng H2 in-memory.
-- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V17`, hiện tại).
+- Schema do Flyway quản lý: `src/main/resources/db/migration` (`V1`–`V18`, hiện tại).
   **Không sửa migration đã áp dụng** — thêm file `V<n+1>__mo_ta.sql` mới.
 - `spring.jackson.deserialization.accept-float-as-int=false`: JSON `3500.5` cho field số nguyên
   bị từ chối (tiền phải là số nguyên đồng), không âm thầm cắt phần lẻ.
@@ -155,6 +155,29 @@ Luôn chạy `./mvnw test` và thấy pass trước khi báo "xong".
 - 4 truy vấn mỗi lời gọi, không N+1: `findAllByOrderByCodeAsc`, `InvoiceRepository.findTotalsBetween` (projection `InvoicePeriodTotal`),
   `ExpenseRepository.findAllByDateBetweenOrderByDateAscIdAsc`, `ContractRepository.findSpansOverlapping` (projection `ContractSpan`); gộp bằng Java.
 - Test: `ReportServiceTest` (`@SpringBootTest @Transactional`, dựng service với `Clock.fixed` 15/06/2026), `ReportControllerTest`.
+
+## Giấy tờ: ảnh CCCD, hợp đồng giấy (Đợt 14)
+
+- **Giới hạn:** app không có đăng nhập — ai mở được backend là xem / xoá được CCCD. Không mở cổng ra mạng ngoài; tệp không mã hoá trên đĩa.
+- `V18` bảng `document(owner_type TENANT|CONTRACT, owner_id, kind ID_FRONT|ID_BACK|CONTRACT_SCAN|OTHER, original_name ≤200, stored_name ≤60 unique,
+  content_type, size_bytes > 0, uploaded_at)` + check cặp chủ / loại, index `(owner_type, owner_id)`. Chủ đa hình nên **không có FK**:
+  `DocumentService` tự kiểm chủ tồn tại (404 "Không tìm thấy người thuê" / "… hợp đồng").
+- Tệp: `DocumentStorage`, thư mục `app.documents.dir` (mặc định `data/uploads`, tương đối thư mục chạy như H2, đã git-ignore). Tên trên đĩa
+  = `UUID.<jpg|png|webp|pdf>` do server sinh; khi đọc lại vẫn kiểm regex + phải nằm ngay trong thư mục gốc. Tên gốc chỉ là metadata:
+  bỏ phần thư mục, ký tự điều khiển / định dạng và `" < > : * ? |`, cắt 200 ký tự, rỗng → `giay-to.<đuôi>`.
+- Kiểm loại bằng **magic bytes** (`FileType.detect`) **và** Content-Type khai báo phải khớp (`image/jpg` = JPEG); sai → 400 "Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF".
+  Tệp rỗng 400; > 5 MB → **413** "Tệp quá lớn (tối đa 5 MB)" (controller kiểm `getSize()` trước khi đọc; `MaxUploadSizeExceededException` của
+  `spring.servlet.multipart.max-file-size=5MB` / `max-request-size=6MB` cũng thành 413 ở `GlobalExceptionHandler`). Tối đa 10 tệp mỗi chủ (400).
+  Loại phải hợp chủ (TENANT: ID_FRONT/ID_BACK/OTHER; CONTRACT: CONTRACT_SCAN/OTHER), sai 400. ID_FRONT / ID_BACK tải lần nữa thì **thay** tệp cũ.
+- Thứ tự ghi không để mồ côi: ghi tệp mới trước (rollback → xoá lại); tệp cũ / tệp bị xoá chỉ xoá **sau commit** (`TransactionSynchronization`).
+  Tệp đã mất trên đĩa: `DELETE` vẫn 204, `content` thì 404.
+- Xoá người thuê: `TenantService.delete` gọi `DocumentService.deleteAllFor(TENANT, id)` trong cùng transaction (giống xe bị xoá theo); người thuê có hợp đồng
+  → FK 409, rollback, tệp còn nguyên. Không có xoá hợp đồng (xoá phòng có hợp đồng bị 409) nên giấy tờ hợp đồng không mồ côi.
+- Endpoint: `GET|POST /api/tenants/{id}/documents`, `GET|POST /api/contracts/{id}/documents` (POST multipart `file` + `kind`, 201);
+  `GET /api/documents/{id}/content` (Content-Type đã lưu, `X-Content-Type-Options: nosniff`, `Content-Disposition: inline; filename*=UTF-8''…`,
+  `Cache-Control: private, no-store`); `DELETE /api/documents/{id}` (204). Response `{ id, kind, originalName, contentType, sizeBytes, uploadedAt }`.
+- Test: `DocumentApiTest` (`@SpringBootTest`, **không** `@Transactional` vì xoá tệp chạy sau commit; thư mục tạm qua `@DynamicPropertySource`,
+  `@AfterEach` xoá dòng + tệp), `DocumentControllerTest` (`@WebMvcTest`, header), `FileTypeTest`. Test properties đặt `app.documents.dir=target/test-uploads`.
 
 ## Test
 

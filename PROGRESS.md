@@ -257,6 +257,22 @@ Nhánh `enhance`. Chỉ frontend (không đổi backend, không thêm dependency
   khoản chi / tiền thu) → câu hướng dẫn thay khung trống.
 - Backend 367 test pass. Frontend: 51 file, 475 test pass; build, lint sạch.
 
+## Đợt 14 — Giấy tờ (CCCD, hợp đồng giấy): XONG
+
+| Việc | Commit |
+|---|---|
+| Thiết kế `docs/superpowers/specs/2026-12-09-documents-design.md` (ghi rõ giới hạn: app không đăng nhập) | `c1ee520` |
+| Backend `V18` bảng `document`, package `document`: tải lên / danh sách / nội dung / xoá, magic bytes, 5 MB, 10 tệp mỗi hồ sơ, CCCD thay tệp cũ; xoá người thuê xoá luôn giấy tờ | `6d67446` |
+| Frontend `DocumentsPanel`: khu "Giấy tờ" trong Hồ sơ (CCCD mặt trước / sau + giấy tờ khác), hộp "Hợp đồng giấy" ở trang Hợp đồng; `apiFetch` gửi được FormData | `591da66` |
+
+- Bảo mật: tệp ở `backend/data/uploads/` (đổi bằng `app.documents.dir`, `data/` đã git-ignore), tên UUID do server sinh, tên gốc chỉ là metadata đã làm sạch;
+  tải về qua API với `nosniff`, `inline` + tên an toàn, `private, no-store`. **Không có đăng nhập** — ai mở được app là xem được CCCD; không mở cổng ra mạng ngoài.
+- Quyết định: chủ sở hữu đa hình nên không có FK; xoá người thuê (luật cũ: xe cascade, có hợp đồng thì 409) xoá luôn giấy tờ, tệp xoá **sau commit**
+  (bị 409 thì tệp còn nguyên). App không có xoá hợp đồng nên giấy tờ hợp đồng không mồ côi. Tệp mới ghi trước, rollback thì xoá lại.
+- Ảnh: Hồ sơ (desktop sáng / tối, điện thoại 390px) và hộp Hợp đồng giấy, chụp trên backend riêng cổng 8082 (DB trống, seed qua API) + Vite tạm 5181 —
+  không lỗi console, không tràn ngang. File `.exe` đổi tên gửi thật lên 8082 → 400 "Chỉ nhận ảnh JPG, PNG, WebP hoặc PDF".
+- Backend 390 test pass. Frontend: 53 file, 490 test pass; build, lint sạch.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.

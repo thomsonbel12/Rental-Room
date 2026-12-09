@@ -335,3 +335,18 @@ Trang mới phải dùng lại các class của design system, không tự viế
   Dưới 640px tiêu đề cột ẩn nên không đổi chiều được (giữ giảm dần).
 - CSV: `bao-cao-thang-YYYY.csv` (`yearlyMonthsCsv`: 12 tháng + dòng "Cả năm YYYY", lấp đầy = trung bình, ô số phòng trống) và `bao-cao-phong-YYYY.csv`
   (`yearlyRoomsCsv`, đúng thứ tự đang hiện), trong `src/lib/exports.ts`.
+
+## Giấy tờ: ảnh CCCD, hợp đồng giấy (Đợt 14)
+
+- API `src/api/documents.ts` (`listDocuments(owner, id)`, `uploadDocument(owner, id, kind, file)` gửi `FormData`, `deleteDocument`, `documentContentUrl(id)`;
+  `owner` = `'tenants' | 'contracts'`). `apiFetch` **không** đặt `Content-Type: application/json` khi body là `FormData` (trình duyệt tự thêm boundary).
+- Hàm thuần `src/lib/documents.ts`: `checkDocumentFile` (cùng giới hạn backend: JPG / PNG / WebP / PDF theo `file.type`, ≤ 5 MB, không rỗng — câu lỗi giống hệt server),
+  `formatFileSize` (`1,2 MB`), `DOCUMENT_KIND_LABELS`, `DOCUMENT_ACCEPT`. Backend mới là chốt chặn thật (magic bytes).
+- `<DocumentsPanel owner ownerId slots? listKinds listTitle>` (`src/components/DocumentsPanel.tsx`) tự tải; ô một tệp (`slots`, vd CCCD mặt trước / sau):
+  ảnh thu nhỏ `<img src=/api/documents/{id}/content>` (PDF: icon) trong link mở tab mới `rel="noopener noreferrer"` (`Mở CCCD mặt trước`), nút
+  `Tải lên|Thay <tên ô>` + IconButton `Xoá <tên ô>`; danh sách `listKinds` (link tên tệp, cỡ · ngày, `Xoá <tên tệp>`), ≥ 2 loại thì có ô chọn "Loại giấy tờ".
+  Nút tải lên bấm vào `<input type="file">` ẩn (`sr-only`, `tabIndex=-1`, nhãn `Chọn tệp <tên>`). Xoá hỏi `confirm('Xoá X? Tệp sẽ bị xoá hẳn.')`.
+  Đang xử lý thì khoá nút (+ `role="status"` sr-only); lỗi máy / server hiện `role="alert"` trong khung. Bố cục bằng utility Tailwind, không thêm CSS.
+- Nơi dùng: Hồ sơ người thuê (khu "Giấy tờ" ngay sau thông tin cá nhân); trang Hợp đồng — IconButton `Giấy tờ hợp đồng <PHÒNG>` (`FileText`, cạnh mã phòng)
+  mở `Modal` "Hợp đồng giấy — phòng X" (`CONTRACT_SCAN` + `OTHER`). Xoá người thuê: confirm nói xe và giấy tờ cũng bị xoá.
+- Test: `userEvent.upload` mặc định lọc theo `accept` — muốn thử tệp sai loại thì `userEvent.setup({ applyAccept: false })`.
