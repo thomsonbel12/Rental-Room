@@ -1,5 +1,5 @@
 // Biểu đồ cột theo tháng, một hoặc vài chuỗi đặt cạnh nhau (không chồng), MỘT trục — có thể có phần âm (tháng lỗ):
-// cột dương mọc lên từ vạch 0, cột âm đi xuống. Vẽ bằng HTML/CSS như RevenueChart: chú giải (≥ 2 chuỗi), chú thích khi rê chuột /
+// cột dương mọc lên từ vạch 0, cột âm đi xuống. Vẽ bằng HTML/CSS như RevenueChart: chú giải (≥ 2 chuỗi; một chuỗi chỉ có hàng đơn vị), chú thích khi rê chuột /
 // focus, nhãn đọc màn hình cho từng tháng và bảng số liệu trong <details>.
 import type { Period } from '../api/types'
 import { axisBounds } from '../lib/chart'
@@ -27,6 +27,7 @@ function MonthBarChart({
   formatTick = format,
   label,
   max,
+  unit = '%',
   tableCaption,
 }: {
   series: BarSeries[]
@@ -38,6 +39,8 @@ function MonthBarChart({
   label: (period: Period) => string
   // mốc trên cố định (vd 100 cho %); bỏ trống = tự làm tròn theo dữ liệu
   max?: number
+  // đơn vị hiện ở hàng chú giải khi chỉ có một chuỗi (thay cho chú giải)
+  unit?: string
   tableCaption: string
 }) {
   const valueOf = (m: BarMonth, key: string) => m.values[key] ?? null
@@ -53,7 +56,7 @@ function MonthBarChart({
 
   return (
     <>
-      {series.length > 1 && (
+      {series.length > 1 ? (
         <div className="chart-legend">
           {series.map((s) => (
             <span key={s.key}>
@@ -62,8 +65,12 @@ function MonthBarChart({
             </span>
           ))}
         </div>
+      ) : (
+        // Một chuỗi: không cần chú giải, chỉ một hàng ghi đơn vị để thẻ biểu đồ cao bằng các thẻ có chú giải
+        <div className="chart-legend" aria-hidden="true">
+          <span>{unit}</span>
+        </div>
       )}
-
       <div className="relative mt-6">
         <div className={`chart-plot ${bottom < 0 ? 'chart-plot-signed' : ''}`}>
           {span > 0 && (

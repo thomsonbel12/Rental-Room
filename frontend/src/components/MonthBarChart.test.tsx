@@ -53,6 +53,8 @@ describe('MonthBarChart', () => {
     expect(screen.getByRole('img', { name: 'Tháng 01/2026: Chi phí 5, Lãi / lỗ -2' })).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Chi phí và lãi lỗ' })).toBeInTheDocument()
     expect(document.querySelector('.chart-legend')?.textContent).toBe('Chi phíLãi / lỗ')
+    expect(document.querySelectorAll('.chart-legend i')).toHaveLength(2)
+    expect(document.querySelector('.chart-legend')?.hasAttribute('aria-hidden')).toBe(false)
   })
 
   // Toàn tháng lỗ: trục 0 → -1.000.000; vạch 0 ở trên cùng chỉ một nhãn "0", đáy có nhãn mốc âm
@@ -96,7 +98,7 @@ describe('MonthBarChart', () => {
     expect(lastRow.querySelector('td.num')?.textContent).toBe('—chưa tới')
   })
 
-  it('has no legend for a single series and honours a fixed maximum', () => {
+  it('shows only a unit row (no series legend) for a single series and honours a fixed maximum', () => {
     const { container } = render(
       <MonthBarChart
         series={[{ key: 'occupancy', label: 'Lấp đầy', colorClass: 'bg-primary' }]}
@@ -108,8 +110,27 @@ describe('MonthBarChart', () => {
       />,
     )
 
-    expect(container.querySelector('.chart-legend')).toBeNull()
+    // Hàng đơn vị chỉ để các thẻ biểu đồ cao bằng nhau: không có ô màu, không có tên chuỗi, ẩn với trình đọc màn hình
+    const legend = container.querySelector('.chart-legend')
+    expect(legend?.textContent).toBe('%')
+    expect(legend?.getAttribute('aria-hidden')).toBe('true')
+    expect(legend?.querySelector('i')).toBeNull()
     expect((container.querySelector('.chart-signed-bar') as HTMLElement).style.height).toBe('50%')
     expect(container.querySelector('.chart-tick')?.textContent).toBe('100%')
+  })
+
+  it('shows a custom unit for a single series', () => {
+    const { container } = render(
+      <MonthBarChart
+        series={[{ key: 'rooms', label: 'Số phòng', colorClass: 'bg-primary' }]}
+        months={[{ period: '2026-01', values: { rooms: 3 } }]}
+        format={(v) => `${v} phòng`}
+        label={(p) => p.slice(5)}
+        unit="phòng"
+        tableCaption="Số phòng"
+      />,
+    )
+
+    expect(container.querySelector('.chart-legend')?.textContent).toBe('phòng')
   })
 })

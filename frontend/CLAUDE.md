@@ -326,8 +326,9 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - `Stat` đã tách ra `src/components/Stat.tsx` (Tổng quan và Báo cáo dùng chung). 5 ô trong `.stat-grid stat-grid-5` (điện thoại 1 + 2 + 2, từ 640px 3 + 2,
   từ 1280px lưới 10 cột, 5 ô một hàng) — `.stat-grid` thường vẫn dành cho đúng 7 ô của Tổng quan.
 - Biểu đồ (mỗi biểu đồ một trục): Doanh thu theo tháng dùng lại `RevenueChart` (prop mới `label` cho nhãn trục, `current` giờ tuỳ chọn);
-  "Chi phí và lãi / lỗ" và "Lấp đầy theo tháng" dùng `<MonthBarChart series months format formatTick? label max? tableCaption>`
-  (`src/components/MonthBarChart.tsx`): cột cạnh nhau, cột âm đi xuống từ vạch 0 (`.chart-zero`), chú giải khi ≥ 2 chuỗi, chú thích khi rê chuột / focus,
+  "Chi phí và lãi / lỗ" và "Lấp đầy theo tháng" dùng `<MonthBarChart series months format formatTick? label max? unit? tableCaption>`
+  (`src/components/MonthBarChart.tsx`): cột cạnh nhau, cột âm đi xuống từ vạch 0 (`.chart-zero`), chú giải khi ≥ 2 chuỗi — một chuỗi thì chỉ có hàng `.chart-legend` ghi đơn vị
+  (prop `unit`, mặc định `'%'`, `aria-hidden`, không ô màu) để thẻ biểu đồ cao bằng các thẻ có chú giải, chú thích khi rê chuột / focus,
   `role="img"` + `aria-label` mỗi tháng, bảng trong "Xem bảng số liệu". Trục: `niceMax` / `axisBounds` trong `src/lib/chart.ts`.
   Màu `--chart-expense` (#6a4ce2 / tối #9887ef) và `--chart-profit` (#0a8a6e / tối #14a88a), đã qua validator dataviz (thẻ sáng #fcfcfd / tối #202934:
   CVD ΔE 21.5 / 14.9, thường 27.9 / 23.3, đều ≥ 3:1); lấp đầy dùng `bg-primary`. Cả năm không có chi lẫn thu → câu `.empty-state` thay biểu đồ chi phí.
