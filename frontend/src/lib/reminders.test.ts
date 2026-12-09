@@ -6,7 +6,16 @@ import type {
   ReadingRow,
   ResidentResponse,
 } from '../api/types'
-import { buildReminders, overdueInvoices, reminderCount, staleRepairs, type ReminderSources } from './reminders'
+import {
+  billingPeriodOf,
+  buildReminders,
+  overdueInvoices,
+  overdueWindow,
+  reminderCount,
+  roomsNeedingHistory,
+  staleRepairs,
+  type ReminderSources,
+} from './reminders'
 
 const TODAY = '2026-12-09'
 
@@ -97,20 +106,40 @@ function emptySources(): ReminderSources {
 }
 
 describe('overdueInvoices', () => {
-  it('keeps unpaid invoices of months before the current month, oldest first', () => {
+  it('keeps unpaid invoices of months before the billing month (last month), oldest first, without duplicates', () => {
     const list = [
-      invoice({ id: 1, period: '2026-11', roomCode: 'P102' }),
-      invoice({ id: 2, period: '2026-12' }), // tháng này: chưa quá hạn
-      invoice({ id: 3, period: '2026-10', status: 'PAID' }),
+      invoice({ id: 1, period: '2026-10', roomCode: 'P102' }),
+      invoice({ id: 2, period: '2026-11' }), // tháng cần chốt (vừa lập): chưa quá hạn
+      invoice({ id: 7, period: '2026-12' }), // tháng này
+      invoice({ id: 3, period: '2026-09', status: 'PAID' }),
       invoice({ id: 4, period: '2025-12' }),
-      invoice({ id: 5, period: '2026-11', roomCode: 'P101' }),
+      invoice({ id: 5, period: '2026-10', roomCode: 'P101' }),
+      invoice({ id: 5, period: '2026-10', roomCode: 'P101' }), // cùng hoá đơn tải hai lần
     ]
     expect(overdueInvoices(list, TODAY).map((i) => i.id)).toEqual([4, 5, 1])
   })
 
-  it('treats the first day of a month like any other day', () => {
-    expect(overdueInvoices([invoice({ period: '2026-11' })], '2026-12-01')).toHaveLength(1)
-    expect(overdueInvoices([invoice({ period: '2026-12' })], '2026-12-31')).toHaveLength(0)
+  it('uses the billing month on the first and last day of a month, and across the new year', () => {
+    expect(overdueInvoices([invoice({ period: '2026-10' })], '2026-12-01')).toHaveLength(1)
+    expect(overdueInvoices([invoice({ period: '2026-11' })], '2026-12-31')).toHaveLength(0)
+    expect(overdueInvoices([invoice({ period: '2026-11' })], '2027-01-05')).toHaveLength(1)
+    expect(overdueInvoices([invoice({ period: '2026-12' })], '2027-01-05')).toHaveLength(0)
+  })
+})
+
+describe('billing month, overdue window and rooms needing history', () => {
+  it('computes the billing month and the six months before it', () => {
+    expect(billingPeriodOf('2026-12-09')).toBe('2026-11')
+    expect(billingPeriodOf('2027-01-01')).toBe('2026-12')
+    expect(overdueWindow('2026-12-09')).toEqual(['2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10'])
+    expect(overdueWindow('2027-02-01')).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'])
+  })
+
+  it('asks the history only of rooms whose debt is not in the loaded months', () => {
+    const room = (id: number, hasDebt: boolean) => ({ id, code: `P${id}`, monthlyRent: 1, note: null, occupied: true, hasDebt })
+    const loaded = [invoice({ roomId: 1 }), invoice({ roomId: 2, status: 'PAID' })]
+    expect(roomsNeedingHistory([room(1, true), room(2, true), room(3, false)], loaded).map((r) => r.id)).toEqual([2])
+    expect(roomsNeedingHistory([], [])).toEqual([])
   })
 })
 

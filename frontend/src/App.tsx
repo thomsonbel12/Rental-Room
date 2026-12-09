@@ -157,6 +157,9 @@ function App() {
           onOpenRoom={openRoomFromReminder}
           onOpenProfile={setProfileId}
           onOpenMaintenance={openMaintenance}
+          // Đổi khi đi trang / mở, rời Chi tiết phòng / mở, đóng hồ sơ: sau đa số thao tác (thu tiền, lưu chỉ số, kết thúc hợp đồng…)
+          // người dùng rời chỗ đó, nên chuông tải lại để badge không cũ
+          refreshKey={`${page}|${roomDetail?.roomId ?? ''}|${roomDetail?.period ?? ''}|${profileId ?? ''}|${maintenanceOpen?.seq ?? ''}`}
         />
       </header>
 

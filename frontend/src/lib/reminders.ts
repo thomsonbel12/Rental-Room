@@ -6,8 +6,9 @@ import type {
   Period,
   ReadingRow,
   ResidentResponse,
+  RoomResponse,
 } from '../api/types'
-import { buildTodo, expiringContracts } from './dashboard'
+import { buildTodo, expiringContracts, recentPeriods } from './dashboard'
 import { formatDate, formatPeriod, formatVnd } from './format'
 import { isUnfinished, placeLabel } from './maintenance'
 import { daysBetween, residenceStatus, residencesToRenew } from './residents'
@@ -20,7 +21,7 @@ export const REPAIR_STALE_DAYS = 7
 export type Source<T> = { data: T } | { error: string }
 
 export interface ReminderSources {
-  // Hoá đơn (mọi tháng) của các phòng còn nợ
+  // Hoá đơn của các tháng trong cửa sổ quá hạn (+ lịch sử của phòng còn nợ ngoài cửa sổ); trùng id được bỏ
   unpaidInvoices: Source<InvoiceSummary[]>
   // Hợp đồng đang hiệu lực
   contracts: Source<ContractResponse[]>
@@ -49,12 +50,40 @@ export interface ReminderGroup {
   error: string | null
 }
 
-/** "Quá hạn" = hoá đơn chưa thu của tháng **trước tháng hiện tại** (theo `today`); tháng cũ nhất trước, rồi theo phòng. */
+// Số tháng (trước tháng cần chốt) tải theo danh sách tháng để tìm hoá đơn quá hạn — cùng cỡ cửa sổ 6 tháng của Tổng quan
+export const OVERDUE_WINDOW_MONTHS = 6
+
+/** Tháng cần chốt (lập hoá đơn) theo `today`: tháng trước tháng của `today` ('2026-01-05' → '2025-12'). */
+export function billingPeriodOf(today: string): Period {
+  const [year, month] = today.split('-').map(Number)
+  return month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`
+}
+
+/** Các tháng tải để tìm hoá đơn quá hạn: OVERDUE_WINDOW_MONTHS tháng ngay trước tháng cần chốt, cũ → mới. */
+export function overdueWindow(today: string): Period[] {
+  const monthBeforeBilling = billingPeriodOf(`${billingPeriodOf(today)}-01`)
+  return recentPeriods(monthBeforeBilling, OVERDUE_WINDOW_MONTHS)
+}
+
+/**
+ * "Quá hạn" = hoá đơn chưa thu của tháng **trước tháng cần chốt** (app lập hoá đơn cho tháng trước, nên hoá đơn vừa lập
+ * cho tháng trước chưa tính là quá hạn). Bỏ trùng theo id; tháng cũ nhất trước, rồi theo phòng.
+ */
 export function overdueInvoices(invoices: InvoiceSummary[], today: string): InvoiceSummary[] {
-  const currentMonth = today.slice(0, 7)
-  return invoices
-    .filter((i) => i.status === 'UNPAID' && i.period < currentMonth)
+  const billing = billingPeriodOf(today)
+  const unique = [...new Map(invoices.map((i) => [i.id, i])).values()]
+  return unique
+    .filter((i) => i.status === 'UNPAID' && i.period < billing)
     .sort((a, b) => a.period.localeCompare(b.period) || a.roomCode.localeCompare(b.roomCode, 'vi', { numeric: true }))
+}
+
+/**
+ * Phòng còn nợ (`hasDebt`) mà nợ không nằm trong các danh sách tháng đã tải (cửa sổ + tháng cần chốt): nợ đó cũ hơn cửa sổ
+ * (hoặc của tháng hiện tại) — chỉ những phòng này mới phải hỏi lịch sử hoá đơn riêng (thường là không phòng nào).
+ */
+export function roomsNeedingHistory(rooms: RoomResponse[], loadedInvoices: InvoiceSummary[]): RoomResponse[] {
+  const explained = new Set(loadedInvoices.filter((i) => i.status === 'UNPAID').map((i) => i.roomId))
+  return rooms.filter((r) => r.hasDebt && !explained.has(r.id))
 }
 
 /** Phiếu chưa xong đã mở hơn 7 ngày tính từ ngày báo; mở lâu nhất trước. */

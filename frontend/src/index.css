@@ -739,7 +739,8 @@
     @apply m-0 px-1.5 text-[0.8125rem] text-danger;
   }
 
-  /* Điện thoại: tấm rộng hết màn hình ở mép dưới (thắng top/left Popover tính sẵn) */
+  /* Điện thoại: tấm rộng hết màn hình ở mép dưới. Popover đặt top/left bằng style inline, nên phải dùng !important
+     để thắng (chấp nhận: chỉ ở đây). Danh sách cuộn trong tấm (overflow của .popover), đáy chừa khoảng + vùng an toàn. */
   @media (width < 40rem) {
     .popover.reminder-panel {
       top: auto !important;
@@ -748,8 +749,10 @@
       width: 100%;
       max-width: 100%;
       max-height: 85dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
       border-radius: 10px 10px 0 0;
-      padding-bottom: env(safe-area-inset-bottom);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 1rem);
     }
   }
 
