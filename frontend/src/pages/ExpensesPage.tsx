@@ -125,7 +125,7 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
 
   return (
     <section>
-      <div className="page-header">
+      <div className="page-header page-header-month">
         <h1>Thu chi</h1>
         <div className="page-header-tools">
           <label className="field w-48">

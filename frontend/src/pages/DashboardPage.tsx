@@ -177,7 +177,7 @@ function DashboardPage({
 
   return (
     <div>
-      <div className="page-header">
+      <div className="page-header page-header-month">
         <h1>Tổng quan</h1>
         <label className="field w-48">
           Tháng
