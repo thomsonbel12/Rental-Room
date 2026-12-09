@@ -32,6 +32,11 @@ Chạy `npm test`, `npm run build` và `npm run lint` pass trước khi báo "xo
 - Ô **nhập** ngày / tháng: dùng `<DateInput value={iso} onChange={setIso} />` (`YYYY-MM-DD`) và `<MonthInput value={period} onChange={setPeriod} />` (`YYYY-MM`)
   trong `src/components/` — hiện `dd/mm/yyyy` / `Tháng MM/yyyy`. Không dùng `<input type="date">` / `<input type="month">`.
   Trong test dùng `typeDate` / `pickMonth` (`src/pages/testUtils.ts`); nút `MonthInput` tìm bằng `getByLabelText('Tháng')`.
+  **Nút tháng trước / sau (Đợt 17):** `MonthInput` là nút ghép `[‹][Tháng 11/2026][›]` (`.month-input`, `.month-step`, viền chung, bo 6px hai đầu,
+  32–36px chuột / 44px cảm ứng): lùi / tiến 1 tháng qua `onChange` bằng `shiftMonth(period, delta)` (`src/lib/format.ts`, qua năm, sai dạng → `null`),
+  đóng bảng chọn nếu đang mở. Tên nút `Tháng trước: 10/2026` / `Tháng sau: 12/2026` (test tìm theo tên này). Prop tuỳ chọn `min` / `max` ('YYYY-MM')
+  khoá nút vượt giới hạn (`disabled`, `title` nói lý do); chưa chọn tháng thì khoá cả hai; bảng chọn không bị giới hạn. Trong DOM nút chính đứng **đầu**
+  (CSS `order` đưa ‹ sang trái) để `<label>Tháng …</label>` vẫn gắn với nút chính. `.field:has(> .month-input)` có `min-width: max-content` nên ô `w-48` nở theo.
 
 ## Giao diện
 

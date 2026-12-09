@@ -1627,6 +1627,37 @@
     @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line bg-transparent px-2.5 text-sm text-ink pointer-fine:min-h-9;
   }
 
+  /* Đợt 17: MonthInput = [‹][Tháng 11/2026][›] liền nhau (kiểu nút ghép). Trong DOM nút chính đứng đầu (để <label> gắn
+     với nó), `order` đưa nút "Tháng trước" sang trái. Không xuống dòng; ô .field bọc ngoài (vd `w-48`) nở theo nội dung
+     nhờ min-width (min-width thắng width / max-width, khỏi cần !important với utility). */
+  .month-input {
+    @apply flex-nowrap items-stretch gap-0;
+  }
+
+  .field:has(> .month-input) {
+    min-width: max-content;
+  }
+
+  .month-input > .month-input-button {
+    @apply -ml-px rounded-none whitespace-nowrap hover:bg-line;
+  }
+
+  .month-step {
+    @apply relative inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center border border-line bg-transparent p-0 text-ink-muted transition-colors hover:bg-line hover:text-ink focus-visible:z-10 pointer-fine:min-h-9 pointer-fine:min-w-9 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-ink-muted;
+  }
+
+  .month-input > .month-input-button:focus-visible {
+    @apply relative z-10;
+  }
+
+  .month-step-previous {
+    @apply -order-1 rounded-l-control rounded-r-none;
+  }
+
+  .month-step-next {
+    @apply order-1 -ml-px rounded-l-none rounded-r-control;
+  }
+
   .month-picker-header {
     @apply mb-2 flex items-center justify-between gap-2;
   }

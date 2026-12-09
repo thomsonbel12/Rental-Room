@@ -305,6 +305,12 @@ Nhánh `enhance`. Chỉ frontend (không đổi backend, không thêm dependency
   Hồ sơ ghi thêm "· đã ở được …". Bảng vừa 1366px; ảnh desktop sáng / tối + điện thoại không tràn ngang.
 - Frontend: 54 file, 517 test pass; build, lint sạch.
 
+## Đợt 17 — Nút tháng trước/sau
+
+- `MonthInput` (dùng chung) thêm nút "Tháng trước" / "Tháng sau" hai bên, ghép liền với nút chọn tháng; lùi / tiến bằng `shiftMonth` (`src/lib/format.ts`,
+  có test qua năm + dữ liệu sai); prop tuỳ chọn `min` / `max` khoá nút ở giới hạn. Áp cho mọi chỗ dùng `MonthInput`: Tổng quan, Chỉ số điện nước, Hoá đơn,
+  Thu chi, Chi tiết phòng. Báo cáo năm giữ ô chọn năm riêng. Ảnh desktop sáng / tối + điện thoại 390px: một hàng, không tràn ngang.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.

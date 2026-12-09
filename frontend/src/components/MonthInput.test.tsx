@@ -37,6 +37,71 @@ describe('MonthInput', () => {
   })
 })
 
+describe('MonthInput previous / next buttons', () => {
+  it('steps one month back and forward', async () => {
+    const onChange = vi.fn()
+    render(<MonthInput value="2026-11" onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Tháng trước: 10/2026' }))
+    expect(onChange).toHaveBeenLastCalledWith('2026-10')
+    await userEvent.click(screen.getByRole('button', { name: 'Tháng sau: 12/2026' }))
+    expect(onChange).toHaveBeenLastCalledWith('2026-12')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('rolls over the year', async () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<MonthInput value="2026-12" onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Tháng sau: 01/2027' }))
+    expect(onChange).toHaveBeenLastCalledWith('2027-01')
+    rerender(<MonthInput value="2027-01" onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Tháng trước: 12/2026' }))
+    expect(onChange).toHaveBeenLastCalledWith('2026-12')
+  })
+
+  it('disables the button that would cross min / max, with the reason in title', async () => {
+    const onChange = vi.fn()
+    render(<MonthInput value="2026-11" onChange={onChange} min="2026-11" max="2026-11" />)
+    const previous = screen.getByRole('button', { name: /^Tháng trước/ })
+    const next = screen.getByRole('button', { name: /^Tháng sau/ })
+    expect(previous).toBeDisabled()
+    expect(next).toBeDisabled()
+    expect(previous).toHaveAttribute('title', expect.stringContaining('11/2026'))
+    expect(next).toHaveAttribute('title', expect.stringContaining('11/2026'))
+    await userEvent.click(previous)
+    await userEvent.click(next)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('disables both buttons when no month is chosen', () => {
+    render(<MonthInput value="" onChange={() => {}} />)
+    expect(screen.getByRole('button', { name: /^Tháng trước/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^Tháng sau/ })).toBeDisabled()
+  })
+
+  it('keeps the main button as the label target and the popover opener', async () => {
+    render(
+      <label>
+        Tháng
+        <MonthInput value="2026-11" onChange={() => {}} />
+      </label>,
+    )
+    const main = screen.getByLabelText('Tháng')
+    expect(main).toHaveTextContent('Tháng 11/2026')
+    await userEvent.click(main)
+    expect(screen.getByRole('dialog', { name: 'Chọn tháng' })).toBeInTheDocument()
+  })
+
+  it('closes an open popover when stepping', async () => {
+    const onChange = vi.fn()
+    render(<MonthInput value="2026-11" onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: /Tháng 11\/2026/ }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Tháng sau: 12/2026' }))
+    expect(onChange).toHaveBeenLastCalledWith('2026-12')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
 describe('pickMonth helper', () => {
   it('navigates forward and backward to the target year', async () => {
     const onChange = vi.fn()

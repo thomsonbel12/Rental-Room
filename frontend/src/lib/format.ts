@@ -27,6 +27,18 @@ export function isValidPeriod(value: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
 }
 
+// Lùi / tiến `delta` tháng: ('2026-12', 1) -> '2027-01', ('2027-01', -1) -> '2026-12'.
+// Sai dạng 'YYYY-MM', delta không nguyên hoặc ra ngoài năm 4 chữ số -> null.
+export function shiftMonth(period: string, delta: number): Period | null {
+  if (!isValidPeriod(period) || !Number.isInteger(delta)) return null
+  const [year, month] = period.split('-').map(Number)
+  const index = year * 12 + (month - 1) + delta // số tháng tính từ tháng 1 năm 0
+  const newYear = Math.floor(index / 12)
+  const newMonth = index - newYear * 12 + 1
+  if (newYear < 1000 || newYear > 9999) return null
+  return `${newYear}-${String(newMonth).padStart(2, '0')}`
+}
+
 // '2026-12-01' -> '01/12/2026'
 export function formatDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-')

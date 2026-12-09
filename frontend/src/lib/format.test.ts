@@ -1,5 +1,31 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatDate, formatDateTime, formatPeriod, formatVnd, parseVnDate, previousPeriod } from './format'
+import { formatDate, formatDateTime, formatPeriod, formatVnd, parseVnDate, previousPeriod, shiftMonth } from './format'
+
+describe('shiftMonth', () => {
+  it('moves forward and back inside a year', () => {
+    expect(shiftMonth('2026-11', 1)).toBe('2026-12')
+    expect(shiftMonth('2026-11', -1)).toBe('2026-10')
+    expect(shiftMonth('2026-11', 0)).toBe('2026-11')
+  })
+
+  it('rolls over the year boundary', () => {
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01')
+    expect(shiftMonth('2027-01', -1)).toBe('2026-12')
+    expect(shiftMonth('2026-03', -15)).toBe('2024-12')
+    expect(shiftMonth('2026-03', 22)).toBe('2028-01')
+  })
+
+  it('returns null for invalid input', () => {
+    expect(shiftMonth('', 1)).toBeNull()
+    expect(shiftMonth('2026-13', 1)).toBeNull()
+    expect(shiftMonth('2026-1', 1)).toBeNull()
+    expect(shiftMonth('11/2026', 1)).toBeNull()
+    expect(shiftMonth('2026-11', 0.5)).toBeNull()
+    expect(shiftMonth('2026-11', Number.NaN)).toBeNull()
+    expect(shiftMonth('9999-12', 1)).toBeNull()
+    expect(shiftMonth('1000-01', -1)).toBeNull()
+  })
+})
 
 describe('formatVnd', () => {
   it('uses dot separators and the dong sign', () => {
