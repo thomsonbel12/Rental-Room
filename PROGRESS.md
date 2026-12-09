@@ -225,6 +225,21 @@ Nhánh `enhance`. Chỉ frontend (không đổi backend, không thêm dependency
   của bảng Xe (ngăn kéo đang trượt vào, nút menu còn `invisible`) — lỗi thời gian của công cụ, chụp lại riêng thì qua.
 - Frontend: 48 file, 449 test pass; build, lint sạch.
 
+### Sửa sau review (Đợt 12)
+
+| Việc | Commit |
+|---|---|
+| Nhắc việc: quá hạn = trước **tháng cần chốt**; tải theo danh sách tháng (tháng cần chốt + 6 tháng trước) thay vì lịch sử từng phòng; `refreshKey` từ App (tải lại 400ms sau khi đi trang / mở phòng / hồ sơ), tải lại khi cửa sổ nhận focus nếu cũ > 60s; try/finally trả cờ đang tải + lỗi hiện trong panel; chọn việc → focus `h1` trang mới; tấm dưới cuộn trong, đáy chừa khoảng | `7a7f6ec` |
+| CSV: SĐT / CCCD không thêm `'`, ngày `yyyy-MM-dd`, số lẻ làm tròn, NaN / Infinity → trống; Thu chi xuất được khi chỉ có tiền thu; hai nút Thu chi cùng hàng | `39baf39` |
+| In danh sách phòng: `afterprint` bỏ bản in (không in tên người thuê cũ) | `0939db7` |
+| Dải icon: `RailTip` hiện khi rê chuột / focus bàn phím / chạm; nút thu gọn đổi chữ theo trạng thái | `9ab15e0` |
+| Đầu trang có ô Tháng: tiêu đề thẳng hàng với nút Tháng (`.page-header-month`) | `ce3ec2f` |
+
+- Giữ nguyên, chỉ ghi chú: đoán phí xe theo mô tả dòng phí; `!important` của tấm dưới (thắng top/left inline của Popover).
+- Giới hạn tải nhắc việc: phòng vừa có nợ trong 7 tháng gần nhất vừa có nợ cũ hơn thì món nợ cũ không hiện (phòng vẫn hiện).
+- Ảnh kiểm: Thu chi điện thoại + desktop, Tổng quan với dải icon + điện thoại, tấm nhắc việc cuộn tới đáy, chú thích dải icon khi focus bàn phím.
+- Frontend: 48 file, 457 test pass; build, lint sạch.
+
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.

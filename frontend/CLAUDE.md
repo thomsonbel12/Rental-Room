@@ -76,7 +76,9 @@ và điểm nhấn nhỏ (icon ô số liệu, vạch trước `h2` của thẻ,
 - Sidebar cố định từ `lg` (1024px), rộng `w-64` (nội dung `lg:pl-64`), dưới đó là ngăn kéo mở bằng nút ☰ (`src/App.tsx`).
   **Thu gọn (Đợt 12):** nút cuối sidebar "Thu gọn menu" / "Mở rộng menu" (`aria-expanded`, chỉ từ 1024px) chuyển sang dải icon 4.75rem
   (`.app-main` `lg:pl-[4.75rem]`, thanh trên `lg:ml-[4.75rem]`, có transition, tắt khi reduced-motion / khi in): chữ mục menu thành `lg:sr-only`
-  (vẫn là tên nút) + `title`, tên nhóm thành vạch mảnh, logo chỉ còn icon; class dùng chung `railLabel` / `railButton` (`src/lib/sidebarPrefs.ts`).
+  (vẫn là tên nút) + chú thích nổi `<RailTip show label>` (span `aria-hidden` `.rail-tip`, hiện khi rê chuột / `:focus-visible` / `:active`;
+  nút chứa nó phải `relative`; nav `lg:overflow-visible` ở chế độ dải để không cắt chú thích) — không dùng `title`. Tên nhóm thành vạch mảnh,
+  logo chỉ còn icon; class dùng chung `railLabel` / `railButton` (`src/lib/sidebarPrefs.ts`). Nút thu gọn lấy tên từ chữ của nó.
   Nhóm "Quản lý" / "Hằng tháng" gập được (nút tên nhóm + chevron, `aria-expanded`); nhóm gập chỉ còn mục của trang đang mở (`visibleItems`),
   dải icon luôn hiện đủ. Lưu ở localStorage `rental-room.sidebar` = `{ collapsed, closedGroups }`; dữ liệu hỏng → mặc định (mở rộng, mở hết).
   Ngăn kéo điện thoại không đổi (luôn đầy đủ).
@@ -222,6 +224,8 @@ Trang mới phải dùng lại các class của design system, không tự viế
   Phòng → Chi tiết phòng (giữ nguyên `callerPeriod`, "Quay lại" về đúng tháng của trang đã mở phòng trước đó); người thuê / xe → Hồ sơ.
 - Trang Người thuê cũng dùng `<ResidenceBadge>` cho cột Tạm trú (nhãn giống trang Người đang ở và Hồ sơ).
 - `.page-header` có `h1` cao tối thiểu bằng đầu trang có ô Tháng (`min-h-[3.875rem]`) để tiêu đề mọi trang nằm cùng một chỗ.
+  Đầu trang có ô Tháng (Tổng quan, Thu chi) thêm `.page-header-month`: canh đáy, `h1` cao bằng nút (`leading-11` / chuột `leading-9`) nên chữ tiêu đề
+  thẳng hàng với nút Tháng.
 
 ## Sửa chữa (báo hỏng)
 
@@ -278,21 +282,32 @@ Trang mới phải dùng lại các class của design system, không tự viế
 ## Xuất báo cáo & nhắc việc (Đợt 12)
 
 - **CSV:** `src/lib/csv.ts` — `toCsv(rows, columns)` (`{ header, value(row) }`): BOM UTF-8, dòng nối `\r\n`, ô có `,` `"` xuống dòng / khoảng trắng
-  đầu-cuối thì bọc `"…"` (`"` nhân đôi); ô **chữ** bắt đầu bằng `= + - @` / tab / CR thêm `'` (chống CSV injection). Số (tiền VND) xuất nguyên số nguyên,
-  số âm không bị chặn; ngày `csvDate` → `dd/MM/yyyy`. `downloadCsv(filename, text)`: Blob + `<a download>` tạm, thu hồi URL ở lượt sau.
+  đầu-cuối thì bọc `"…"` (`"` nhân đôi); ô **chữ** bắt đầu bằng `= + - @` / tab / CR thêm `'` (chống CSV injection) — trừ ô giống SĐT / CCCD
+  (`/^\+?[0-9 ]+$/`, vd `+84901…`). Số (tiền VND) là số nguyên (số lẻ làm tròn, NaN / Infinity → ô trống), số âm không bị chặn;
+  ngày `csvDate` → `yyyy-MM-dd` (không nhầm ngày / tháng giữa các vùng). `downloadCsv(filename, text)`: Blob + `<a download>` tạm, thu hồi URL ở lượt sau.
+  **Mở bằng Excel:** dùng Data → From Text/CSV (đặt cột SĐT / CCCD là Text) — mở thẳng file thì Excel có thể bỏ số 0 đầu của SĐT. Không xuất `="0…"`
+  (làm hỏng file với chương trình đọc CSV khác).
   Nội dung từng file là hàm thuần trong `src/lib/exports.ts` (`invoicesCsv`, `expensesCsv`, `residentsCsv`, `vehiclesCsv`).
 - Nút `<ExportCsvButton>` ("Xuất CSV", `.btn-secondary` + `Download`; rỗng → `disabled` + `title` giải thích) ở Hoá đơn (`hoa-don-YYYY-MM.csv`:
   tải chi tiết từng hoá đơn lúc bấm để tách điện / nước / tiền phòng / phí khác / phí gửi xe — phí xe = dòng `FIXED_FEE` mô tả "Gửi xe máy|xe đạp|ô tô|xe"
-  + hết chuỗi hoặc biển số, đúng nhãn `VehicleFeeService.describe`), Thu chi (`thu-chi-YYYY-MM.csv`: khoản chi + khối Tiền đã thu / Tổng chi / Lãi lỗ,
-  hoá đơn tải lúc bấm), Người đang ở / Xe trong trọ (`nguoi-dang-o-<hôm nay>.csv`, `xe-trong-tro-<hôm nay>.csv`, đúng các dòng sau bộ lọc).
+  + hết chuỗi hoặc biển số, đúng nhãn `VehicleFeeService.describe` — đoán theo chữ vì hoá đơn không lưu nguồn phí: phí chung đặt tên kiểu "Gửi xe 12"
+  sẽ bị tính là phí xe), Thu chi (`thu-chi-YYYY-MM.csv`: khoản chi + khối Tiền đã thu / Tổng chi / Lãi lỗ, hoá đơn tải lúc bấm; nút bật cả khi tháng
+  không có khoản chi — không có cả chi lẫn tiền đã thu thì báo lỗi, không tải file), Người đang ở / Xe trong trọ (`nguoi-dang-o-<hôm nay>.csv`, `xe-trong-tro-<hôm nay>.csv`, đúng các dòng sau bộ lọc).
   Test trang `vi.mock('../lib/csv')` thay `downloadCsv` bằng `vi.fn()` rồi so tên file + nội dung.
 - **In danh sách phòng:** nút "In danh sách" (`Printer`) ở trang Phòng tải hợp đồng ACTIVE (tên người thuê), vẽ bảng `.print-only` (Phòng, Tình trạng,
-  Người thuê, Tiền phòng; ẩn trên màn hình), bảng màn hình thành `.no-print`, rồi `window.print()`. Danh sách tải lại thì bỏ bản in cũ.
+  Người thuê, Tiền phòng; ẩn trên màn hình), bảng màn hình thành `.no-print`, rồi `window.print()`. `afterprint` hoặc danh sách tải lại thì bỏ
+  bản in, nên lần in sau luôn tải lại tên người thuê.
 - **Nhắc việc:** `<ReminderCenter>` (chuông `Bell` cạnh ô tìm, badge `bg-danger text-surface`, `aria-label` "Nhắc việc (N việc)") mở `Popover`
   (`className="reminder-panel"`, `role="dialog"` "Nhắc việc"; focus vào nút Đóng, Escape / bấm ngoài đóng và trả focus về chuông; dưới 640px là tấm
-  rộng hết màn hình ở mép dưới). Hàm thuần `src/lib/reminders.ts` → 5 nhóm: hoá đơn chưa thu **quá hạn** (tháng hoá đơn < tháng hiện tại; lấy
-  `/api/invoices/room/{id}` của phòng `hasDebt`) → Chi tiết phòng đúng tháng; hợp đồng còn ≤ 30 ngày / quá hạn (`expiringContracts`) → Chi tiết phòng;
-  tạm trú (`residencesToRenew`) → Hồ sơ; phiếu sửa chữa chưa xong > 7 ngày → trang Sửa chữa mở phiếu; chưa nhập chỉ số của **tháng trước**
-  (`buildTodo(...).missingReadings`) → Chi tiết phòng tháng đó. Nhóm rỗng ẩn; mỗi nguồn lỗi chỉ hiện "Không tải được: …" trong nhóm của nó.
-  Tải khi app mở (để badge có số) và khi mở lại panel nếu đã quá 60 giây (`REMINDERS_STALE_MS`). `App.openRoomFromReminder` đóng hồ sơ, giữ `callerPeriod`.
+  rộng hết màn hình ở mép dưới — `!important` thắng top/left inline của Popover, cuộn trong tấm, đáy chừa 1rem + vùng an toàn). Hàm thuần
+  `src/lib/reminders.ts` → 5 nhóm: hoá đơn chưa thu **quá hạn** (tháng hoá đơn < **tháng cần chốt** `billingPeriodOf(today)` = tháng trước, nên hoá đơn
+  vừa lập cho tháng trước không làm chuông kêu; nguồn: `/api/invoices?period=` của tháng cần chốt + 6 tháng trước nó (`overdueWindow`), chỉ phòng
+  `hasDebt` có nợ ngoài các tháng đó mới hỏi `/api/invoices/room/{id}` — `roomsNeedingHistory`) → Chi tiết phòng đúng tháng; hợp đồng còn ≤ 30 ngày /
+  quá hạn (`expiringContracts`) → Chi tiết phòng; tạm trú (`residencesToRenew`) → Hồ sơ; phiếu sửa chữa chưa xong > 7 ngày → trang Sửa chữa mở phiếu;
+  chưa nhập chỉ số của tháng cần chốt (`buildTodo(...).missingReadings`) → Chi tiết phòng tháng đó. Nhóm rỗng ẩn; mỗi nguồn lỗi chỉ hiện
+  "Không tải được: …" trong nhóm của nó; lỗi bất ngờ khi tải hiện ở đầu panel (cờ đang tải luôn được trả).
+  Tải khi app mở (để badge có số); `App` truyền `refreshKey` (trang / phòng + tháng / hồ sơ / phiếu sửa chữa) — đổi thì tải lại sau 400ms
+  (`REMINDERS_REFRESH_DEBOUNCE_MS`); mở panel hoặc quay lại cửa sổ (`focus`) tải nếu đã quá 60 giây (`REMINDERS_STALE_MS`).
+  Chọn một việc: phòng / sửa chữa → focus tới `h1` của trang mới (`main h1`, thêm `tabindex=-1`); hồ sơ tự nhận focus.
+  `App.openRoomFromReminder` đóng hồ sơ, giữ `callerPeriod`.
   Tổng quan giữ nguyên Việc cần làm riêng.
