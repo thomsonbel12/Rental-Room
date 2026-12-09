@@ -5,6 +5,14 @@ import type { ResidentResponse } from '../api/types'
 import { OpenProfileContext } from '../navigation'
 import ResidentsPage from './ResidentsPage'
 import { cellLabelsMatchHeaders, jsonResponse, mockApi } from './testUtils'
+import { downloadCsv } from '../lib/csv'
+import { todayIso } from '../lib/format'
+
+// Không tải file thật trong test: chỉ kiểm tên file + nội dung truyền cho downloadCsv
+vi.mock('../lib/csv', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/csv')>()),
+  downloadCsv: vi.fn(),
+}))
 
 function resident(overrides: Partial<ResidentResponse>): ResidentResponse {
   return {
@@ -110,5 +118,25 @@ describe('ResidentsPage', () => {
     mockApi({ 'GET /api/residents': () => jsonResponse([]) })
     renderPage()
     expect(await screen.findByText(/Chưa có ai đang ở/)).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'Xuất CSV' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', 'Không có người nào trong danh sách để xuất')
+  })
+
+  it('exports the rows that match the filter to nguoi-dang-o-<today>.csv', async () => {
+    vi.mocked(downloadCsv).mockClear()
+    mockApi({ 'GET /api/residents': () => jsonResponse(residents) })
+    renderPage()
+
+    await userEvent.type(await screen.findByRole('searchbox', { name: 'Lọc theo tên, SĐT, phòng' }), 'hoa')
+    await userEvent.click(screen.getByRole('button', { name: 'Xuất CSV' }))
+
+    expect(downloadCsv).toHaveBeenCalledWith(
+      `nguoi-dang-o-${todayIso()}.csv`,
+      '﻿' +
+        ['Tên,SĐT,Phòng,Vai trò,Ngày vào,Tạm trú đến,Số xe', 'LÊ HOA,0900000001,P101,Ở cùng,05/03/2026,01/01/2020,0'].join(
+          '\r\n',
+        ),
+    )
   })
 })

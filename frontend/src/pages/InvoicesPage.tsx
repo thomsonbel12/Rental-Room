@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import { deleteInvoice, generateInvoices, listInvoices, payInvoice } from '../api/invoices'
+import { deleteInvoice, generateInvoices, getInvoice, listInvoices, payInvoice } from '../api/invoices'
 import type { InvoiceSummary, Period, SkippedRoom } from '../api/types'
 import { formatPeriod, formatVnd, isValidPeriod, previousPeriod } from '../lib/format'
 import RoomLink from '../components/RoomLink'
 import type { OpenRoom } from '../navigation'
 import InvoiceDetail from './InvoiceDetail'
 import MonthInput from '../components/MonthInput'
+import ExportCsvButton from '../components/ExportCsvButton'
+import { downloadCsv } from '../lib/csv'
+import { invoicesCsv } from '../lib/exports'
 
 interface GenerateResult {
   createdCount: number
@@ -20,6 +23,7 @@ function InvoicesPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
   const [result, setResult] = useState<GenerateResult | null>(null)
   const [busy, setBusy] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [exporting, setExporting] = useState(false)
   // Tăng số này để tải lại danh sách (sau khi lập / thu / xoá / quay lại từ chi tiết)
   const [reloadKey, setReloadKey] = useState(0)
   const reload = useCallback(() => setReloadKey((k) => k + 1), [])
@@ -95,6 +99,21 @@ function InvoicesPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
     }
   }
 
+  // Bảng chỉ có tổng tiền: tải chi tiết từng hoá đơn (song song) để tách điện / nước / phí rồi mới tải file
+  async function handleExport() {
+    if (!invoices || invoices.length === 0) return
+    setExporting(true)
+    try {
+      const details = await Promise.all(invoices.map((invoice) => getInvoice(invoice.id)))
+      downloadCsv(`hoa-don-${period}.csv`, invoicesCsv(details))
+      setError('')
+    } catch (e) {
+      setError(`Không xuất được file: ${(e as Error).message}`)
+    } finally {
+      setExporting(false)
+    }
+  }
+
   function handleBack() {
     setSelectedId(null)
     reload()
@@ -112,9 +131,17 @@ function InvoicesPage({ initialPeriod, onOpenRoom }: { initialPeriod?: Period; o
     <section>
       <div className="page-header">
         <h1>Hoá đơn</h1>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={handleGenerate}>
-          Lập hoá đơn tháng {formatPeriod(period)}
-        </button>
+        <div className="page-header-tools">
+          <ExportCsvButton
+            onClick={() => void handleExport()}
+            empty={!invoices || invoices.length === 0}
+            emptyTitle={`Chưa có hoá đơn tháng ${formatPeriod(period)} để xuất`}
+            busy={exporting}
+          />
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={handleGenerate}>
+            Lập hoá đơn tháng {formatPeriod(period)}
+          </button>
+        </div>
       </div>
 
       {error && (

@@ -5,7 +5,10 @@ import DataTable from '../components/DataTable'
 import RoomLink from '../components/RoomLink'
 import TenantLink from '../components/TenantLink'
 import { columnsFor } from '../lib/dataTable'
-import { formatVnd } from '../lib/format'
+import ExportCsvButton from '../components/ExportCsvButton'
+import { downloadCsv } from '../lib/csv'
+import { vehiclesCsv } from '../lib/exports'
+import { formatVnd, todayIso } from '../lib/format'
 import { filterVehicles, summarizeVehicles, VEHICLE_TYPE_LABELS } from '../lib/vehicles'
 import type { OpenRoom } from '../navigation'
 
@@ -75,6 +78,12 @@ function VehiclesPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     <section>
       <div className="page-header">
         <h1>Xe trong trọ</h1>
+        {/* Xuất đúng các dòng đang hiện (sau bộ lọc) */}
+        <ExportCsvButton
+          onClick={() => downloadCsv(`xe-trong-tro-${todayIso()}.csv`, vehiclesCsv(shown))}
+          empty={shown.length === 0}
+          emptyTitle="Không có xe nào trong danh sách để xuất"
+        />
       </div>
       {error && (
         <p role="alert" className="alert-error">

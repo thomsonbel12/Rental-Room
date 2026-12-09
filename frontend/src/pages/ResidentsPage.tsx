@@ -9,7 +9,10 @@ import RoomLink from '../components/RoomLink'
 import TenantLink from '../components/TenantLink'
 import VehiclesDialog from '../components/VehiclesDialog'
 import { columnsFor } from '../lib/dataTable'
-import { formatDate } from '../lib/format'
+import ExportCsvButton from '../components/ExportCsvButton'
+import { downloadCsv } from '../lib/csv'
+import { residentsCsv } from '../lib/exports'
+import { formatDate, todayIso } from '../lib/format'
 import { filterResidents, ROLE_LABELS, summarizeResidents } from '../lib/residents'
 import type { OpenRoom } from '../navigation'
 
@@ -113,6 +116,12 @@ function ResidentsPage({ onOpenRoom }: { onOpenRoom?: OpenRoom }) {
     <section>
       <div className="page-header">
         <h1>Người đang ở</h1>
+        {/* Xuất đúng các dòng đang hiện (sau bộ lọc) */}
+        <ExportCsvButton
+          onClick={() => downloadCsv(`nguoi-dang-o-${todayIso()}.csv`, residentsCsv(shown))}
+          empty={shown.length === 0}
+          emptyTitle="Không có người nào trong danh sách để xuất"
+        />
       </div>
       {error && (
         <p role="alert" className="alert-error">

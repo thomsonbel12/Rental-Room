@@ -4,6 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { previousPeriod, formatPeriod, formatVnd as rawFormatVnd } from '../lib/format'
 import InvoicesPage from './InvoicesPage'
 import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody } from './testUtils'
+import { downloadCsv } from '../lib/csv'
+
+// Không tải file thật trong test: chỉ kiểm tên file + nội dung truyền cho downloadCsv
+vi.mock('../lib/csv', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/csv')>()),
+  downloadCsv: vi.fn(),
+}))
 
 // Testing Library chuẩn hoá khoảng trắng (kể cả nbsp) trong text của DOM
 const formatVnd = (n: number) => rawFormatVnd(n).replace(/\s/g, ' ')
@@ -271,5 +278,68 @@ describe('InvoicesPage month input', () => {
 
     expect(container.querySelector('input[type="date"], input[type="month"]')).toBeNull()
     expect(screen.getByLabelText('Tháng')).toHaveTextContent(/Tháng \d{2}\/\d{4}/)
+  })
+})
+
+describe('InvoicesPage — Xuất CSV', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('loads every invoice detail and downloads hoa-don-<month>.csv with the split amounts', async () => {
+    vi.mocked(downloadCsv).mockClear()
+    const paid = makeDetail(2, 'P102', {
+      status: 'PAID',
+      paidAt: '2026-12-02T08:00:00',
+      lines: [
+        { type: 'RENT', description: 'Tiền phòng', quantity: 1, unitPrice: 3000000, amount: 3000000 },
+        { type: 'FIXED_FEE', description: 'Rác', quantity: 1, unitPrice: 20000, amount: 20000 },
+        { type: 'FIXED_FEE', description: 'Gửi xe máy 59X1-123.45', quantity: 1, unitPrice: 100000, amount: 100000 },
+      ],
+      total: 3120000,
+    })
+    mockApi({
+      [`GET ${listUrl}`]: () => jsonResponse([makeSummary(1, 'P101', 3180000), makeSummary(2, 'P102', 3120000, 'PAID')]),
+      'GET /api/invoices/1': () => jsonResponse(makeDetail(1, 'P101')),
+      'GET /api/invoices/2': () => jsonResponse(paid),
+    })
+    render(<InvoicesPage />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Xuất CSV' }))
+
+    await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1))
+    expect(downloadCsv).toHaveBeenCalledWith(
+      `hoa-don-${period}.csv`,
+      '﻿' +
+        [
+          'Phòng,Người thuê,Tiền điện,Tiền nước,Tiền phòng,Phí khác,Phí gửi xe,Tổng,Trạng thái,Ngày thu',
+          'P101,Khach P101,105000,75000,3000000,0,0,3180000,Chưa thu,',
+          'P102,Khach P102,0,0,3000000,20000,100000,3120000,Đã thu,02/12/2026',
+        ].join('\r\n'),
+    )
+  })
+
+  it('shows the error and downloads nothing when a detail fails to load', async () => {
+    vi.mocked(downloadCsv).mockClear()
+    mockApi({
+      [`GET ${listUrl}`]: () => jsonResponse([makeSummary(1, 'P101', 3180000)]),
+      'GET /api/invoices/1': () => jsonResponse({ message: 'Lỗi máy chủ' }, 500),
+    })
+    render(<InvoicesPage />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Xuất CSV' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không xuất được file: Lỗi máy chủ')
+    expect(downloadCsv).not.toHaveBeenCalled()
+  })
+
+  it('disables the button with a reason when the month has no invoice', async () => {
+    mockApi({ [`GET ${listUrl}`]: () => jsonResponse([]) })
+    render(<InvoicesPage />)
+
+    await screen.findByText('Chưa có hoá đơn tháng này')
+    const button = screen.getByRole('button', { name: 'Xuất CSV' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', `Chưa có hoá đơn tháng ${formatPeriod(period)} để xuất`)
   })
 })

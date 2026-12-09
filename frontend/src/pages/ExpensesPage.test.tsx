@@ -4,6 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatVnd } from '../lib/format'
 import ExpensesPage from './ExpensesPage'
 import { cellLabelsMatchHeaders, jsonResponse, mockApi, sentBody, typeDate } from './testUtils'
+import { downloadCsv } from '../lib/csv'
+
+// Không tải file thật trong test: chỉ kiểm tên file + nội dung truyền cho downloadCsv
+vi.mock('../lib/csv', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/csv')>()),
+  downloadCsv: vi.fn(),
+}))
 
 const NOV = '2026-11'
 const repair = { id: 1, date: '2026-11-05', category: 'REPAIR', description: 'Sửa ống nước', amount: 300_000 }
@@ -128,5 +135,53 @@ describe('ExpensesPage date inputs', () => {
 
     expect(document.querySelector('input[type="date"], input[type="month"]')).toBeNull()
     expect(screen.getByLabelText('Tháng')).toHaveTextContent('Tháng 11/2026')
+  })
+})
+
+describe('ExpensesPage — Xuất CSV', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('downloads thu-chi-<month>.csv with the expenses and the paid / spent / profit block', async () => {
+    vi.mocked(downloadCsv).mockClear()
+    const invoice = { roomId: 1, roomCode: 'P101', tenantName: 'An', period: NOV }
+    mockApi({
+      [`GET /api/expenses?period=${NOV}`]: () => jsonResponse([repair, internet]),
+      [`GET /api/invoices?period=${NOV}`]: () =>
+        jsonResponse([
+          { ...invoice, id: 1, total: 3_000_000, status: 'PAID' },
+          { ...invoice, id: 2, total: 2_000_000, status: 'UNPAID' },
+        ]),
+    })
+    render(<ExpensesPage initialPeriod={NOV} />)
+
+    await screen.findByRole('table', { name: 'Khoản chi tháng 11/2026' })
+    await userEvent.click(screen.getByRole('button', { name: 'Xuất CSV' }))
+
+    await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1))
+    expect(downloadCsv).toHaveBeenCalledWith(
+      'thu-chi-2026-11.csv',
+      '﻿' +
+        [
+          'Ngày,Loại,Nội dung,Số tiền',
+          '05/11/2026,Sửa chữa,Sửa ống nước,300000',
+          '20/11/2026,Internet,Cước tháng 11,250000',
+          ',,,',
+          ',,Tiền đã thu (hoá đơn),3000000',
+          ',,Tổng chi,550000',
+          ',,Lãi / lỗ,2450000',
+        ].join('\r\n'),
+    )
+  })
+
+  it('disables the button with a reason for a month without expenses', async () => {
+    mockApi({ [`GET /api/expenses?period=${NOV}`]: () => jsonResponse([]) })
+    render(<ExpensesPage initialPeriod={NOV} />)
+
+    await screen.findByText('Chưa ghi khoản chi nào trong tháng 11/2026.')
+    const button = screen.getByRole('button', { name: 'Xuất CSV' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', 'Chưa có khoản chi tháng 11/2026 để xuất')
   })
 })

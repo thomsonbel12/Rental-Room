@@ -6,6 +6,14 @@ import { formatVnd } from '../lib/format'
 import { OpenProfileContext } from '../navigation'
 import { cellLabelsMatchHeaders, jsonResponse, mockApi } from './testUtils'
 import VehiclesPage from './VehiclesPage'
+import { downloadCsv } from '../lib/csv'
+import { todayIso } from '../lib/format'
+
+// Không tải file thật trong test: chỉ kiểm tên file + nội dung truyền cho downloadCsv
+vi.mock('../lib/csv', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/csv')>()),
+  downloadCsv: vi.fn(),
+}))
 
 function vehicle(overrides: Partial<CurrentVehicleResponse>): CurrentVehicleResponse {
   return {
@@ -87,5 +95,27 @@ describe('VehiclesPage', () => {
     mockApi({ 'GET /api/vehicles/current': () => jsonResponse([]) })
     renderPage()
     expect(await screen.findByText(/Chưa có xe nào trong trọ/)).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'Xuất CSV' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', 'Không có xe nào trong danh sách để xuất')
+  })
+
+  it('exports all listed vehicles to xe-trong-tro-<today>.csv', async () => {
+    vi.mocked(downloadCsv).mockClear()
+    mockApi({ 'GET /api/vehicles/current': () => jsonResponse(vehicles) })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Xuất CSV' }))
+
+    expect(downloadCsv).toHaveBeenCalledWith(
+      `xe-trong-tro-${todayIso()}.csv`,
+      '﻿' +
+        [
+          'Loại,Biển số,Chủ xe,Phòng,Phí/tháng,Ghi chú',
+          'Xe máy,59X1-111.11,NGUYỄN VĂN ĐỨC,P101,100000,',
+          'Xe đạp,,LÊ HOA,P101,0,Xe con gái',
+          'Ô tô,51A-999.99,TRẦN BÌNH,P202,1000000,',
+        ].join('\r\n'),
+    )
   })
 })

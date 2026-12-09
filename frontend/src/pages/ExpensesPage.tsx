@@ -10,6 +10,10 @@ import { formatDate, formatPeriod, formatVnd, isValidPeriod, todayIso } from '..
 import MonthInput from '../components/MonthInput'
 import DateInput from '../components/DateInput'
 import { savedButReloadFailed } from '../lib/messages'
+import { listInvoices } from '../api/invoices'
+import ExportCsvButton from '../components/ExportCsvButton'
+import { downloadCsv } from '../lib/csv'
+import { expensesCsv } from '../lib/exports'
 
 // Ngày đầu và cuối của tháng 'YYYY-MM' (ô ngày chỉ cho chọn trong tháng đang xem)
 function monthRange(period: Period): { first: string; last: string } {
@@ -35,6 +39,7 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
   const [category, setCategory] = useState<ExpenseCategory>('REPAIR')
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     // Đổi tháng nhanh: bỏ kết quả của tháng cũ
@@ -95,6 +100,21 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
     }
   }
 
+  // Khối tổng cuối file cần tiền đã thu của tháng: tải hoá đơn lúc bấm (trang không hiện hoá đơn)
+  async function handleExport() {
+    if (!expenses || expenses.length === 0) return
+    setExporting(true)
+    try {
+      const invoices = await listInvoices(period)
+      downloadCsv(`thu-chi-${period}.csv`, expensesCsv(expenses, invoices))
+      setError('')
+    } catch (e) {
+      setError(`Không xuất được file: ${(e as Error).message}`)
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const { first, last } = monthRange(period)
   const total = (expenses ?? []).reduce((sum, e) => sum + e.amount, 0)
 
@@ -107,6 +127,12 @@ function ExpensesPage({ initialPeriod }: { initialPeriod?: Period }) {
             Tháng
             <MonthInput value={period} onChange={handlePeriodChange} />
           </label>
+          <ExportCsvButton
+            onClick={() => void handleExport()}
+            empty={!expenses || expenses.length === 0}
+            emptyTitle={`Chưa có khoản chi tháng ${formatPeriod(period)} để xuất`}
+            busy={exporting}
+          />
           <button type="button" className="btn btn-primary" onClick={openCreate}>
             <Plus size={18} aria-hidden="true" />
             Ghi khoản chi
