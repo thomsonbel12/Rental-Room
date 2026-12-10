@@ -1,7 +1,7 @@
 // Biểu đồ cột chồng doanh thu theo tháng: Đã thu (dưới) + Còn nợ (trên).
 // Vẽ bằng HTML/CSS (không thư viện); chiều cao cột theo % của mốc trên cùng.
 import type { Period } from '../api/types'
-import { niceMax } from '../lib/chart'
+import { niceMax, tipAnchor } from '../lib/chart'
 import { formatPeriod, formatVnd } from '../lib/format'
 
 export interface RevenueMonth {
@@ -60,11 +60,9 @@ function RevenueChart({
           {months.map((m, index) => {
             const total = m.collected + m.outstanding
             const label = `Tháng ${formatPeriod(m.period)}: đã thu ${formatVnd(m.collected)}, còn nợ ${formatVnd(m.outstanding)}`
-            // Nửa trái neo mép trái của cột, nửa phải neo mép phải: ô chú thích không tràn khỏi biểu đồ
-            const tipAnchor = index < months.length / 2 ? 'left-0' : 'right-0'
             return (
               <div key={m.period} className="chart-column" tabIndex={0} role="img" aria-label={label}>
-                <div className={`chart-tip ${tipAnchor}`} aria-hidden="true">
+                <div className={`chart-tip ${tipAnchor(index, months.length)}`} aria-hidden="true">
                   <span className="block font-semibold">Tháng {formatPeriod(m.period)}</span>
                   <strong className="mt-1 block">{formatVnd(m.collected)}</strong>
                   <span className="text-ink-muted">đã thu</span>

@@ -23,8 +23,9 @@ describe('RevenueChart', () => {
     const { container } = render(<RevenueChart months={months} current="2026-11" />)
 
     const anchors = Array.from(container.querySelectorAll('.chart-tip')).map((el) =>
-      el.classList.contains('left-0') ? 'left' : el.classList.contains('right-0') ? 'right' : 'none',
+      el.classList.contains('left-0') ? 'left' : el.classList.contains('right-0') ? 'right' : el.classList.contains('left-1/2') ? 'center' : 'none',
     )
-    expect(anchors).toEqual(['left', 'left', 'right', 'right'])
+    // thirds: left, centered, right (tipAnchor) — a tip never sticks out past the screen edge
+    expect(anchors).toEqual(['left', 'left', 'center', 'right'])
   })
 })

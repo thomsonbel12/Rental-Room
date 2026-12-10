@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MonthReport, RoomReport, YearlyReportResponse } from '../api/types'
-import { axisBounds, niceMax } from './chart'
+import { axisBounds, MIN_AXIS_SIDE_SHARE, niceMax, tipAnchor } from './chart'
 import { yearlyMonthsCsv, yearlyRoomsCsv } from './exports'
 import {
   isEmptyReport,
@@ -57,6 +57,28 @@ describe('chart axis', () => {
     expect(axisBounds([1_200_000, 300_000])).toEqual({ top: 2_000_000, bottom: 0 })
     expect(axisBounds([1_200_000, -300_000])).toEqual({ top: 2_000_000, bottom: -500_000 })
     expect(axisBounds([-300_000])).toEqual({ top: 0, bottom: -500_000 })
+  })
+
+  it('keeps the zero line away from both ends, so its "0" label never collides with the end labels', () => {
+    // a tiny loss next to big numbers: the negative side is widened to a round fifth of the top
+    expect(axisBounds([50_000_000, -200_000])).toEqual({ top: 50_000_000, bottom: -10_000_000 })
+    // and the other way round
+    expect(axisBounds([100_000, -20_000_000])).toEqual({ top: 5_000_000, bottom: -20_000_000 })
+    for (const values of [[50_000_000, -1], [1, -50_000_000], [37_000_000, -900_000], [8, -3]]) {
+      const { top, bottom } = axisBounds(values)
+      const zeroFromBottom = -bottom / (top - bottom)
+      expect(zeroFromBottom).toBeGreaterThanOrEqual(MIN_AXIS_SIDE_SHARE / (1 + MIN_AXIS_SIDE_SHARE) - 1e-9)
+      expect(1 - zeroFromBottom).toBeGreaterThanOrEqual(MIN_AXIS_SIDE_SHARE / (1 + MIN_AXIS_SIDE_SHARE) - 1e-9)
+    }
+  })
+})
+
+describe('chart tip anchor', () => {
+  it('anchors the first third left, the middle third centered and the last third right', () => {
+    const anchors = Array.from({ length: 12 }, (_, i) => tipAnchor(i, 12))
+    expect(anchors.slice(0, 4)).toEqual(Array(4).fill('left-0'))
+    expect(anchors.slice(4, 8)).toEqual(Array(4).fill('left-1/2 -translate-x-1/2'))
+    expect(anchors.slice(8)).toEqual(Array(4).fill('right-0'))
   })
 })
 

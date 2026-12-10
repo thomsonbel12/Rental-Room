@@ -2,7 +2,7 @@
 // cột dương mọc lên từ vạch 0, cột âm đi xuống. Vẽ bằng HTML/CSS như RevenueChart: chú giải (≥ 2 chuỗi; một chuỗi chỉ có hàng đơn vị), chú thích khi rê chuột /
 // focus, nhãn đọc màn hình cho từng tháng và bảng số liệu trong <details>.
 import type { Period } from '../api/types'
-import { axisBounds } from '../lib/chart'
+import { axisBounds, tipAnchor } from '../lib/chart'
 import { formatPeriod } from '../lib/format'
 
 export interface BarSeries {
@@ -99,7 +99,6 @@ function MonthBarChart({
           )}
           {months.map((m, index) => {
             const description = series.map((s) => `${s.label} ${text(valueOf(m, s.key))}`).join(', ')
-            const tipAnchor = index < months.length / 2 ? 'left-0' : 'right-0'
             return (
               <div
                 key={m.period}
@@ -108,7 +107,7 @@ function MonthBarChart({
                 role="img"
                 aria-label={`Tháng ${formatPeriod(m.period)}: ${description}`}
               >
-                <div className={`chart-tip ${tipAnchor}`} aria-hidden="true">
+                <div className={`chart-tip ${tipAnchor(index, months.length)}`} aria-hidden="true">
                   <span className="block font-semibold">Tháng {formatPeriod(m.period)}</span>
                   {series.map((s) => (
                     <span key={s.key} className="mt-1 flex items-center gap-2">

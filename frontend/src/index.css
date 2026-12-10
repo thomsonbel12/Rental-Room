@@ -894,8 +894,10 @@
   }
 
   /* Biểu đồ cột chồng: cột ≤ 24px, khe 2px giữa hai đoạn, đầu cột bo 4px, gốc vuông */
+  /* Nhãn trục y nằm trong lề trái riêng (ml-11), canh giữa theo vạch: không bao giờ đè cột hay nhãn tháng (Đợt 18).
+     Hàng nhãn tháng (.chart-labels) cùng lề để thẳng cột. */
   .chart-plot {
-    @apply relative flex h-48 items-end gap-2 border-b border-line;
+    @apply relative ml-11 flex h-48 items-end gap-2 border-b border-line;
   }
 
   .chart-gridline {
@@ -903,7 +905,7 @@
   }
 
   .chart-tick {
-    @apply absolute -top-5 left-0 text-xs text-ink-muted tabular-nums;
+    @apply absolute top-0 right-full mr-1.5 -translate-y-1/2 text-xs leading-4 whitespace-nowrap text-ink-muted tabular-nums;
   }
 
   .chart-column {
@@ -935,7 +937,7 @@
 
   /* Hàng nhãn tháng là container: hẹp hơn 28rem (điện thoại) thì đổi sang nhãn ngắn "11/26" */
   .chart-labels {
-    @apply mt-1 flex gap-2;
+    @apply mt-1 ml-11 flex gap-2;
     container-type: inline-size;
   }
 

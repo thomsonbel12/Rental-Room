@@ -352,6 +352,10 @@ Trang mới phải dùng lại các class của design system, không tự viế
 - Tháng chưa tới (`occupancyPercent: null` từ backend): `MonthBarChart` nhận giá trị `null` → không vẽ cột, chú thích / nhãn đọc "chưa tới", bảng "—"
   (+ sr-only "chưa tới"), CSV ô trống. Ghi chú ô Lấp đầy TB: "các tháng đã bắt đầu".
 - Trục `MonthBarChart`: toàn số âm thì chỉ một nhãn "0" (vạch 0 ở trên cùng); có phần âm thì đáy có nhãn mốc âm.
+- **Đợt 18 (nhãn trục):** nhãn trục y (`.chart-tick`) nằm trong lề trái riêng của khung (`.chart-plot` và `.chart-labels` cùng `ml-11`), canh giữa theo vạch
+  (`right-full -translate-y-1/2`) — không đè cột T1 hay nhãn tháng (dùng chung cho `RevenueChart`). `axisBounds` giữ mỗi phía ≥ 1/5 phía kia
+  (`MIN_AXIS_SIDE_SHARE`, làm tròn 1-2-5): vạch 0 cách hai đầu ≥ 1/6 khung nên nhãn "0" không chạm nhãn mốc trên / dưới (vd lỗ nhỏ cạnh lãi 50 Tr → đáy −10 Tr).
+  Chú thích cột neo theo **một phần ba** (`tipAnchor(index, count)`: trái / giữa / phải) — neo theo nửa làm ô của cột giữa tràn mép phải trên điện thoại.
 - Năm mặc định theo giờ Việt Nam (`yearInVietnam`, `Intl` `timeZone: 'Asia/Ho_Chi_Minh'`), cùng múi giờ với Clock của backend.
   Tải lỗi: hộp `role="alert"` có nút "Thử lại" (tải lại cùng năm).
 - CSV: `bao-cao-thang-YYYY.csv` (`yearlyMonthsCsv`, dòng kiểu `YearlyCsvRow`: 12 tháng + dòng "Cả năm YYYY", lấp đầy = trung bình, ô số phòng trống) và
