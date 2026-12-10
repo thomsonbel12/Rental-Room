@@ -327,6 +327,17 @@ Spec: `docs/superpowers/specs/2026-12-09-meter-photos-design.md`. Dùng lại ng
 - `DocumentsPanel` thêm `photosOnly` / `readOnly` / `slotNames` / `onCountChange`, danh sách tuỳ chọn — `MeterPhotos` chỉ là lớp mỏng bên trên.
 - Backend 412 test pass. Frontend 56 file, 547 test pass; build, lint sạch. Ảnh Chỉ số desktop sáng / tối / điện thoại 390px + hộp ảnh: không lỗi console, không tràn ngang.
 - DB dev: sao lưu `backend/data/rental-room.before-V19.mv.db` rồi chạy lại backend (V19 đã áp); ảnh thử đã xoá.
+
+## Đợt 18 — Sửa nhỏ sau review
+
+| Việc | Commit |
+|---|---|
+| Backend: `deleteAllFor` khoá dòng chủ trước khi liệt kê (xoá người thuê lúc đang tải lên không còn mồ côi dòng / tệp); `DocumentService.delete` khoá chủ mọi loại rồi kiểm lại dòng → 404 thay vì 500 khi đua với thay ảnh; ghi chú DNS rebinding | `b1246a6` |
+| Frontend: `MonthInput` thứ tự DOM = trên màn hình `[‹][tháng][›]` (Tab đúng thứ tự); `MonthField` gắn nhãn "Tháng" bằng `htmlFor` + `useId` | `1851a21` |
+| Frontend: nhãn trục y biểu đồ ở lề trái riêng (không đè cột T1 / nhãn T1); trục giữ mỗi phía ≥ 1/5 phía kia; chú thích neo theo một phần ba | `174a0a6` |
+
+- Không xử lý header `Host` (DNS rebinding) — chỉ ghi giới hạn vào `backend/CLAUDE.md`, app không có đăng nhập.
+- Backend 414 test pass. Frontend 56 file, 550 test pass; build, lint sạch. Ảnh Báo cáo desktop sáng / tối + điện thoại sáng / tối: không lỗi console, không tràn ngang.
 ## Bước tiếp theo
 
 - Review tổng thể cả nhánh `fe-innovation` (đợt 1–6), kèm kiểm tra giao diện bằng `ui-reviewer`.
